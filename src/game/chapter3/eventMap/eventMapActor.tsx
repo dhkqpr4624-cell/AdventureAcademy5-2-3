@@ -11,7 +11,8 @@ export type EventMapPose = { src: string; w: number; h: number; top: number; bot
 export const poseWidth = (pose: EventMapPose) => (pose.right - pose.left) * pose.visibleH / (pose.bottom - pose.top);
 export const poseElementHeight = (pose: EventMapPose) => pose.visibleH * pose.h / (pose.bottom - pose.top);
 
-export type EventMapActorState = { pose: string; x: number; facing: "L" | "R"; shown: boolean; moveMs: number; fadeMs: number; z: number; walking: boolean; pace: "walk" | "hurry" };
+/** `dy` (Phase 5 hotfix, optional): feet this many scene units above the ground line — a back row of a crowd. */
+export type EventMapActorState = { pose: string; x: number; facing: "L" | "R"; shown: boolean; moveMs: number; fadeMs: number; z: number; walking: boolean; pace: "walk" | "hurry"; dy?: number };
 
 export function EventMapActor({ id, actor, pose, groundY, phaseMs, children }: {
   id: string; actor: EventMapActorState; pose: EventMapPose; groundY: number; phaseMs: number; children?: ReactNode;
@@ -24,7 +25,7 @@ export function EventMapActor({ id, actor, pose, groundY, phaseMs, children }: {
     <div className={`u3em-actor ${actor.shown ? "is-shown" : ""}`} data-actor={id} data-facing={actor.facing} data-pose={actor.pose} data-walking={actor.walking ? "1" : "0"}
       style={{
         left: actor.x - ((pose.left + pose.right) / 2 / pose.w - 0.5) * elementW * (flip ? -1 : 1),
-        top: groundY + below - elementH, width: elementW, height: elementH, zIndex: 10 + actor.z,
+        top: groundY - (actor.dy ?? 0) + below - elementH, width: elementW, height: elementH, zIndex: 10 + actor.z,
         transitionDuration: `${actor.moveMs}ms, ${actor.fadeMs}ms`,
         ["--walk-phase" as string]: `${-phaseMs}ms`, ["--foot-y" as string]: `${(pose.bottom / pose.h) * 100}%`,
       }}>

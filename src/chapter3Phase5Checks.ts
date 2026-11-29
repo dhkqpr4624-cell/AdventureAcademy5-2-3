@@ -15,7 +15,7 @@ import { DEBUG_SESSION_SAVE_KEY, LEGACY_MIGRATION_DONE_KEY, LEGACY_UNIT3_SAVE_ST
 import { SaveManager, isUnit3RawSave, migrateLegacyUnit3Save, setSaveDebugSession } from "./save/SaveManager";
 import { FakeAudio, withFakeAudio } from "./bgmFollowupChecks";
 import { getBgmDebugState, fadeOutBgm, playBgm, setBgmLevel } from "./game/audioBgm";
-import { U4_LAYOUT, U4_POSES } from "./game/chapter3/floor4/Unit3Floor4Screen";
+import { U4_CAMERA, U4_CAMERA_X, U4_CHEERS, U4_CROWD, U4_LAYOUT, U4_PEOPLE_SCALE, U4_POLICE, U4_POSES, floor4ShieldTier } from "./game/chapter3/floor4/Unit3Floor4Screen";
 import { poseWidth } from "./game/chapter3/eventMap/eventMapActor";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -104,16 +104,25 @@ function rewardChecks() {
 
 function layoutChecks() {
   const P = U4_POSES, L = U4_LAYOUT;
-  const row: [number, number][] = [
-    [L.defense.deneb, poseWidth(P.denebDefense)], [L.defense.kaiden, poseWidth(P.kaiden)],
-    ...Object.entries(L.crowd).map(([id, x]) => [x, poseWidth(P[id === "female2" || id === "yu" ? "female" : id === "liaison" ? "male" : id])] as [number, number]),
-    [L.defense.kaf, poseWidth(P.kafDefense)], [L.defense.luna, poseWidth(P.lunaDefense)],
-  ];
-  for (let i = 1; i < row.length; i += 1) {
-    const gap = (row[i][0] - row[i][1] / 2) - (row[i - 1][0] + row[i - 1][1] / 2);
-    assert(gap >= 0, `defense row: person ${i} does not overlap the previous one (gap ${gap.toFixed(1)})`);
-  }
-  assert(L.shieldLeft < L.defense.deneb - poseWidth(P.denebDefense) / 2 && L.shieldRight > L.defense.luna + poseWidth(P.lunaDefense) / 2, "shields outside the formation");
+  const w = (id: string) => poseWidth(P[id]);
+  // the four never overlap each other: defense row, entrance row
+  const four = (xs: [number, string][]) => xs.every(([x, poseId], i) => i === 0 || (x - w(poseId) / 2) - (xs[i - 1][0] + w(xs[i - 1][1]) / 2) >= 0);
+  assert(four([[L.defense.deneb, "denebDefense"], [L.defense.kaiden, "kaiden"]]) && four([[L.defense.kaf, "kafDefense"], [L.defense.luna, "lunaDefense"]]), "defense: the four do not overlap");
+  assert(four([[L.entrance.deneb, "deneb"], [L.entrance.kaf, "kafAcademy"], [L.entrance.kaiden, "kaiden"]]), "entrance: no overlap");
+  assert(four([[L.alley.luna, "luna"], [L.alley.deneb, "deneb"], [L.alley.kaf, "kafAcademy"], [L.alley.kaiden, "kaiden"]]) && four([[L.door.luna, "luna"], [L.door.deneb, "deneb"], [L.door.kaf, "kafAcademy"], [L.door.kaiden, "kaiden"]]), "alley / door: no overlap");
+  // camera: 16:9 at the full map height, fixed; 헌병 · shields · the four · the crowd all inside it
+  assert(Math.abs(U4_CAMERA.width - 724 * 16 / 9) < 0.01 && U4_CAMERA_X > 0 && U4_CAMERA_X + U4_CAMERA.width < 2172, "camera: 16:9 window inside the 2172-wide map");
+  const inCam = (x: number, half = 0) => x - half >= U4_CAMERA_X - 1 && x + half <= U4_CAMERA_X + U4_CAMERA.width + 1;
+  assert(Object.values(L.police).every((x) => inCam(x)) && inCam(L.shieldLeft - 60) && inCam(L.shieldRight + 60)
+    && inCam(L.defense.deneb, w("denebDefense") / 2) && inCam(L.defense.luna, w("lunaDefense") / 2) && U4_CROWD.every((m) => inCam(m.x, w(m.pose) / 2)) && inCam(L.door.x), "camera shows everyone");
+  // order: 헌병 | shield | 데네브·카이든 | 주민 | 카프·루나 | shield | 헌병
+  const crowdXs = U4_CROWD.map((m) => m.x);
+  assert(Math.max(...U4_POLICE.L.map((id) => L.police[id])) < L.shieldLeft && L.shieldLeft < L.defense.deneb - w("denebDefense") / 2 && L.defense.kaiden < Math.min(...crowdXs)
+    && Math.max(...crowdXs) < L.defense.kaf && L.defense.luna + w("lunaDefense") / 2 < L.shieldRight && L.shieldRight < Math.min(...U4_POLICE.R.map((id) => L.police[id])), "defense order left → right");
+  // people at 75 % (ratios kept); shield pictures by value
+  assert(Math.abs(P.deneb.visibleH / P.denebDefense.visibleH - 236 / 268) < 1e-9 && Math.abs(P.deneb.visibleH - 236 * U4_PEOPLE_SCALE) < 1e-9, "people scaled 75 %, ratios kept");
+  assert([1, 35, 36, 75, 76, 100].map(floor4ShieldTier).join() === "small,small,normal,normal,large,large", "shield tiers 1–35 / 36–75 / 76–100");
+  assert(new Set(Object.values(U4_CHEERS.correct)).size === 4 && U4_CHEERS.wrong.kaf === "방어막이 약해졌어요!", "feedback lines");
 }
 
 /** In-memory Storage. */

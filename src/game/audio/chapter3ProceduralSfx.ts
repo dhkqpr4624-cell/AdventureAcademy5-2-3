@@ -447,6 +447,38 @@ export function playBarrierImpact(level = 0.3): void {
 }
 
 /**
+ * Phase 5 hotfix · Floor 4: one distant rifle shot (no gunshot recording exists in the project or was supplied):
+ * a very short high-passed noise crack plus a low body, through the same Unit 3 SFX bus.
+ */
+export function playRifleShot(level = 0.22): void {
+  const ctx = getContext();
+  if (!ctx || !master || !noise) return;
+  const now = ctx.currentTime;
+  const out = ctx.createGain();
+  out.gain.value = level;
+  out.connect(master);
+  const crack = ctx.createBufferSource();
+  crack.buffer = noise;
+  const high = ctx.createBiquadFilter();
+  high.type = "highpass"; high.frequency.value = 900;
+  const crackEnv = ctx.createGain();
+  crackEnv.gain.setValueAtTime(1, now);
+  crackEnv.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+  const body = ctx.createBufferSource();
+  body.buffer = noise;
+  const low = ctx.createBiquadFilter();
+  low.type = "lowpass"; low.frequency.value = 520;
+  const bodyEnv = ctx.createGain();
+  bodyEnv.gain.setValueAtTime(0.9, now);
+  bodyEnv.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+  crack.connect(high); high.connect(crackEnv); crackEnv.connect(out);
+  body.connect(low); low.connect(bodyEnv); bodyEnv.connect(out);
+  crack.start(now, Math.random()); crack.stop(now + 0.12);
+  body.start(now, Math.random()); body.stop(now + 0.42);
+  oneShotVoice(out, [crack, high, crackEnv, body, low, bodyEnv], [crack, body], 600);
+}
+
+/**
  * Phase 5 · Floor 4: supplied recordings (public/assets/audio/sfx/unit3-f4/, unchanged) played through the same
  * Unit 3 SFX bus as the cues above, so stopAllChapter3Sfx and the returned handles clean them up (skip, game
  * over, leaving the screen). Buffers are decoded once and reused; `loop` keeps a bed (crowd murmur) running.
