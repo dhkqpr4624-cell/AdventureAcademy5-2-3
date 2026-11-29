@@ -15,7 +15,8 @@ import { DEBUG_SESSION_SAVE_KEY, LEGACY_MIGRATION_DONE_KEY, LEGACY_UNIT3_SAVE_ST
 import { SaveManager, isUnit3RawSave, migrateLegacyUnit3Save, setSaveDebugSession } from "./save/SaveManager";
 import { FakeAudio, withFakeAudio } from "./bgmFollowupChecks";
 import { getBgmDebugState, fadeOutBgm, playBgm, setBgmLevel } from "./game/audioBgm";
-import { U4_CAMERA, U4_CAMERA_X, U4_CHEERS, U4_CROWD, U4_LAYOUT, U4_PEOPLE_SCALE, U4_POLICE, U4_POSES, floor4ShieldTier } from "./game/chapter3/floor4/Unit3Floor4Screen";
+import { UNIT3_FLOOR4_ACTORS } from "./data/chapter3/floor4Stories";
+import { U4_DOWN_SCALE, U4_SFX, U4_CAMERA, U4_CAMERA_X, U4_CHEERS, U4_CROWD, U4_LAYOUT, U4_PEOPLE_SCALE, U4_POLICE, U4_POSES, floor4ShieldTier } from "./game/chapter3/floor4/Unit3Floor4Screen";
 import { poseWidth } from "./game/chapter3/eventMap/eventMapActor";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -122,6 +123,14 @@ function layoutChecks() {
   // people at 75 % (ratios kept); shield pictures by value
   assert(Math.abs(P.deneb.visibleH / P.denebDefense.visibleH - 236 / 268) < 1e-9 && Math.abs(P.deneb.visibleH - 236 * U4_PEOPLE_SCALE) < 1e-9, "people scaled 75 %, ratios kept");
   assert([1, 35, 36, 75, 76, 100].map(floor4ShieldTier).join() === "small,small,normal,normal,large,large", "shield tiers 1–35 / 36–75 / 76–100");
+  // hotfix 2: 헌병 offense shows the same body size (cap 97 px vs 44 px), down / helped residents enlarged
+  const k = (id: string) => P[id].visibleH / (P[id].bottom - P[id].top); // display units per PNG pixel
+  assert(Math.abs(k("policeShoot") / k("police") - 97 / 44) < 1e-9 && P.policeShoot.visibleH > P.police.visibleH * 0.95, "헌병 offense body = standing body");
+  assert(U4_DOWN_SCALE.crouch >= 1.5 && U4_DOWN_SCALE.fallenFemale >= 1.5 && U4_DOWN_SCALE.fallenMale <= 2 && Math.abs(P.fallenMale.visibleH - 74 * U4_DOWN_SCALE.fallenMale * U4_PEOPLE_SCALE) < 1e-9 && Math.abs(P.female.visibleH - 218 * U4_PEOPLE_SCALE) < 1e-9, "down poses enlarged, standing unchanged");
+  const portrait = (id: string, expression = "default") => UNIT3_FLOOR4_ACTORS[id].portraits[expression]?.imageUrl ?? "";
+  assert(portrait("yu").endsWith("floor4/portraits/yu-gwansun.png") && portrait("yu", "serious") === portrait("yu") && [1, 2, 3].every((n) => portrait(`activist${n}`).endsWith(`activist-${n}.png`))
+    && portrait("resident").endsWith("street-resident.png") && portrait("resident2").endsWith("street-resident-2.png") && Object.keys(UNIT3_FLOOR4_ACTORS.crowd.portraits).length === 0, "Floor 4 portraits");
+  assert(U4_SFX.crack.endsWith("shield-crack.wav") && U4_SFX.impact.endsWith("heavy-impact.wav"), "crack / break SFX");
   assert(new Set(Object.values(U4_CHEERS.correct)).size === 4 && U4_CHEERS.wrong.kaf === "방어막이 약해졌어요!", "feedback lines");
 }
 

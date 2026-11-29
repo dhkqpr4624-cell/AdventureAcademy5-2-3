@@ -13,7 +13,7 @@ import { U3EM_IMAGES, U3EM_POSES, U3EM_SCENE } from "../eventMap/Unit3Floor3Even
 import { EventMapActor, decodeImages, type EventMapActorState, type EventMapPose } from "../eventMap/eventMapActor";
 import { UNIT3_FLOOR4_SEGMENTS, UNIT3_FLOOR4_SHANGHAI_STORY, UNIT3_FLOOR4_STAGE_ID, UNIT3_FLOOR4_TAPGOL_STORY, UNIT3_FLOOR4_PORTRAIT_URLS, type Unit3Floor4SegmentKey } from "../../../data/chapter3/floor4Stories";
 import { drawUnit3Floor4Questions } from "../../../data/chapter3/floor4Questions";
-import { UNIT3_FLOOR4_DEFENSE, applyFloor4Answer, createFloor4Defense, isFloor4FinalStretch, processFloor4Question, type Floor4DefenseState } from "../unit3Floor4";
+import { UNIT3_FLOOR4_DEFENSE, applyFloor4Answer, createFloor4Defense, processFloor4Question, type Floor4DefenseState } from "../unit3Floor4";
 import { Unit3Floor4Caption, Unit3Floor4Stage, UNIT3_FLOOR4_STAGE_IMAGE_URLS } from "./Unit3Floor4Stage";
 
 /**
@@ -50,9 +50,11 @@ export const U4_SFX = {
   command1: `${SFX}command-japanese-01.mp3`, command2: `${SFX}command-japanese-02.mp3`,
   whistle: `${SFX}military-whistle.wav`, footsteps: `${SFX}military-footsteps.wav`,
   rumble: `${SFX}heavy-rumble.wav`, impact: `${SFX}heavy-impact.wav`,
+  // Phase 5 hotfix 2: supplied Crack SFX — the 방어_균열 start only (heavy-impact.wav is the Break, 방어_깨짐 only)
+  crack: `${SFX}shield-crack.wav`,
 } as const;
 /** Levels from each file's loudness (ffmpeg ebur128), so the recordings sit together under the Unit 3 SFX bus. */
-const SFX_LEVEL = { murmur: 0.3, manse: 0.62, declaration1: 0.5, declaration2: 0.52, command1: 0.3, command2: 0.3, whistle: 0.14, footsteps: 0.7, rumble: 0.42, impact: 0.3 } as const;
+const SFX_LEVEL = { murmur: 0.3, manse: 0.62, declaration1: 0.5, declaration2: 0.52, command1: 0.3, command2: 0.3, whistle: 0.14, footsteps: 0.7, rumble: 0.42, impact: 0.3, crack: 0.42 } as const;
 /** BGM levels relative to the track's scene volume: story ≈ 40 %, defense 100 %, talk between questions 70 %. */
 export const U4_BGM = { id: "unit3-dungeon4" as const, story: 0.4, defense: 1, talk: 0.7, rampMs: 1500 };
 
@@ -77,9 +79,19 @@ export const U4_PEOPLE_SCALE = 0.75;
 const pose = (src: string, w: number, h: number, box: [number, number, number, number], visibleH: number, natural: "L" | "R" = "R"): EventMapPose =>
   ({ src, w, h, left: box[0], top: box[1], right: box[2], bottom: box[3], natural, visibleH });
 const scaled = (p: EventMapPose): EventMapPose => ({ ...p, visibleH: p.visibleH * U4_PEOPLE_SCALE });
-/** 헌병: standing visible 260 px tall; the offense PNG is drawn at half that pixel density (2 × 117 px), so both
- *  share one scale and the same feet. */
+/** 헌병 standing: visible 260 px tall. */
 const POLICE_H = 171 / U4_PEOPLE_SCALE;
+/**
+ * Phase 5 hotfix 2: the offense PNG is drawn at a smaller pixel density. Matched on the body, not the canvas:
+ * the cap is 97 px wide on the standing PNG and 44 px on the offense PNG (×2.205), so the offense visible box
+ * (117 px tall) shows at 117 × 2.205 / 260 of the standing height (the aiming pose is about as tall). Its box is
+ * centred on the head (offense head centre x 34 → the same −20 standing-px offset from the box centre as the
+ * standing PNG) so the body does not jump back when the rifle comes up; feet stay on the bottom alpha row.
+ */
+const POLICE_BODY_RATIO = 97 / 44;
+/** Phase 5 hotfix 2: lying / helped residents were small next to the standing ones — matched on head and body
+ *  size (the two-person helping PNG on its two bodies). */
+export const U4_DOWN_SCALE = { crouch: 1.5, fallenFemale: 1.5, fallenMale: 1.75 } as const;
 /** Supplied Floor 4 people (alpha > 128 boxes measured from the PNGs), before U4_PEOPLE_SCALE. */
 const BASE_POSES: Record<string, EventMapPose> = {
   deneb: U3EM_POSES.deneb, denebDefense: U3EM_POSES.denebDefense,
@@ -91,11 +103,11 @@ const BASE_POSES: Record<string, EventMapPose> = {
   female: pose(`${F4}standing/protester-female.png`, 1160, 1355, [140, 56, 1098, 1332], 218),
   male: pose(`${F4}standing/protester-male.png`, 1160, 1355, [243, 24, 1067, 1335], 228),
   student: pose(`${F4}standing/protester-student.png`, 1160, 1355, [232, 27, 1002, 1332], 216),
-  crouch: pose(`${F4}standing/resident-crouch.png`, 262, 239, [22, 6, 245, 238], 150),
-  fallenFemale: pose(`${F4}standing/resident-fallen-female.png`, 511, 341, [9, 50, 500, 325], 86),
-  fallenMale: pose(`${F4}standing/resident-fallen-male.png`, 306, 204, [18, 36, 289, 192], 74),
+  crouch: pose(`${F4}standing/resident-crouch.png`, 262, 239, [22, 6, 245, 238], 150 * U4_DOWN_SCALE.crouch),
+  fallenFemale: pose(`${F4}standing/resident-fallen-female.png`, 511, 341, [9, 50, 500, 325], 86 * U4_DOWN_SCALE.fallenFemale),
+  fallenMale: pose(`${F4}standing/resident-fallen-male.png`, 306, 204, [18, 36, 289, 192], 74 * U4_DOWN_SCALE.fallenMale),
   police: pose(`${F4}standing/military-police.png`, 231, 270, [58, 7, 199, 267], POLICE_H),
-  policeShoot: pose(`${F4}standing/military-police-offense.png`, 106, 124, [6, 4, 105, 121], POLICE_H * 117 / 260),
+  policeShoot: pose(`${F4}standing/military-police-offense.png`, 106, 124, [-6, 4, 92, 121], POLICE_H * (117 * POLICE_BODY_RATIO) / 260),
 };
 export const U4_POSES: Record<string, EventMapPose> = Object.fromEntries(Object.entries(BASE_POSES).map(([id, p]) => [id, scaled(p)]));
 export const U4_IMAGE_URLS: string[] = [...new Set([
@@ -135,7 +147,7 @@ export const U4_LAYOUT = {
   defense: { deneb: 708, kaiden: 830, kaf: 1342, luna: 1472 },
   police: Object.fromEntries([...POLICE_L, ...POLICE_R].map((p) => [p.id, p.x])) as Record<string, number>,
   fallen: { fallenA: 1188, pair: 975 },
-  alley: { pair: 760, elder: 880, luna: 1010, deneb: 1140, kaf: 1270, kaiden: 1400 },
+  alley: { pair: 735, elder: 880, luna: 1010, deneb: 1140, kaf: 1270, kaiden: 1400 },
   door: { x: 1620, luna: 1000, deneb: 1150, kaf: 1290, kaiden: 1430 },
   rifts: [520, 1650],
 } as const;
@@ -159,7 +171,7 @@ type Scene = {
   actors: Record<string, EventMapActorState>;
   shield: ShieldPhase; impact: Record<Facing, number>; shake: Record<Facing, number>;
   shots: Record<string, number>; rifts: boolean; door: boolean; alarms: Record<string, number>;
-  curtain: boolean; curtainMs: number; quake: number;
+  curtain: boolean; curtainMs: number; quake: number; quakeLong: boolean;
 };
 const actor = (poseId: string, x: number, facing: Facing, z: number, shown = true, back = false): EventMapActorState =>
   ({ pose: poseId, x, facing, shown, moveMs: 0, fadeMs: 600, z, walking: false, pace: "walk", dy: back ? BACK_DY : 0 });
@@ -191,7 +203,7 @@ const defenseActors = (): Record<string, EventMapActorState> => {
 };
 const initialScene = (): Scene => ({
   actors: crowdScene(), shield: "none", impact: { L: 0, R: 0 }, shake: { L: 0, R: 0 }, shots: {}, rifts: false, door: false, alarms: {},
-  curtain: true, curtainMs: 0, quake: 0,
+  curtain: true, curtainMs: 0, quake: 0, quakeLong: false,
 });
 
 class Cancelled extends Error {}
@@ -304,13 +316,6 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
     orbs.current.clear();
     setBubble(null);
     setShown(defenseRef.current.shield);
-    // any 헌병 caught mid-shot goes back to standing
-    set((current) => {
-      const actors = { ...current.actors };
-      let changed = false;
-      Object.entries(actors).forEach(([id, a]) => { if (a.pose === "policeShoot") { actors[id] = { ...a, pose: "police" }; changed = true; } });
-      return changed ? { ...current, actors } : current;
-    });
   };
 
   /* ------------------------------------------------------------ sections (skip / cancel) */
@@ -392,21 +397,28 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
     await Promise.all(ids.map((id, i) => wait(i * gapMs).then(() => walkTo(id, x))));
     leave(ids);
   };
-  /** One 헌병 shot: offense pose → muzzle flash + shot → back to standing. */
+  /** Phase 5 hotfix 2: every 헌병 aims (offense) while the shields stand; standing again once they are gone. */
+  const policeAim = (aim: boolean) => set((current) => {
+    const actors = { ...current.actors };
+    [...U4_POLICE.L, ...U4_POLICE.R].forEach((id) => { actors[id] = { ...actors[id], pose: aim ? "policeShoot" : "police" }; });
+    return { ...current, actors };
+  });
+  /** One 헌병 shot from the offense pose (kept): muzzle flash at that rifle only + shot. */
   const shoot = (id: string, delayMs: number) => {
     later(() => {
-      patch(id, { pose: "policeShoot" });
-      later(() => { playRifleShot(); set((current) => ({ ...current, shots: { ...current.shots, [id]: (current.shots[id] ?? 0) + 1 } })); }, 110);
-      later(() => patch(id, { pose: "police" }), 560);
+      if (sceneRef.current.actors[id]?.pose !== "policeShoot") return;
+      playRifleShot();
+      set((current) => ({ ...current, shots: { ...current.shots, [id]: (current.shots[id] ?? 0) + 1 } }));
     }, delayMs);
   };
-  /** A few 헌병 on one side fire, never all at once; their shots hit that side's shield (both shields shake). */
-  const volley = (side: Facing, count: number, heavy: boolean, startMs = 0) => {
+  /** A few 헌병 on one side fire, never all at once; their shots hit that side's shield (both shields shake).
+   *  Always the ordinary hit sound (the Break sound belongs to 방어_깨짐 only). */
+  const volley = (side: Facing, count: number, startMs = 0) => {
     const ids = [...U4_POLICE[side]].sort(() => Math.random() - 0.5).slice(0, count);
     let delay = startMs;
     ids.forEach((id) => { shoot(id, delay); delay += 170 + Math.round(Math.random() * 140); });
     later(() => {
-      if (heavy) sfx("impact"); else playBarrierImpact(0.24);
+      playBarrierImpact(0.24);
       const other: Facing = side === "L" ? "R" : "L";
       set((current) => ({ ...current, impact: { ...current.impact, [side]: current.impact[side] + 1 }, shake: { ...current.shake, [side]: current.shake[side] + 1, [other]: current.shake[other] + 1 } }));
     }, startMs + 230);
@@ -472,6 +484,7 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
     clearFeedback();
     setStagePhase("map"); setCaption(null); setStory(null); setForceNormal(false); setVignette(0);
     place(defenseActors());
+    policeAim(true);
     set((current) => ({ ...current, shield: "hold", impact: { L: 0, R: 0 }, shake: { L: 0, R: 0 }, shots: {}, alarms: {}, curtain: false, curtainMs: 600, rifts: false, door: false }));
     startBgm(U4_BGM.story);
     callbacks.current.onDefenseReady();
@@ -548,9 +561,10 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
       await wait(300);
       sounds.current.add(playBarrierSpawn());
       setShield("spawn");
+      policeAim(true);
       await wait(1100);
-      volley("L", 2, false);
-      volley("R", 2, false, 260);
+      volley("L", 2);
+      volley("R", 2, 260);
       await wait(1400);
       await say("pressure");
     }, () => undefined);
@@ -604,17 +618,18 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
   const collapse = async (crackHoldMs: number, beforeBreak?: () => Promise<void>) => {
     setForceNormal(true);
     await wait(450); // the 일반 picture settles before the crack starts from it
-    playBarrierImpact(0.28);
+    sfx("crack"); // once, at the 균열 one-shot start (not per loop)
     setShield("crack");
     await wait(1400); // cracking (16 f @ 12 fps) → its onEnd switches to the cracked loop
     setShield("crackLoop");
     await wait(crackHoldMs);
     if (beforeBreak) await beforeBreak();
-    sfx("impact"); playBarrierImpact(0.3);
-    set((current) => ({ ...current, shield: "shatter", quake: current.quake + 1 }));
+    sfx("impact"); // the Break sound, with the 깨짐 one-shot
+    set((current) => ({ ...current, shield: "shatter", quake: current.quake + 1, quakeLong: false }));
     await wait(1700); // shatter (20 f @ 12 fps), last frame empty
     setShield("none");
     toStanding();
+    policeAim(false);
   };
   const runFail = () => runSection(true, async () => {
     setUi("none");
@@ -650,17 +665,16 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
     // 거대한 힘 — the defense is already won; this collapse is the script's scene, not a judgement.
     await wait(1200); // attacks die down
     await say("quiet");
-    sfx("rumble");
-    set((current) => ({ ...current, rifts: true }));
-    await wait(1200);
+    // dialogue hidden: ~2 s of ground shaking (map and people together; horizontal only, so no empty edge shows)
+    set((current) => ({ ...current, quake: current.quake + 1, quakeLong: true }));
+    await wait(2100);
     await say("biggerForce");
-    sfx("command1");
-    await wait(700);
-    // the giant attack: every 헌병 fires, staggered, at both shields
-    volley("L", 3, true);
-    volley("R", 3, true, 140);
+    sfx("rumble"); // the bigger force closing in (replaces the Japanese command here)
     await wait(1100);
-    set((current) => ({ ...current, quake: current.quake + 1 }));
+    // the giant attack: every 헌병 fires, staggered, at both shields
+    volley("L", 3);
+    volley("R", 3, 140);
+    await wait(1100);
     await collapse(500, async () => {
       await say("brace");
       await wait(400);
@@ -756,7 +770,7 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
     } else {
       setShown(next.shield);
       setVignette((n) => n + 1);
-      volley(Math.random() < 0.5 ? "L" : "R", 2, isFloor4FinalStretch(next));
+      volley(Math.random() < 0.5 ? "L" : "R", 2); // same ordinary hit sound for questions 1–12
       cheer("wrong");
     }
   };
@@ -783,9 +797,9 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
         const side: Facing = Math.random() < 0.5 ? "L" : "R";
         const shooter = U4_POLICE[side][Math.floor(Math.random() * 3)];
         shoot(shooter, 0);
-        window.setTimeout(() => { if (!unmounted.current) { playBarrierImpact(0.14); set((current) => ({ ...current, impact: { ...current.impact, [side]: current.impact[side] + 1 } })); } }, 240);
+        later(() => { playBarrierImpact(0.14); set((current) => ({ ...current, impact: { ...current.impact, [side]: current.impact[side] + 1 } })); }, 240);
         next();
-      }, 4200 + Math.random() * 2600);
+      }, 1500 + Math.random() * 1500);
     };
     next();
     return () => window.clearTimeout(id);
@@ -895,7 +909,7 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
         style={{ left: (frame.w - vw) / 2, top: (frame.h - vh) / 2, width: vw, height: vh }}
         data-stage={stagePhase} data-shield={defense.shield} data-shown={shown} data-tier={tier} data-processed={defense.processed} data-story={story?.key ?? ""} data-attempt={attempt}>
         <div className="u3em-camera u4-camera" style={{ transform: `translate3d(${-cameraX * scale}px,0,0) scale(${scale})` }}>
-          <div key={`quake-${scene.quake}`} className={`u3em-scene ${scene.quake ? "u4-quake" : ""}`} style={{ width: U3EM_SCENE.width, height: U3EM_SCENE.height }}>
+          <div key={`quake-${scene.quake}`} className={`u3em-scene ${scene.quake ? (scene.quakeLong ? "u4-quake-long" : "u4-quake") : ""}`} style={{ width: U3EM_SCENE.width, height: U3EM_SCENE.height }}>
             <img className="u3em-layer u3em-bg" src={U4_IMAGES.background} alt="" draggable={false} />
             {scene.rifts && L.rifts.map((x) => (
               <div key={x} className="u4-fx u4-rift" style={{ left: x - 80 * 1.3, top: 210 - 72 * 1.3 }}>

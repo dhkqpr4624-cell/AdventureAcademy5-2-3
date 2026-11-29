@@ -29,8 +29,26 @@ const LUNA_PERIOD_ACTOR: StoryActor = {
     placeholder: { label: "루나", gradient: "linear-gradient(135deg, #4a1a1a, #111)" },
   }])),
 };
-/** People with no supplied portrait (주민 · 유관순 · 정재용 · 헌병 경찰 · 독립운동가): name only, no portrait. */
+/** People with no supplied portrait (주민들 · 정재용 · 헌병 경찰): name only, no portrait. */
 const voiceActor = (id: string, name: string, displayRole?: string): StoryActor => ({ id, name, displayRole, role: "", accentColor: "#e9d7a8", defaultExpression: "default", portraits: {} });
+/**
+ * Phase 5 hotfix 2: one fixed portrait per person (the same picture for every expression the script names, since
+ * only one was supplied / exists).
+ */
+const portraitActor = (id: string, name: string, imageUrl: string, expressions: readonly string[] = ["default"]): StoryActor => ({
+  id, name, role: "", accentColor: "#e9d7a8", defaultExpression: "default",
+  portraits: Object.fromEntries(["default", ...expressions].map((expression) => [expression, { imageUrl, placeholder: { label: name, gradient: "linear-gradient(135deg,#30291f,#111)" } }])),
+});
+export const UNIT3_FLOOR4_PEOPLE_PORTRAITS = {
+  yu: asset("floor4/portraits/yu-gwansun.png"),
+  // 주민 / 다른 주민: the same people's portraits as on Floors 1–3 (reused, not copied)
+  resident: asset("floor1/portraits/street-resident.png"),
+  resident2: asset("floor1/portraits/street-resident-2.png"),
+  activist1: asset("floor4/portraits/activist-1.png"),
+  activist2: asset("floor4/portraits/activist-2.png"),
+  activist3: asset("floor4/portraits/activist-3.png"),
+} as const;
+const P = UNIT3_FLOOR4_PEOPLE_PORTRAITS;
 
 export const UNIT3_FLOOR4_ACTORS: Record<string, StoryActor> = {
   deneb: CHAPTER3_STORY_ACTORS.deneb,
@@ -41,17 +59,17 @@ export const UNIT3_FLOOR4_ACTORS: Record<string, StoryActor> = {
   // 루나 back at the base camp (academy outfit, Unit 2 portraits)
   lunaAcademy: { ...CHAPTER3_STORY_ACTORS.luna, id: "lunaAcademy", name: "루나", displayRole: undefined },
   jeong: voiceActor("jeong", "정재용", "독립운동가"),
-  yu: voiceActor("yu", "유관순"),
+  yu: portraitActor("yu", "유관순", P.yu, ["serious"]),
   crowd: voiceActor("crowd", "주민들"),
-  resident: voiceActor("resident", "주민"),
-  resident2: voiceActor("resident2", "다른 주민"),
+  resident: portraitActor("resident", "주민", P.resident),
+  resident2: portraitActor("resident2", "다른 주민", P.resident2),
   police: voiceActor("police", "화면 밖 헌병 경찰"),
-  activist1: voiceActor("activist1", "독립운동가 1"),
-  activist2: voiceActor("activist2", "독립운동가 2"),
-  activist3: voiceActor("activist3", "독립운동가 3"),
+  activist1: portraitActor("activist1", "독립운동가 1", P.activist1),
+  activist2: portraitActor("activist2", "독립운동가 2", P.activist2),
+  activist3: portraitActor("activist3", "독립운동가 3", P.activist3),
 };
 type ActorId = keyof typeof UNIT3_FLOOR4_ACTORS;
-export const UNIT3_FLOOR4_PORTRAIT_URLS: string[] = [...UNIT3_LUNA_PERIOD_PORTRAIT_URLS];
+export const UNIT3_FLOOR4_PORTRAIT_URLS: string[] = [...UNIT3_LUNA_PERIOD_PORTRAIT_URLS, ...Object.values(UNIT3_FLOOR4_PEOPLE_PORTRAITS)];
 
 let auto = 0;
 const nextId = (prefix: string) => `u3f4-${prefix}-${(auto += 1).toString().padStart(3, "0")}`;

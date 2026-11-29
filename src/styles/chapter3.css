@@ -454,8 +454,11 @@
 .u4-door { z-index: 4; }
 .u4-muzzle { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: radial-gradient(circle, #fffbe0 0 22%, #ffd36a 38%, rgba(255, 140, 40, .55) 58%, rgba(255, 120, 30, 0) 72%); animation: u4-muzzle 160ms ease-out forwards; pointer-events: none; }
 @keyframes u4-muzzle { 0% { opacity: 1; transform: scale(.6); } 60% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.2); } }
+/* horizontal only: the map fills the viewport height exactly, and there is map beyond both sides of the camera */
 .u4-quake { animation: u4-quake 420ms ease-out; }
-@keyframes u4-quake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3px, 2px); } 55% { transform: translate(2px, -1px); } 80% { transform: translate(-1px, 1px); } }
+@keyframes u4-quake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 55% { transform: translateX(3px); } 80% { transform: translateX(-1px); } }
+.u4-quake-long { animation: u4-quake-long 2000ms linear; }
+@keyframes u4-quake-long { 0%, 100% { transform: translateX(0); } 5% { transform: translateX(-5px); } 10% { transform: translateX(6px); } 15% { transform: translateX(-6px); } 20% { transform: translateX(5px); } 25% { transform: translateX(-7px); } 30% { transform: translateX(6px); } 35% { transform: translateX(-6px); } 40% { transform: translateX(7px); } 45% { transform: translateX(-5px); } 50% { transform: translateX(6px); } 55% { transform: translateX(-6px); } 60% { transform: translateX(5px); } 65% { transform: translateX(-5px); } 70% { transform: translateX(4px); } 75% { transform: translateX(-4px); } 80% { transform: translateX(3px); } 85% { transform: translateX(-3px); } 90% { transform: translateX(2px); } 95% { transform: translateX(-1px); } }
 /* feedback: orb + sparks (positioned by the screen in root coordinates), wrong-answer edge vignette, bubbles */
 .u4-orb, .u4-spark { position: absolute; left: 0; top: 0; z-index: 70; pointer-events: none; border-radius: 50%; }
 .u4-orb { width: 18px; height: 18px; margin: -9px 0 0 -9px; background: radial-gradient(circle, #ffffff 0 20%, #9fe3ff 42%, #3a9dff 66%, rgba(40, 120, 255, 0) 72%); box-shadow: 0 0 14px 4px rgba(90, 180, 255, .65); }
@@ -481,4 +484,4 @@
 @keyframes u4-title { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.94); } 18%, 78% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; } }
 .u4-banner { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); z-index: 85; padding: .8rem 1.4rem; border: 2px solid #e0c27a; border-radius: 10px; background: rgba(20, 18, 14, .9); color: #fff3cf; font-size: clamp(1rem, 2.4vw, 1.3rem); font-weight: 700; box-shadow: 0 0 28px rgba(255, 214, 120, .35); white-space: nowrap; }
 .u4-gameover { z-index: 95; }
-@media (prefers-reduced-motion: reduce) { .u4-quake, .u4-shield-body.is-shaking, .u4-vignette, .u4-orb { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .u4-quake, .u4-quake-long, .u4-shield-body.is-shaking, .u4-vignette, .u4-orb { animation: none; } }
