@@ -519,14 +519,18 @@
 
 /* ===== Phase 6: 소망 gauge (base camp) + absorb VFX layer ===== */
 /* Phase 6 Hotfix: top centre, thin, the small number on its right (one horizontal strip) */
-.hope-gauge { position: fixed; z-index: 85; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); transform-origin: 50% 0; display: flex; align-items: center; gap: 8px; pointer-events: none; transition: transform 500ms ease, filter 500ms ease; }
-.hope-gauge.is-spotlight { transform: translateX(-50%) scale(1.7); filter: drop-shadow(0 0 10px rgba(90, 190, 255, 0.75)); }
-.hope-gauge.is-instant { transition: none; }
-.hope-gauge-label { display: inline-flex; align-items: baseline; gap: 0.2rem; white-space: nowrap; color: #dff6ff; font-size: 0.74rem; line-height: 1; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
-.hope-gauge-label span { color: #8fe3ff; font-weight: 700; letter-spacing: 0.05em; }
-.hope-gauge-label strong { font-size: 0.86rem; color: #ffffff; }
-.hope-gauge-label small { color: #b9d3df; font-size: 0.72rem; }
-.hope-gauge-frame { position: relative; width: min(320px, 34vw); aspect-ratio: 2080 / 169; flex: none; }
+/* Hotfix 2: about 2× (frame 320 → 640 px at 1280 wide; capped so it never reaches the top-left buttons or the
+   quest panel), 「n / 90」 on the right, no label background */
+.hope-gauge { position: fixed; z-index: 85; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); transform-origin: 50% 0; display: flex; align-items: center; gap: 12px; pointer-events: none; transition: transform 600ms ease, filter 600ms ease; }
+.hope-gauge.is-spotlight { filter: drop-shadow(0 0 6px rgba(120, 210, 255, 0.85)) drop-shadow(0 0 18px rgba(60, 150, 255, 0.55)); }
+.hope-gauge.is-instant, .hope-spotlight-dim.is-instant { transition: none; }
+/* the rest of the camp dims slightly during the spotlight (under the gauge z 85 and the dialogue overlay z 110) */
+.hope-spotlight-dim { position: fixed; inset: 0; z-index: 84; background: rgba(4, 10, 22, 0.38); opacity: 0; pointer-events: none; transition: opacity 600ms ease; }
+.hope-spotlight-dim.is-shown { opacity: 1; }
+.hope-gauge-label { display: inline-flex; align-items: baseline; gap: 0.25rem; white-space: nowrap; color: #dff6ff; line-height: 1; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+.hope-gauge-label strong { font-size: clamp(0.95rem, 1.5vw, 1.2rem); color: #ffffff; }
+.hope-gauge-label small { color: #b9d3df; font-size: clamp(0.8rem, 1.2vw, 0.95rem); }
+.hope-gauge-frame { position: relative; width: min(640px, 50vw, calc(100vw - 420px)); aspect-ratio: 2080 / 169; flex: none; }
 .hope-gauge-frame > img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 /* the frame's inner channel: x 129..1954, y 64..99 of 2080×169 — the fill sits on top of it */
 .hope-gauge-channel { position: absolute; left: 6.25%; right: 6.1%; top: 37.5%; bottom: 41%; z-index: 1; border-radius: 999px; overflow: hidden; background: transparent; }
@@ -543,4 +547,4 @@
 .hope-orb { width: 22px !important; height: 22px !important; margin: -11px 0 0 -11px !important; }
 .hope-orb-tail { width: 16px !important; height: 16px !important; margin: -8px 0 0 -8px !important; filter: blur(1px); }
 .hope-pop { width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 2px solid rgba(190, 240, 255, 0.95); box-shadow: 0 0 12px 4px rgba(90, 190, 255, 0.7); }
-@media (prefers-reduced-motion: reduce) { .hope-gauge-fill::after, .hope-gauge-frame.is-flash { animation: none; } .hope-gauge { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hope-gauge-fill::after, .hope-gauge-frame.is-flash { animation: none; } .hope-gauge, .hope-spotlight-dim { transition: none; } }

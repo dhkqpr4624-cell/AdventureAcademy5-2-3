@@ -1,10 +1,10 @@
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { HOPE_MAX_TOTAL } from "./hopeSystem";
 import { playUnit3SfxFile } from "../audio/chapter3ProceduralSfx";
 
 /**
- * Phase 6 · 소망 gauge (base camp, top centre since the Phase 6 hotfix — a thin bar with the small 「소망 n / 90」
- * on its right; always visible, dialogue included). The supplied frame
+ * Phase 6 · 소망 gauge (base camp, top centre; Hotfix 2: about twice the Hotfix 1 size with 「n / 90」 on its right;
+ * always visible, dialogue included). The supplied frame
  * (Hope_Gauge_Frame.png, trimmed) over a dark CSS channel and a CSS blue-cyan fill (the supplied fill image also
  * contains the frame, so it is not layered). Display only: the value shown is whatever the camp passes; the real
  * total is already saved. pointer-events: none — it never blocks NPC hover / clicks.
@@ -14,19 +14,46 @@ export const HOPE_ABSORB_SFX_URL = `${import.meta.env.BASE_URL}assets/audio/sfx/
 
 type Props = { value: number; max?: number; flashKey: number; gain: number | null; spotlight?: boolean; spotlightInstant?: boolean };
 
+/**
+ * Hotfix 2 spotlight (Dungeon 2 explanation): the gauge itself (frame + fill + number) grows to ~60 % of the screen
+ * width, moves down into the open sky area and glows; the rest of the camp is dimmed slightly (the dialogue overlay
+ * sits above both). Sized from the gauge's real box, so any base size / screen works; back to the base on exit.
+ */
+const SPOTLIGHT_WIDTH = 0.6;
+const SPOTLIGHT_TOP = 0.28;
+function spotlightTransform(node: HTMLElement): string {
+  const width = node.offsetWidth, height = node.offsetHeight, top = node.offsetTop;
+  const scale = Math.max(1.15, Math.min(3, (window.innerWidth * SPOTLIGHT_WIDTH) / Math.max(1, width), (window.innerWidth * 0.94) / Math.max(1, width)));
+  const y = Math.max(0, Math.min(window.innerHeight * SPOTLIGHT_TOP, window.innerHeight * 0.62 - height * scale) - top);
+  return `translate(-50%, ${Math.round(y)}px) scale(${scale.toFixed(3)})`;
+}
+
 export const HopeGauge = forwardRef<HTMLDivElement, Props>(function HopeGauge({ value, max = HOPE_MAX_TOTAL, flashKey, gain, spotlight = false, spotlightInstant = false }, fillRef) {
   const ratio = Math.max(0, Math.min(1, value / max));
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [transform, setTransform] = useState<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!spotlight) { setTransform(undefined); return; }
+    const update = () => { if (rootRef.current) setTransform(spotlightTransform(rootRef.current)); };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [spotlight]);
   return (
-    <div className={`hope-gauge ${spotlight ? "is-spotlight" : ""} ${spotlightInstant ? "is-instant" : ""}`} role="status" aria-label={`소망 ${value} / ${max}`} data-testid="hope-gauge" data-value={value} data-spotlight={spotlight ? "1" : "0"}>
-      <div key={`flash-${flashKey}`} className={`hope-gauge-frame ${flashKey ? "is-flash" : ""}`}>
-        <div className="hope-gauge-channel">
-          <div ref={fillRef} className="hope-gauge-fill" style={{ width: `${ratio * 100}%` }} />
+    <>
+      <div className={`hope-spotlight-dim ${spotlight ? "is-shown" : ""} ${spotlightInstant ? "is-instant" : ""}`} aria-hidden="true" />
+      <div ref={rootRef} className={`hope-gauge ${spotlight ? "is-spotlight" : ""} ${spotlightInstant ? "is-instant" : ""}`} role="status" aria-label={`소망 ${value} / ${max}`} data-testid="hope-gauge" data-value={value} data-spotlight={spotlight ? "1" : "0"}
+        style={transform ? { transform } : undefined}>
+        <div key={`flash-${flashKey}`} className={`hope-gauge-frame ${flashKey ? "is-flash" : ""}`}>
+          <div className="hope-gauge-channel">
+            <div ref={fillRef} className="hope-gauge-fill" style={{ width: `${ratio * 100}%` }} />
+          </div>
+          <img src={FRAME_URL} alt="" draggable={false} />
         </div>
-        <img src={FRAME_URL} alt="" draggable={false} />
+        <div className="hope-gauge-label"><strong>{value}</strong> <small>/ {max}</small></div>
+        {gain !== null && <div className="hope-gauge-gain" data-testid="hope-gauge-gain">소망 +{gain}</div>}
       </div>
-      <div className="hope-gauge-label"><span>소망</span> <strong>{value}</strong> <small>/ {max}</small></div>
-      {gain !== null && <div className="hope-gauge-gain" data-testid="hope-gauge-gain">소망 +{gain}</div>}
-    </div>
+    </>
   );
 });
 

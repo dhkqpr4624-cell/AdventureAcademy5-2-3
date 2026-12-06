@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { DungeonMapDefinition, DungeonRoomProgress } from "../dungeon/dungeonTypes";
 import type { StorySequence } from "../../types/story";
+import { CHAPTER3_STORY_ACTORS } from "../../data/chapter3/chapter3Actors";
 import {
   findCartRoomId,
   UNIT3_FLOOR1_FLAGS, UNIT3_FLOOR1_ID, UNIT3_FLOOR1_STORY_FLAGS, applyUnit3Floor1Progress, prepareUnit3Floor1Map, type Unit3Flags,
@@ -199,6 +200,20 @@ export function isUnit3StoryRoomDone(floor: Unit3StoryFloor, flags: Unit3Flags, 
 export function getUnit3StoryIndexForRoom(floor: Unit3StoryFloor, flags: Unit3Flags, roomIndex: number): number {
   return floor.storyRooms ? floor.storyRooms.nextStory(flags) : roomIndex;
 }
+
+/**
+ * Phase 6 Hotfix 2: every Unit 3 room-exploration floor (this registry — Floors 1, 2, 3, 5 and any later floor
+ * added here; Floor 4's defense has its own screen) opens the final room only after full exploration
+ * (getUnexploredRoomIds). Otherwise 카이든 says this line in the dialogue UI and the move is cancelled.
+ */
+export const UNIT3_FINAL_GATE_STORY: StorySequence = {
+  id: "unit3-final-room-gate", title: "아직 탐색하지 못한 곳", replayable: true, skippable: false, dialogueSkip: false,
+  onCompleteScreen: "dungeon", backgrounds: {}, actors: { kaiden: CHAPTER3_STORY_ACTORS.kaiden },
+  scenes: [{ id: "unit3-final-room-gate-scene", steps: [{
+    id: "unit3-final-room-gate-kaiden", type: "dialogue", speakerId: "kaiden", speakerName: CHAPTER3_STORY_ACTORS.kaiden.name,
+    activeActorId: "kaiden", expression: "default", text: "아직 탐색하지 못한 곳이 남아있다. 모든 곳을 탐색하고 돌아오자.", advanceMode: "click",
+  }] }],
+};
 
 export function getUnit3StoryFloor(floorId: string): Unit3StoryFloor | null {
   return UNIT3_STORY_FLOORS[floorId] ?? null;

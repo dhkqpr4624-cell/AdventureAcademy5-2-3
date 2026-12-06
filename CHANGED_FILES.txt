@@ -1,12 +1,7 @@
 src/chapter3Phase6Checks.ts
 src/data/chapter3/floor5Stories.ts
-src/game/chapter3/Unit3Floor5Stage.tsx
-src/game/chapter3/emergencySupply.ts
-src/game/chapter3/floor5Sfx.ts
-src/game/chapter3/unit3Floor5.ts
 src/game/chapter3/unit3StoryFloors.tsx
+src/game/dungeon/dungeonExplorationResolver.ts
 src/game/hope/HopeGauge.tsx
-src/game/hope/hopeSystem.ts
-src/screens/Chapter3BaseCamp/Chapter3BaseCampScreen.tsx
 src/screens/DungeonScreen/DungeonScreen.tsx
 src/styles/chapter3.css

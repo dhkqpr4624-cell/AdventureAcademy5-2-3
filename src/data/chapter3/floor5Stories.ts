@@ -46,9 +46,10 @@ export const UNIT3_FLOOR5_ACTORS: Record<string, StoryActor> = {
   supply: portraitActor("supply", "보급 담당자", asset("floor5/portraits/supply-officer.png")),
   hong: portraitActor("hong", "홍범도", asset("floor5/portraits/hong-beom-do.png")),
   kim: portraitActor("kim", "김좌진", asset("floor5/portraits/kim-jwa-jin.png")),
-  // no 독립군 / 연락병 portraits were supplied: existing Unit 3 portraits reused (fixed per person)
+  // no 독립군 / 연락병 portraits were supplied: existing Unit 3 portraits reused (fixed per person). Hotfix 2: never
+  // 민수's (Floor 1 porter.png) — 연락병 uses the young street resident (headband, rope pack).
   soldier: portraitActor("soldier", "독립군", asset("floor1/portraits/militia-liaison.png")),
-  messenger: portraitActor("messenger", "연락병", asset("floor1/portraits/porter.png")),
+  messenger: portraitActor("messenger", "연락병", asset("floor1/portraits/street-resident-2.png")),
 };
 type ActorId = keyof typeof UNIT3_FLOOR5_ACTORS;
 export const UNIT3_FLOOR5_PORTRAIT_URLS: string[] = ["liaison", "seller", "merchant", "supply", "hong", "kim", "soldier", "messenger"]

@@ -145,6 +145,7 @@ import { DungeonMinimap } from "../../components/DungeonMinimap";
 import { DungeonFloorIntro } from "../../components/DungeonFloorIntro";
 import {
   canEnterFinalRoom,
+  canEnterFinalRoomAfterFullExploration,
   isFinalRoom,
 } from "../../game/dungeon/dungeonExplorationResolver";
 import type { FloorId } from "../../game/floor/floorTypes";
@@ -178,7 +179,7 @@ import {
 import { Dungeon10BossPresentation } from "../../three/dungeon/Dungeon10BossPresentation";
 import { selectRequiredStoryRoomIds } from "../../game/dungeon/generation/DungeonGenerator";
 import { findCartRoomId, getStoryIndexForRoom, hasFlag } from "../../game/chapter3/unit3Floor1";
-import { allUnit3StoryEventsDone, getUnit3StoryFloor, getUnit3StoryIndexForRoom, isUnit3StoryRoomDone } from "../../game/chapter3/unit3StoryFloors";
+import { UNIT3_FINAL_GATE_STORY, allUnit3StoryEventsDone, getUnit3StoryFloor, getUnit3StoryIndexForRoom, isUnit3StoryRoomDone } from "../../game/chapter3/unit3StoryFloors";
 import { getUnit3MonsterAttackVfx, getUnit3MonsterDefeatVfx, Unit3MonsterAttackVfx, UNIT3_MONSTER_ATTACK_LEAD_MS } from "../../game/chapter3/Unit3MonsterAttackVfx";
 import { BossCombatScreen } from "../BossCombatScreen/BossCombatScreen";
 import { Dungeon10FinalSequence } from "../Dungeon10Final/Dungeon10FinalSequence";
@@ -572,7 +573,7 @@ export function DungeonScreen({
 
   const [phase, setPhase] = useState<NormalCombatPhase>("intro");
   /** Unit 3 Floor 1 event overlay currently playing (null = none). */
-  const [u3Story, setU3Story] = useState<{ kind: "start" | "cartIntro" | "cartAfter" | "room" | "postEvents" | "final"; index?: number; roomIndex?: number; roomId?: string } | null>(null);
+  const [u3Story, setU3Story] = useState<{ kind: "start" | "cartIntro" | "cartAfter" | "room" | "postEvents" | "final" | "finalGate"; index?: number; roomIndex?: number; roomId?: string } | null>(null);
   /** Flags written during this run (the prop updates asynchronously after onStoryEventSeen). */
   const u3FlagsRef = useRef<Record<string, boolean>>({ ...storyFlags });
   const u3Flag = (flag: string) => hasFlag(u3FlagsRef.current, flag);
@@ -2353,7 +2354,13 @@ export function DungeonScreen({
     ) {
       return;
     }
-    if (
+    if (unit3Floor && isFinalRoom(dungeonMap, route.targetRoomId)) {
+      // Phase 6 Hotfix 2: Unit 3 room-exploration floors — every room explored first (카이든's line, one per attempt)
+      if (!canEnterFinalRoomAfterFullExploration(dungeonMap, roomProgressRef.current)) {
+        if (!u3Story) setU3Story({ kind: "finalGate" });
+        return;
+      }
+    } else if (
       isFinalRoom(dungeonMap, route.targetRoomId) &&
       !canEnterFinalRoom(dungeonMap, roomProgressRef.current)
     ) {
@@ -3222,6 +3229,7 @@ export function DungeonScreen({
           : u3Story.kind === "cartAfter" ? stories.fightAfter
           : u3Story.kind === "room" ? stories.rooms[u3Story.index ?? 0]!
           : u3Story.kind === "postEvents" ? stories.postEvents
+          : u3Story.kind === "finalGate" ? UNIT3_FINAL_GATE_STORY
           : stories.final;
         const backToExploration = () => {
           setU3Story(null);
@@ -3234,7 +3242,11 @@ export function DungeonScreen({
         const finishStory = () => {
           const story = u3Story;
           unit3Floor.onStoryEnd?.(); // Phase 6: no story sound outlives its story (played or skipped)
-          if (story.kind === "start") {
+          if (story.kind === "finalGate") {
+            // the move was cancelled: stay in this room, exploration as before
+            setU3Story(null);
+            setDungeonMode("exploration");
+          } else if (story.kind === "start") {
             setU3Flag(unit3Floor.flags.startEvent);
             const next = completeRoomEvent(roomProgressRef.current, dungeonMap.startRoomId);
             roomProgressRef.current = next; setRoomProgress(next);
