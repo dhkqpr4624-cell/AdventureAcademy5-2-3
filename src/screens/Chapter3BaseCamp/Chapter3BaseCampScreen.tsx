@@ -59,9 +59,9 @@ import {
 import {
   UNIT3_FLOOR5_BASE_CAMP_RETURN_STORY, UNIT3_FLOOR5_DENEB_ACTIVE_STORY, UNIT3_FLOOR5_DENEB_AFTER_STORY, UNIT3_FLOOR5_KAIDEN_ACTIVE_STORY,
   UNIT3_FLOOR5_KAIDEN_AFTER_STORY, UNIT3_FLOOR5_QUEST_ACCEPTED_CHECKPOINT, UNIT3_FLOOR5_QUEST_COMPLETE_STORY, UNIT3_FLOOR5_QUEST_OFFER_STORY,
-  UNIT3_HOPE_INTRO_NO_ORB_STORY, UNIT3_HOPE_INTRO_STORY,
+  UNIT3_HOPE_D2_INTRO_STORY, UNIT3_HOPE_SPOTLIGHT_END_CHECKPOINT,
 } from "../../data/chapter3/floor5Stories";
-import { HOPE_INTRO_FLAG, getHopeShownTotal, markHopeShown, needsHopeIntro, planHopeArrival } from "../../game/hope/hopeSystem";
+import { HOPE_D2_INTRO_FLAG, getHopeShownTotal, markHopeShown, needsHopeD2Intro, planHopeArrival } from "../../game/hope/hopeSystem";
 import { HopeGauge, useHopeAbsorb } from "../../game/hope/HopeGauge";
 
 type Unit3CampFloorId = typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID | typeof UNIT3_FLOOR4_ID | typeof UNIT3_FLOOR5_ID;
@@ -84,7 +84,7 @@ type Props = {
   onEnterDungeon: (floorId: Unit3CampFloorId) => void;
 };
 
-type ActiveStory = { sequence: StorySequence; kind: "offer" | "return" | "return5" | "hopeIntro" | "complete" | "talk" | "supply"; floor?: Unit3CampFloorId };
+type ActiveStory = { sequence: StorySequence; kind: "offer" | "return" | "return5" | "hopeD2" | "complete" | "talk" | "supply"; floor?: Unit3CampFloorId };
 
 /**
  * Unit 3 base camp (Phase 2). Deneb, Kaiden, the supply crates and the dungeon entrance are clickable
@@ -134,17 +134,19 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
    * Floor 5 루나·카프) → then the usual quest talk. Each auto scene writes its flag when it ends (played or skipped).
    */
   const arrival = useRef(planHopeArrival(game));
-  const orbShown = useRef(false);
   const autoQueue = useRef<ActiveStory[]>([]);
+  /** Phase 6 Hotfix: 소망 gauge spotlight (Dungeon 2 explanation) — display only; gone with the camp on unmount. */
+  const [hopeSpotlight, setHopeSpotlight] = useState(false);
+  const [spotlightInstant, setSpotlightInstant] = useState(false);
+  const hopeSpotlightRef = useRef(false);
+  hopeSpotlightRef.current = hopeSpotlight;
   const playNextAuto = () => { const next = autoQueue.current.shift(); if (next) setStory(next); };
   const hope = useHopeAbsorb({
     from: arrival.current.from, to: arrival.current.to, animate: arrival.current.animate,
     getSource: () => document.querySelector(".chapter3-base-camp-screen .hitbox-dungeonEntrance")?.getBoundingClientRect() ?? null,
     onDone: () => {
-      orbShown.current = arrival.current.animate;
       const state = gameRef.current;
       const queue: ActiveStory[] = [];
-      if (needsHopeIntro(state)) queue.push({ sequence: orbShown.current ? UNIT3_HOPE_INTRO_STORY : UNIT3_HOPE_INTRO_NO_ORB_STORY, kind: "hopeIntro" });
       // Event I: first return after the Floor 1 final story — a short narration (민수 escorted to the protected area).
       if (hasFlag(state.firstObjectiveEventSeen, UNIT3_FLOOR1_FLAGS.finalStory) && !hasFlag(state.firstObjectiveEventSeen, UNIT3_FLOOR1_FLAGS.baseCampReturn)) {
         queue.push({ sequence: UNIT3_FLOOR1_BASE_CAMP_RETURN_STORY, kind: "return" });
@@ -225,6 +227,13 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
     }
     const floor2 = campFloor === UNIT3_FLOOR2_ID;
     const offer = floor2 ? UNIT3_FLOOR2_QUEST_OFFER_STORY : UNIT3_FLOOR1_QUEST_OFFER_STORY;
+    if (floor2 && needsHopeD2Intro(game, questPhase)) {
+      // Phase 6 Hotfix: the 소망 explanation (gauge spotlight) plays once right before the first Dungeon 2 offer.
+      setSpotlightInstant(false);
+      setHopeSpotlight(true);
+      setStory({ sequence: UNIT3_HOPE_D2_INTRO_STORY, kind: "hopeD2", floor: campFloor });
+      return;
+    }
     if (target === "deneb") {
       if (questPhase === "notAccepted") setStory({ sequence: offer, kind: "offer", floor: campFloor });
       else if (questPhase === "readyToComplete") setStory({ sequence: floor2 ? UNIT3_FLOOR2_QUEST_COMPLETE_STORY : UNIT3_FLOOR1_QUEST_COMPLETE_STORY, kind: "complete", floor: campFloor });
@@ -255,8 +264,16 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
     const current = story;
     setStory(null);
     if (!current) return;
-    if (current.kind === "return" || current.kind === "return5" || current.kind === "hopeIntro") {
-      const flag = current.kind === "return" ? UNIT3_FLOOR1_FLAGS.baseCampReturn : current.kind === "return5" ? UNIT3_FLOOR5_FLAGS.baseCampReturn : HOPE_INTRO_FLAG;
+    if (current.kind === "hopeD2") {
+      // Phase 6 Hotfix: seen once (played or skipped); the gauge spotlight ends at once if still on (skip), then
+      // the untouched Dungeon 2 quest offer follows.
+      if (hopeSpotlightRef.current) setSpotlightInstant(true);
+      setHopeSpotlight(false);
+      updateGame((state) => markUnit3Flag(state, HOPE_D2_INTRO_FLAG));
+      requestSave("storyCompleted", true);
+      setStory({ sequence: UNIT3_FLOOR2_QUEST_OFFER_STORY, kind: "offer", floor: UNIT3_FLOOR2_ID });
+    } else if (current.kind === "return" || current.kind === "return5") {
+      const flag = current.kind === "return" ? UNIT3_FLOOR1_FLAGS.baseCampReturn : UNIT3_FLOOR5_FLAGS.baseCampReturn;
       updateGame((state) => markUnit3Flag(state, flag));
       requestSave("storyCompleted", true);
       playNextAuto();
@@ -392,6 +409,7 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
             presentationMode="baseCampOverlay"
             onNavigate={() => undefined}
             onCheckpointReached={(_storyId, checkpointId) => {
+              if (checkpointId === UNIT3_HOPE_SPOTLIGHT_END_CHECKPOINT) { hopeSpotlightRef.current = false; setHopeSpotlight(false); return; }
               if (checkpointId === UNIT3_FLOOR1_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor1Quest(state));
               else if (checkpointId === UNIT3_FLOOR2_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor2Quest(state));
               else if (checkpointId === UNIT3_FLOOR3_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor3Quest(state));
@@ -522,7 +540,7 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
       {/* Phase 3 hotfix: hidden while the achievement / floor list is open — on small screens it covered their × button. */}
       {!achievementOpen && !floorSelectOpen && <button type="button" className="chapter3-title-return" onClick={() => onNavigate("title")}>처음 화면</button>}
       {/* Phase 6: 소망 — always on in the camp (dialogue included), above the map, under popups; never clickable */}
-      <HopeGauge ref={hope.fillRef} value={hope.shown} flashKey={hope.flashKey} gain={hope.gain} />
+      <HopeGauge ref={hope.fillRef} value={hope.shown} flashKey={hope.flashKey} gain={hope.gain} spotlight={hopeSpotlight} spotlightInstant={spotlightInstant} />
       <div ref={hope.layerRef} className="hope-fx-layer" aria-hidden="true" />
       <div className="chapter3-camp-arrival-fade" aria-hidden="true" />
     </main>

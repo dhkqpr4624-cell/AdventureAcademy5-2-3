@@ -37,6 +37,25 @@ export const UNIT3_FLOOR5_FLAGS = {
 } as const;
 export const UNIT3_FLOOR5_STORY_FLAGS = [UNIT3_FLOOR5_FLAGS.story1, UNIT3_FLOOR5_FLAGS.story2, UNIT3_FLOOR5_FLAGS.story3] as const;
 export const UNIT3_FLOOR5_STORY_ROOM_IDS = UNIT3_FLOOR1_STORY_ROOM_IDS;
+/**
+ * Phase 6 Hotfix: the physical event rooms and the story progress are separate. story1–3 record how far the
+ * story went (물산장려 → 봉오동 → 청산리, always in that order); these record which physical room was used.
+ * Saves from before the hotfix have no room flag: there room i ↔ story i (the old fixed mapping).
+ */
+export const UNIT3_FLOOR5_EVENT_ROOM_FLAGS = ["unit3-floor-5:event-room-1", "unit3-floor-5:event-room-2", "unit3-floor-5:event-room-3"] as const;
+const usesRoomFlags = (flags: Unit3Flags) => UNIT3_FLOOR5_EVENT_ROOM_FLAGS.some((flag) => hasFlag(flags, flag));
+export function isUnit3Floor5EventRoomDone(flags: Unit3Flags, roomIndex: number): boolean {
+  return usesRoomFlags(flags) ? hasFlag(flags, UNIT3_FLOOR5_EVENT_ROOM_FLAGS[roomIndex]) : hasFlag(flags, UNIT3_FLOOR5_STORY_FLAGS[roomIndex]);
+}
+/** The story the next unfinished event room plays (whatever room it is), or -1 when all three are done. */
+export function getUnit3Floor5NextStoryIndex(flags: Unit3Flags): number {
+  return UNIT3_FLOOR5_STORY_FLAGS.findIndex((flag) => !hasFlag(flags, flag));
+}
+/** Room flags to write when the story in room `roomIndex` ends (old saves first get their legacy rooms recorded). */
+export function getUnit3Floor5RoomCompletionFlags(flags: Unit3Flags, roomIndex: number): string[] {
+  const legacy = usesRoomFlags(flags) ? [] : UNIT3_FLOOR5_STORY_FLAGS.flatMap((flag, index) => hasFlag(flags, flag) ? [UNIT3_FLOOR5_EVENT_ROOM_FLAGS[index]] : []);
+  return [...legacy, UNIT3_FLOOR5_EVENT_ROOM_FLAGS[roomIndex]];
+}
 /** "보급 경로" panel labels, same order as the story rooms. */
 export const UNIT3_FLOOR5_ROUTE_PLACES = ["시장 (물산장려 운동)", "봉오동 (만주)", "청산리 (만주)"] as const;
 
@@ -120,7 +139,7 @@ export function prepareUnit3Floor5Map(map: DungeonMapDefinition, seed: string): 
 export function applyUnit3Floor5Progress(map: DungeonMapDefinition, progress: Record<string, DungeonRoomProgress>, flags: Unit3Flags): Record<string, DungeonRoomProgress> {
   const next = { ...progress };
   UNIT3_FLOOR5_STORY_ROOM_IDS.forEach((roomId, index) => {
-    if (map.rooms.some((room) => room.id === roomId)) next[roomId] = { roomId, eventCompleted: hasFlag(flags, UNIT3_FLOOR5_STORY_FLAGS[index]) };
+    if (map.rooms.some((room) => room.id === roomId)) next[roomId] = { roomId, eventCompleted: isUnit3Floor5EventRoomDone(flags, index) };
   });
   next[map.startRoomId] = { roomId: map.startRoomId, eventCompleted: hasFlag(flags, UNIT3_FLOOR5_FLAGS.startEvent) };
   return next;
@@ -131,13 +150,12 @@ export function getUnit3Floor5EliteRoomIds(map: Pick<DungeonMapDefinition, "room
 }
 
 /**
- * Story-room order: 1 needs the rescue, 2 needs 1, 3 needs 2 and an elite (일제 추격병) beaten in this run.
- * Returns the exploration message when the room cannot be played yet (the room stays unresolved), else null.
+ * Story gate (`index` = the story about to play, not the room): every story needs the rescue first; 청산리 (3)
+ * also needs an elite (일제 추격병) beaten in this run. The rooms themselves can be visited in any order.
+ * Returns the exploration message when the story cannot be played yet (the room stays unresolved), else null.
  */
 export function getUnit3Floor5StoryGate(index: number, flags: Unit3Flags, map: Pick<DungeonMapDefinition, "rooms">, progress: Record<string, DungeonRoomProgress>): string | null {
   if (!hasFlag(flags, UNIT3_FLOOR5_FLAGS.liaisonRescue)) return "연락원을 먼저 찾아야 할 것 같다.";
-  if (index >= 1 && !hasFlag(flags, UNIT3_FLOOR5_STORY_FLAGS[0])) return "아직은 이 길로 갈 때가 아니다. 먼저 시장(1)으로 가 보자.";
-  if (index >= 2 && !hasFlag(flags, UNIT3_FLOOR5_STORY_FLAGS[1])) return "아직은 이 길로 갈 때가 아니다. 먼저 봉오동(2)으로 가 보자.";
   if (index === 2 && !getUnit3Floor5EliteRoomIds(map).some((roomId) => progress[roomId]?.eventCompleted)) {
     return "보급로를 막는 추격병이 길을 막고 있다. 먼저 추격병을 물리치자.";
   }

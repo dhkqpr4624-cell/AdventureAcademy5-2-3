@@ -6,9 +6,9 @@ import { ELITE_COMBAT_QUESTION_COUNT } from "../combat/eliteCombatResolver";
 import { changeItemQuantity, getItemQuantity, type InventoryState } from "../inventory/inventoryState";
 import { getPotionMaxQuantity, SHOP_PRODUCTS } from "../inventory/shopResolver";
 import type { GameSaveState } from "../../save/saveStateAdapter";
-import { UNIT3_FLOOR1_STORY_ROOM_IDS, findCartRoomId, hasFlag } from "./unit3Floor1";
+import { UNIT3_FLOOR1_STORY_ROOM_IDS, findCartRoomId } from "./unit3Floor1";
 import { getUnit3PendingFloorId } from "./unit3Floor3";
-import { getUnit3StoryFloor } from "./unit3StoryFloors";
+import { getUnit3StoryFloor, isUnit3StoryRoomDone } from "./unit3StoryFloors";
 
 /**
  * 보급물품 비상 지원 (Phase 3).
@@ -110,7 +110,7 @@ export function estimateFloorDamage(state: Pick<GameSaveState, "firstObjectiveEv
     const final = map.rooms.find((room) => room.isFinalQuestRoom);
     const required = [
       findCartRoomId(map),
-      ...floor.storyFlags.flatMap((flag, storyIndex) => hasFlag(flags, flag) ? [] : [UNIT3_FLOOR1_STORY_ROOM_IDS[storyIndex]]),
+      ...UNIT3_FLOOR1_STORY_ROOM_IDS.filter((_, roomIndex) => !isUnit3StoryRoomDone(floor, flags, roomIndex)),
       ...(final ? [final.id] : []),
     ].filter((roomId) => map.rooms.some((room) => room.id === roomId));
     estimates.push(estimateRouteDamage(map, floorId, required, seed));

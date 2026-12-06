@@ -3,13 +3,13 @@ import { UNIT3_FLOOR5_CUE_PREFIX } from "../../data/chapter3/floor5Stories";
 
 /**
  * Phase 6 · Floor 5 story sounds (supplied files, Unit 3 SFX bus). Cues come from story checkpoints
- * (`u3f5:<name>`). The gunfire loop and every other handle is stopped by stopUnit3Floor5Sfx() — called when a
+ * (`u3f5:<name>`). Gunfire is a one-shot per cue (Phase 6 Hotfix: no loop / repeat). Every handle is stopped by stopUnit3Floor5Sfx() — called when a
  * story ends (played or skipped) and when the dungeon screen unmounts (leave / game over / retry).
  * No noise / faint-voice recording was supplied: that moment is the blurred subtitle only (no sound).
  */
 const SFX = `${import.meta.env.BASE_URL}assets/audio/sfx/unit3-f5/`;
 export const UNIT3_FLOOR5_SFX = {
-  gunfire: `${SFX}distant-gunfire.mp3`, // −25.4 LUFS, 5 s, looped while the battle lasts
+  gunfire: `${SFX}distant-gunfire.mp3`, // −25.4 LUFS, 5 s, played once per cue
   cheer: `${SFX}independence-army-cheer.mp3`, // −13.7 LUFS, 6 s
   footsteps: `${SFX}running-footsteps.mp3`, // −30.8 LUFS, 3 s
 } as const;
@@ -19,7 +19,7 @@ const live = new Set<Chapter3SfxHandle>();
 let gunfire: Chapter3SfxHandle | null = null;
 let cheerTimer: number | null = null;
 
-function play(key: keyof typeof UNIT3_FLOOR5_SFX, options: { loop?: boolean; fadeInMs?: number } = {}): Chapter3SfxHandle {
+function play(key: keyof typeof UNIT3_FLOOR5_SFX, options: { fadeInMs?: number } = {}): Chapter3SfxHandle & { ended: Promise<void> } {
   const handle = playUnit3SfxFile(UNIT3_FLOOR5_SFX[key], { level: LEVEL[key], ...options });
   live.add(handle);
   void handle.ended.then(() => live.delete(handle));
@@ -35,9 +35,14 @@ export function handleUnit3Floor5Cue(checkpointId: string): void {
   if (!checkpointId.startsWith(UNIT3_FLOOR5_CUE_PREFIX)) return;
   const name = checkpointId.slice(UNIT3_FLOOR5_CUE_PREFIX.length);
   if (name === "gunfire-start") {
-    if (!gunfire) gunfire = play("gunfire", { loop: true, fadeInMs: 600 });
+    // one shot: never looped, never restarted by a timer
+    if (!gunfire) {
+      const handle = play("gunfire", { fadeInMs: 600 });
+      gunfire = handle;
+      void handle.ended.then(() => { if (gunfire === handle) gunfire = null; });
+    }
   } else if (name === "gunfire-fade") {
-    // the shots go on and slowly die down (stopped for good by gunfire-stop / the story end)
+    // if the shot is still sounding it dies down slowly (stopped for good by gunfire-stop / the story end)
     gunfire?.stop(6000);
     gunfire = null;
   } else if (name === "gunfire-stop") {

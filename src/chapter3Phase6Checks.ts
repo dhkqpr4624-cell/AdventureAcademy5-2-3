@@ -7,15 +7,16 @@ import { findCartRoomId, markUnit3Flag } from "./game/chapter3/unit3Floor1";
 import {
   UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_MONSTER_IDS, UNIT3_FLOOR5_QUEST_ID, UNIT3_FLOOR5_REWARD, UNIT3_FLOOR5_STORY_ROOM_IDS,
   acceptUnit3Floor5Quest, completeUnit3Floor5Quest, finishUnit3Floor5Run, getUnit3Floor5QuestPhase, getUnit3Floor5StoryGate, prepareUnit3Floor5Map,
+  getUnit3Floor5NextStoryIndex, getUnit3Floor5RoomCompletionFlags, isUnit3Floor5EventRoomDone,
 } from "./game/chapter3/unit3Floor5";
 import { getUnit3StoryFloor } from "./game/chapter3/unit3StoryFloors";
 import { completeUnit3QuestWithSpecialReward, getUnit3FloorAchievement } from "./game/chapter3/unit3Achievements";
 import { UNIT3_FLOOR5_QUESTIONS_ARE_INTERIM } from "./data/chapter3/floor5Questions";
-import { UNIT3_FLOOR5_ALL_STORIES, UNIT3_FLOOR5_STORY_ROOM_STORIES } from "./data/chapter3/floor5Stories";
+import { UNIT3_FLOOR5_ALL_STORIES, UNIT3_FLOOR5_CUE_PREFIX, UNIT3_FLOOR5_STORY_ROOM_STORIES, UNIT3_HOPE_D2_INTRO_STORY, UNIT3_HOPE_SPOTLIGHT_END_CHECKPOINT } from "./data/chapter3/floor5Stories";
 import { createUnit3DebugStart } from "./debug/unit3DebugStart";
 import { getMonsterVisualDefinition } from "./game/monster/monsterDefinitions";
 import {
-  HOPE_INTRO_FLAG, HOPE_MAX_TOTAL, HOPE_SHOWN_KEY, floorHopeFromCorrect, getFloorHope, getHopeTotal, hopeBestKey, markHopeShown, needsHopeIntro,
+  HOPE_INTRO_FLAG, HOPE_MAX_TOTAL, HOPE_SHOWN_KEY, floorHopeFromCorrect, getFloorHope, getHopeTotal, hopeBestKey, markHopeShown, needsHopeD2Intro, HOPE_D2_INTRO_FLAG,
   planHopeArrival, recordUnit3HopeClear,
 } from "./game/hope/hopeSystem";
 import { UNIT3_FLOOR5_STAGE_PHASES } from "./game/chapter3/Unit3Floor5Stage";
@@ -59,8 +60,14 @@ function hopeChecks() {
   // older saves: never shown → set without animation; a recorded per-run best of a CLEARED floor counts, nothing is estimated
   const legacy: GameSaveState = { ...base(), clearedFloorIds: ["unit3-floor-1", "unit3-floor-2"], floorBestCorrect: { "unit3-floor-1": 8, "unit3-floor-3": 9 } };
   assert(getHopeTotal(legacy) === 8 && !planHopeArrival(legacy).animate && planHopeArrival(legacy).to === 8, "legacy: F1 best 8 → 8, F2 cleared w/o record → 0, F3 not cleared → 0, no replayed animation");
-  // explanation: once, after Floor 1, also for older saves
-  assert(!needsHopeIntro(base()) && needsHopeIntro(legacy) && !needsHopeIntro(markUnit3Flag(legacy, HOPE_INTRO_FLAG)), "hope intro once after Floor 1");
+  // explanation (hotfix): once, right before the first Dungeon 2 offer; never after D2 started/completed; 0 소망 too
+  assert(needsHopeD2Intro(base(), "notAccepted") && !needsHopeD2Intro(markUnit3Flag(base(), HOPE_D2_INTRO_FLAG), "notAccepted")
+    && !needsHopeD2Intro(base(), "active") && !needsHopeD2Intro(base(), "readyToComplete") && !needsHopeD2Intro(base(), "completed")
+    && !needsHopeD2Intro(base(), "locked"), "hope explanation once before the Dungeon 2 offer, never retroactive");
+  const d2Steps = UNIT3_HOPE_D2_INTRO_STORY.scenes.flatMap((scene) => scene.steps);
+  const d2Texts = d2Steps.flatMap((step) => "text" in step && typeof step.text === "string" ? [step.text] : []);
+  assert(d2Texts[0] === "그나저나, 이것은..?" && d2Texts.filter((text) => text.includes("<blue><b>던전 안에서 맞춘 문제 갯수</b></blue>")).length === 1
+    && d2Steps.some((step) => step.type === "checkpoint" && (step as { checkpointId: string }).checkpointId === UNIT3_HOPE_SPOTLIGHT_END_CHECKPOINT), "D2 hope script: first line, one blue bold phrase, spotlight end");
 }
 
 function floor5Checks() {
@@ -74,19 +81,32 @@ function floor5Checks() {
     const elites = map.rooms.filter((room) => room.type === "elite");
     assert(elites.length >= 1 && elites.every((room) => room.eliteConfig?.monsterId === UNIT3_FLOOR5_MONSTER_IDS.pursuer && room.isRequired), "elite 일제 추격병, required");
     assert(map.rooms.filter((room) => room.type === "combat").every((room) => [UNIT3_FLOOR5_MONSTER_IDS.ink, UNIT3_FLOOR5_MONSTER_IDS.sunsa].includes(room.combatConfig!.monsterId as never)), "normal monsters: 먹물 / 순사");
-    // order: rescue → 1 → 2 → (elite) 3
+    // hotfix: rooms in any order, stories always 1 → 2 → (elite) 3
     const progress = Object.fromEntries(map.rooms.map((room) => [room.id, { roomId: room.id, eventCompleted: false }]));
     let flags: Record<string, boolean> = {};
     assert(getUnit3Floor5StoryGate(0, flags, map, progress) !== null, "story 1 waits for the rescue");
     flags = { [UNIT3_FLOOR5_FLAGS.liaisonRescue]: true };
-    assert(getUnit3Floor5StoryGate(0, flags, map, progress) === null && getUnit3Floor5StoryGate(1, flags, map, progress) !== null && getUnit3Floor5StoryGate(2, flags, map, progress) !== null, "only story 1 open after the rescue");
+    assert(getUnit3Floor5StoryGate(0, flags, map, progress) === null, "story 1 open after the rescue");
+    // visit C → A → B: stories 1, 2, 3; a done room is never replayed
+    const sim = { ...flags };
+    const visit = (roomIndex: number) => {
+      if (isUnit3Floor5EventRoomDone(sim, roomIndex)) return -1;
+      const story = getUnit3Floor5NextStoryIndex(sim);
+      getUnit3Floor5RoomCompletionFlags(sim, roomIndex).forEach((flag) => { sim[flag] = true; });
+      sim[UNIT3_FLOOR5_FLAGS[`story${story + 1}` as "story1"]] = true;
+      return story;
+    };
+    assert(visit(2) === 0 && visit(2) === -1 && visit(0) === 1 && visit(1) === 2 && getUnit3Floor5NextStoryIndex(sim) === -1, "C → A → B plays 물산장려 → 봉오동 → 청산리, no replay");
+    // an old save (story 1 done in room A, no room flags) keeps room A done when the next room is used
+    const old: Record<string, boolean> = { ...flags, [UNIT3_FLOOR5_FLAGS.story1]: true };
+    assert(isUnit3Floor5EventRoomDone(old, 0) && !isUnit3Floor5EventRoomDone(old, 2) && getUnit3Floor5RoomCompletionFlags(old, 2).length === 2, "legacy room mapping kept");
     flags = { ...flags, [UNIT3_FLOOR5_FLAGS.story1]: true, [UNIT3_FLOOR5_FLAGS.story2]: true };
     assert(getUnit3Floor5StoryGate(2, flags, map, progress)?.includes("추격병"), "story 3 waits for the elite");
     const won = { ...progress, [elites[0].id]: { roomId: elites[0].id, eventCompleted: true } };
     assert(getUnit3Floor5StoryGate(2, flags, map, won) === null, "story 3 open after the elite");
     const floor = getUnit3StoryFloor(UNIT3_FLOOR5_ID)!;
     const markers = floor.minimapMarkers!(map, flags, progress);
-    assert(markers[UNIT3_FLOOR5_STORY_ROOM_IDS[2]].locked && markers[UNIT3_FLOOR5_STORY_ROOM_IDS[0]].label === "1" && markers[findCartRoomId(map)] && markers[elites[0].id], "minimap event labels");
+    assert(UNIT3_FLOOR5_STORY_ROOM_IDS.every((id) => markers[id].label === "?" && markers[id].locked) && markers[findCartRoomId(map)]?.label === "!" && markers[elites[0].id]?.label === "⚔", "minimap: one plain event marker, rescue / elite kept");
   }
   // completed story rooms are resolved by flags (no replay), post-event talk never due
   const floor = getUnit3StoryFloor(UNIT3_FLOOR5_ID)!;
@@ -97,10 +117,14 @@ function floor5Checks() {
   const phases = UNIT3_FLOOR5_ALL_STORIES.flatMap((story) => story.scenes.flatMap((scene) => scene.steps)).filter((step) => step.type === "setStagePhase").map((step) => (step as { phase: string }).phase);
   assert(phases.every((phase) => UNIT3_FLOOR5_STAGE_PHASES[phase]), `stage phases defined (${phases.filter((p) => !UNIT3_FLOOR5_STAGE_PHASES[p]).join()})`);
   assert(UNIT3_FLOOR5_STORY_ROOM_STORIES.length === 3, "three story rooms");
+  // hotfix SFX: the two victory cheers are gone (the battle-start cheers stay); gunfire cues are one-shots
+  const cues = (index: number) => UNIT3_FLOOR5_STORY_ROOM_STORIES[index].scenes.flatMap((scene) => scene.steps)
+    .flatMap((step) => step.type === "checkpoint" ? [(step as { checkpointId: string }).checkpointId.replace(UNIT3_FLOOR5_CUE_PREFIX, "")] : []);
+  assert(cues(1).join() === "gunfire-start,cheer,gunfire-stop" && cues(2).join() === "gunfire-start,footsteps,cheer,gunfire-fade,gunfire-stop,faint-voice", `floor 5 cues (${cues(1)} | ${cues(2)})`);
   // quest: offered after Floor 4, ② does nothing, ① opens Floor 5; report once
   const early = createUnit3DebugStart(UNIT3_FLOOR5_ID, "early").state;
   assert(getUnit3Floor5QuestPhase(early) === "notAccepted" && !early.floorUnlockState.unlockedFloorIds.includes(UNIT3_FLOOR5_ID), "debug 5층 초반: Floors 1–4 done, quest offered");
-  assert(early.floorBestCorrect[HOPE_SHOWN_KEY] === getHopeTotal(early) && early.firstObjectiveEventSeen[HOPE_INTRO_FLAG] === true, "debug 초반: hope shown, intro seen (session save only)");
+  assert(early.floorBestCorrect[HOPE_SHOWN_KEY] === getHopeTotal(early) && early.firstObjectiveEventSeen[HOPE_INTRO_FLAG] === true, "debug 초반: hope shown (session save only)");
   const accepted = acceptUnit3Floor5Quest(early);
   assert(accepted.floorUnlockState.unlockedFloorIds.includes(UNIT3_FLOOR5_ID) && acceptUnit3Floor5Quest(accepted) === accepted, "accept opens Floor 5 once");
   const late = createUnit3DebugStart(UNIT3_FLOOR5_ID, "late");

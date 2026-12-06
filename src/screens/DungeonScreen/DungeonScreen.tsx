@@ -178,7 +178,7 @@ import {
 import { Dungeon10BossPresentation } from "../../three/dungeon/Dungeon10BossPresentation";
 import { selectRequiredStoryRoomIds } from "../../game/dungeon/generation/DungeonGenerator";
 import { findCartRoomId, getStoryIndexForRoom, hasFlag } from "../../game/chapter3/unit3Floor1";
-import { allUnit3StoryEventsDone, getUnit3StoryFloor } from "../../game/chapter3/unit3StoryFloors";
+import { allUnit3StoryEventsDone, getUnit3StoryFloor, getUnit3StoryIndexForRoom, isUnit3StoryRoomDone } from "../../game/chapter3/unit3StoryFloors";
 import { getUnit3MonsterAttackVfx, getUnit3MonsterDefeatVfx, Unit3MonsterAttackVfx, UNIT3_MONSTER_ATTACK_LEAD_MS } from "../../game/chapter3/Unit3MonsterAttackVfx";
 import { BossCombatScreen } from "../BossCombatScreen/BossCombatScreen";
 import { Dungeon10FinalSequence } from "../Dungeon10Final/Dungeon10FinalSequence";
@@ -572,7 +572,7 @@ export function DungeonScreen({
 
   const [phase, setPhase] = useState<NormalCombatPhase>("intro");
   /** Unit 3 Floor 1 event overlay currently playing (null = none). */
-  const [u3Story, setU3Story] = useState<{ kind: "start" | "cartIntro" | "cartAfter" | "room" | "postEvents" | "final"; index?: number; roomId?: string } | null>(null);
+  const [u3Story, setU3Story] = useState<{ kind: "start" | "cartIntro" | "cartAfter" | "room" | "postEvents" | "final"; index?: number; roomIndex?: number; roomId?: string } | null>(null);
   /** Flags written during this run (the prop updates asynchronously after onStoryEventSeen). */
   const u3FlagsRef = useRef<Record<string, boolean>>({ ...storyFlags });
   const u3Flag = (flag: string) => hasFlag(u3FlagsRef.current, flag);
@@ -2188,16 +2188,18 @@ export function DungeonScreen({
           setU3Story({ kind: "cartIntro", roomId });
           return;
         }
-        const storyIndex = getStoryIndexForRoom(roomId);
-        if (storyIndex >= 0 && !u3Flag(unit3Floor.storyFlags[storyIndex])) {
-          // Phase 6 (Floor 5): ordered story rooms — not yet: message only, the room stays unresolved.
+        const roomIndex = getStoryIndexForRoom(roomId);
+        const storyIndex = roomIndex >= 0 && !isUnit3StoryRoomDone(unit3Floor, u3FlagsRef.current, roomIndex)
+          ? getUnit3StoryIndexForRoom(unit3Floor, u3FlagsRef.current, roomIndex) : -1;
+        if (storyIndex >= 0) {
+          // Phase 6 (Floor 5): story conditions (rescue / elite) — not yet: message only, the room stays unresolved.
           const blocked = unit3Floor.storyGate?.(storyIndex, u3FlagsRef.current, dungeonMap, roomProgressRef.current);
           if (blocked) {
             setExplorationMessage(blocked);
             setDungeonMode("exploration");
             return;
           }
-          setU3Story({ kind: "room", index: storyIndex, roomId });
+          setU3Story({ kind: "room", index: storyIndex, roomIndex, roomId });
           return;
         }
         if (isFinalRoom(dungeonMap, roomId) && !u3Flag(unit3Floor.flags.finalStory)) {
@@ -3250,6 +3252,7 @@ export function DungeonScreen({
             setU3Flag(unit3Floor.flags.mainFight);
             backToExploration();
           } else if (story.kind === "room") {
+            if (unit3Floor.storyRooms && story.roomIndex !== undefined) unit3Floor.storyRooms.completionFlags(u3FlagsRef.current, story.roomIndex).forEach((flag) => setU3Flag(flag));
             setU3Flag(unit3Floor.storyFlags[story.index ?? 0]);
             unit3Floor.storyRoomExtraFlags?.[story.index ?? 0]?.forEach((flag) => setU3Flag(flag));
             if (story.roomId) { const next = completeRoomEvent(roomProgressRef.current, story.roomId); roomProgressRef.current = next; setRoomProgress(next); }

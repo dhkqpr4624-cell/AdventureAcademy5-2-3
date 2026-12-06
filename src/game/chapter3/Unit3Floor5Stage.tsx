@@ -5,11 +5,12 @@ import { Unit3Floor4Caption } from "./floor4/Unit3Floor4Stage";
  * Illustration stage for the Unit 3 Floor 5 events (rendered by StoryPlayer through stageRenderers) — the Floors
  * 1–3 stage rules: illustrations centred and cross-faded at their own aspect ratio; the 연락원 standing (after
  * the rescue fight) alone in the middle; the two paper records shown above their scene; place / date captions
- * with the Floor 4 caption box (bottom left, typed); the creative-line notice while 홍범도 / 김좌진 speak.
+ * with the Floor 4 caption box (bottom left, typed). (홍범도 · 김좌진 lines are creative lines based on the
+ * historical situation — production note only; no on-screen notice since the Phase 6 hotfix.)
  * No expedition standing is ever added. Sounds are cues (floor5Sfx), not stage state.
  */
 type Layer = keyof typeof UNIT3_FLOOR5_ILLUST;
-type PhaseSpec = { layer: Layer | null; liaison?: boolean; record?: "erased" | "ledger"; voice?: boolean; highlight?: boolean; caption?: string; creative?: boolean };
+type PhaseSpec = { layer: Layer | null; liaison?: boolean; record?: "erased" | "ledger"; voice?: boolean; highlight?: boolean; caption?: string };
 
 const BONGO_CAPTION = "1920년 6월, 중국 만주 봉오동 일대";
 const CHEONGSAN_CAPTION = "1920년 10월, 중국 만주 청산리 일대";
@@ -23,13 +24,13 @@ export const UNIT3_FLOOR5_STAGE_PHASES: Record<string, PhaseSpec> = {
   "bongo-supply": { layer: "bongoSupply" },
   "bongo-supply-caption": { layer: "bongoSupply", caption: BONGO_CAPTION },
   "bongo-supply-hold": { layer: "bongoSupply" },
-  "bongo-valley": { layer: "bongoValley", creative: true },
-  "bongo-supply-after": { layer: "bongoSupply", creative: true },
-  "cheongsan-supply": { layer: "cheongsanSupply", creative: true },
-  "cheongsan-supply-caption": { layer: "cheongsanSupply", caption: CHEONGSAN_CAPTION, creative: true },
-  "cheongsan-supply-hold": { layer: "cheongsanSupply", creative: true },
-  "cheongsan-battle": { layer: "cheongsanBattle", creative: true },
-  "cheongsan-rest": { layer: "cheongsanRest", creative: true },
+  "bongo-valley": { layer: "bongoValley" },
+  "bongo-supply-after": { layer: "bongoSupply" },
+  "cheongsan-supply": { layer: "cheongsanSupply" },
+  "cheongsan-supply-caption": { layer: "cheongsanSupply", caption: CHEONGSAN_CAPTION },
+  "cheongsan-supply-hold": { layer: "cheongsanSupply" },
+  "cheongsan-battle": { layer: "cheongsanBattle" },
+  "cheongsan-rest": { layer: "cheongsanRest" },
   record: { layer: "cheongsanRest", record: "erased" },
   "record-voice": { layer: "cheongsanRest", record: "erased", voice: true },
   hideout: { layer: "hideout" },
@@ -60,10 +61,12 @@ export function Unit3Floor5Stage({ phase }: { phase: string }) {
           <span className="u3f5-ledger-line is-aron">길 안내 및 연락: 아론</span>
           <span className="u3f5-ledger-line is-theo">식량·약품 확인: 테오</span>
         </div>
-        <p className={`u3f5-faint-voice ${spec.voice ? "is-shown" : ""}`} data-testid="u3f5-faint-voice">…아파…</p>
       </div>
+      {/* Phase 6 Hotfix: the whole screen dims, then the faint voice appears above it (both CSS-timed; leaving the
+          phase — next step, skip or unmount — removes them at once, no timers) */}
+      <div className={`u3f5-voice-dim ${spec.voice ? "is-shown" : ""}`} data-testid="u3f5-voice-dim" />
+      <p className={`u3f5-faint-voice ${spec.voice ? "is-shown" : ""}`} data-testid="u3f5-faint-voice">…아파…</p>
       <img className={`u3f2-kaf-standing u3f5-liaison-standing is-solo ${spec.liaison ? "is-shown" : ""}`} src={UNIT3_FLOOR5_LIAISON_STANDING} alt="" draggable={false} decoding="sync" />
-      {spec.creative && <p className="u3f5-creative-note">※ 홍범도·김좌진의 대사는 역사적 상황을 바탕으로 만든 창작 대사입니다.</p>}
       <Unit3Floor4Caption text={spec.caption ?? null} holdMs={3200} />
     </div>
   );

@@ -32,6 +32,7 @@ export const HOPE_TARGET_QUESTIONS: Readonly<Record<string, number>> = {
 };
 export const HOPE_BEST_KEY_PREFIX = "hope:";
 export const HOPE_SHOWN_KEY = "hope:shown";
+/** Phase 6 legacy flag (the old after-Floor-1 explanation, removed in the hotfix); still written by old saves only. */
 export const HOPE_INTRO_FLAG = "hope:intro-seen";
 export const hopeBestKey = (floorId: string) => `${HOPE_BEST_KEY_PREFIX}${floorId}`;
 
@@ -99,7 +100,12 @@ export function planHopeArrival(state: HopeState): { from: number; to: number; a
   return { from: shown, to, animate: true };
 }
 
-/** The 소망 explanation plays once, after Floor 1 is cleared (new and older saves alike). */
-export function needsHopeIntro(state: Pick<GameSaveState, "clearedFloorIds" | "firstObjectiveEventSeen">): boolean {
-  return state.clearedFloorIds.includes("unit3-floor-1") && state.firstObjectiveEventSeen[HOPE_INTRO_FLAG] !== true;
+/** Phase 6 Hotfix: the 소망 explanation moved to just before the first Dungeon 2 quest offer (once). */
+export const HOPE_D2_INTRO_FLAG = "hope:d2-intro-seen";
+/**
+ * Plays only while the Dungeon 2 quest has not been accepted yet and the explanation was never seen — so players
+ * who already started or finished Dungeon 2 never get it retroactively; a 0 소망 total plays it too.
+ */
+export function needsHopeD2Intro(state: Pick<GameSaveState, "firstObjectiveEventSeen">, floor2QuestPhase: string): boolean {
+  return floor2QuestPhase === "notAccepted" && state.firstObjectiveEventSeen[HOPE_D2_INTRO_FLAG] !== true;
 }

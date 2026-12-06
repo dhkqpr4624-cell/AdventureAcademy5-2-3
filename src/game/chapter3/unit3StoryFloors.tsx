@@ -30,7 +30,7 @@ import { Unit3Floor2Stage, preloadUnit3Floor2StageImages } from "./Unit3Floor2St
 import { playCartCrash, playDistantShout, playFootsteps } from "../audio/chapter3ProceduralSfx";
 import type { GyeongseongProfile } from "../../three/dungeon/gyeongseong/gyeongseongLayout";
 import {
-  UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_ROUTE_PLACES, UNIT3_FLOOR5_STORY_FLAGS, UNIT3_FLOOR5_STORY_ROOM_IDS, applyUnit3Floor5Progress,
+  UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_ROUTE_PLACES, UNIT3_FLOOR5_STORY_FLAGS, UNIT3_FLOOR5_STORY_ROOM_IDS, applyUnit3Floor5Progress, getUnit3Floor5NextStoryIndex, getUnit3Floor5RoomCompletionFlags, isUnit3Floor5EventRoomDone,
   getUnit3Floor5EliteRoomIds, getUnit3Floor5StoryGate, prepareUnit3Floor5Map,
 } from "./unit3Floor5";
 import {
@@ -80,6 +80,11 @@ export type Unit3StoryFloor = {
   minimapMarkers?: (map: DungeonMapDefinition, flags: Unit3Flags, progress: Record<string, DungeonRoomProgress>) => Record<string, { label: string; locked: boolean }>;
   /** Phase 6 (Floor 5): extra permanent flags written when story room `index` completes. */
   storyRoomExtraFlags?: readonly (readonly string[])[];
+  /**
+   * Phase 6 Hotfix (Floor 5): story rooms separate from story progress — any unfinished room plays the next
+   * story. Without it, room i always plays story i (Floors 1–3).
+   */
+  storyRooms?: { isDone: (flags: Unit3Flags, roomIndex: number) => boolean; nextStory: (flags: Unit3Flags) => number; completionFlags: (flags: Unit3Flags, roomIndex: number) => string[] };
   /** Phase 6 (Floor 5): stops the story sounds — called when any story ends and when the dungeon unmounts. */
   onStoryEnd?: () => void;
 };
@@ -172,16 +177,28 @@ UNIT3_STORY_FLOORS[UNIT3_FLOOR5_ID] = {
   storyGate: getUnit3Floor5StoryGate,
   minimapMarkers: (map, flags, progress) => {
     const markers: Record<string, { label: string; locked: boolean }> = {};
-    UNIT3_FLOOR5_STORY_ROOM_IDS.forEach((roomId, index) => {
-      markers[roomId] = { label: String(index + 1), locked: getUnit3Floor5StoryGate(index, flags, map, progress) !== null };
+    // the three event rooms share one plain event marker (no order); done rooms get the usual ✓
+    const next = getUnit3Floor5NextStoryIndex(flags);
+    UNIT3_FLOOR5_STORY_ROOM_IDS.forEach((roomId) => {
+      markers[roomId] = { label: "?", locked: next < 0 || getUnit3Floor5StoryGate(next, flags, map, progress) !== null };
     });
     markers[findCartRoomId(map)] = { label: "!", locked: false }; // 연락원
     getUnit3Floor5EliteRoomIds(map).forEach((roomId) => { markers[roomId] = { label: "⚔", locked: false }; }); // 일제 추격병
     return markers;
   },
   storyRoomExtraFlags: [[], [], [UNIT3_FLOOR5_FLAGS.erasedRecordKept]],
+  storyRooms: { isDone: isUnit3Floor5EventRoomDone, nextStory: getUnit3Floor5NextStoryIndex, completionFlags: getUnit3Floor5RoomCompletionFlags },
   onStoryEnd: () => stopUnit3Floor5Sfx(),
 };
+
+/** Is the physical story room `roomIndex` finished? (Floors 1–3: room i ↔ story i.) */
+export function isUnit3StoryRoomDone(floor: Unit3StoryFloor, flags: Unit3Flags, roomIndex: number): boolean {
+  return floor.storyRooms ? floor.storyRooms.isDone(flags, roomIndex) : flags[floor.storyFlags[roomIndex]] === true;
+}
+/** The story an unfinished story room `roomIndex` plays now (-1 = none). */
+export function getUnit3StoryIndexForRoom(floor: Unit3StoryFloor, flags: Unit3Flags, roomIndex: number): number {
+  return floor.storyRooms ? floor.storyRooms.nextStory(flags) : roomIndex;
+}
 
 export function getUnit3StoryFloor(floorId: string): Unit3StoryFloor | null {
   return UNIT3_STORY_FLOORS[floorId] ?? null;

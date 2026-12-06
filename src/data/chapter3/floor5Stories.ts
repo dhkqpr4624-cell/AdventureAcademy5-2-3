@@ -239,7 +239,6 @@ const STORY_2 = sequence("unit3-floor5-story-2", "봉오동 전투와 보급", [
   stage("bongo-supply-after", 1100),
   d("supply", "default", "독립군이 일본군을 물리쳤소! 여러 부대가 함께 싸워 이겨 낸 것이오!"),
   d("hong", "default", "우리가 승리했다!"),
-  cue("cheer-end"), // 함성 SFX 재생 후 종료
   d("kaiden", "default", "여러 부대가 힘을 모으고, 지형을 이용해 현명하게 싸웠군."),
   d("kaf", "default", "그들이 싸울 수 있도록 뒤에서 도운 사람들도 잊어서는 안 되겠어요."),
   d("luna", "smile", "우리가 가져온 보따리도 조금은 도움이 되었겠지?"),
@@ -283,7 +282,6 @@ const STORY_3 = sequence("unit3-floor5-story-3", "청산리 대첩과 이름이 
   cue("gunfire-stop"),
   stage("cheongsan-rest", 1100),
   d("soldier", "default", "일본군을 물리쳤소! 우리가 이겼소!"),
-  cue("cheer-short"),
   d("luna", "smile", "해냈어! 이번에도 함께 싸워서 이겨 냈네!"),
   d("deneb", "default", "…청산리 대첩이네요. 여러 독립군 부대가 힘을 모아 거둔 큰 승리죠."),
   d("kim", "default", "함께 싸운 대원들뿐 아니라, 우리를 도운 동포들에게도 감사하오."),
@@ -295,7 +293,7 @@ const STORY_3 = sequence("unit3-floor5-story-3", "청산리 대첩과 이름이 
   d("luna", "serious", "이름이 지워져 있어. 다른 글자는 멀쩡한데…"),
   // 아주 짧은 잡음 + 희미한 목소리 (흐린 자막, 화자·초상화 없음, 한 번만)
   cue("faint-voice"),
-  stage("record-voice", 2600),
+  stage("record-voice", 2800), // dim 0.3 s → voice in 0.25 s → 1.5 s → out 0.3 s → dim out 0.4 s
   stage("record", 300),
   d("luna", "serious", "잠깐. 방금 누가 말하지 않았어?"),
   d("kaiden", "serious", "…이 종이에서 흘러나온 소리 같은데."),
@@ -365,9 +363,13 @@ export const UNIT3_FLOOR5_QUEST_COMPLETE_STORY = camp("unit3-floor5-quest-comple
   d("deneb", "default", "저와 카이든은 다음 작전을 생각하고 있겠습니다."),
 ]);
 
-/* ---------------------------------------------------------------- 소망 설명 이벤트 (1층 퀘스트 완료 후, 1회) */
-const hopeIntroSteps = (firstLine: string): StoryStep[] => [
-  d("kaiden", "surprised", firstLine),
+/* ---------------------------------------------------------------- 소망 설명 이벤트 (Phase 6 Hotfix: 2층 퀘스트 수령 직전, 1회) */
+/** Checkpoint near the end: the gauge spotlight eases back before the Dungeon 2 quest offer starts. */
+export const UNIT3_HOPE_SPOTLIGHT_END_CHECKPOINT = "unit3-hope-spotlight-end";
+/** [소망 게이지 부분 확대] … [확대 해제] — the camp zooms the gauge while this plays (only the gauge, not the camp). */
+export const UNIT3_HOPE_D2_INTRO_STORY = camp("unit3-hope-d2-intro", "소망", [
+  wait(700),
+  d("kaiden", "default", "그나저나, 이것은..?"),
   d("deneb", "default", "이 기운... 던전 안에서 사람들을 만났던 곳에서 느껴지던 기운과 비슷해요."),
   d("kaiden", "default", "던전 속 사람들과 관련이 있다는 말씀이십니까?"),
   d("deneb", "default", "네. 역사 속 사람들이 남긴 마음이 모인 것 같아요."),
@@ -376,15 +378,17 @@ const hopeIntroSteps = (firstLine: string): StoryStep[] => [
   d("deneb", "default", "그런 것 같아요. 이 힘이 모이면 어떤 일이 생길지는 아직 더 알아봐야겠지만요."),
   d("kaiden", "default", "…그 사람들이 바라던 일이 사라지지 않고 남아 있었던 것이군요."),
   d("deneb", "default", "네. 이 소망도 소중히 간직해 나가야 겠어요."),
-];
-/** Right after the blue orb was absorbed (script lines unchanged). */
-export const UNIT3_HOPE_INTRO_STORY = camp("unit3-hope-intro", "소망", hopeIntroSteps("... 저 푸른 빛은?"));
-/** No orb this time (no increase / an older save): the first line points at the gauge instead (minimal branch). */
-export const UNIT3_HOPE_INTRO_NO_ORB_STORY = camp("unit3-hope-intro-gauge", "소망", hopeIntroSteps("... 이 푸른 빛은?"));
+  d("kaiden", "smile", "보아하니, <blue><b>던전 안에서 맞춘 문제 갯수</b></blue>에 따라 소망이 모이는 것 같군요."),
+  d("kaiden", "smile", "(플레이어 이름), 던전 안에서 자네의 역할이 더욱 중요해지겠어."),
+  d("deneb", "smile", "(플레이어 이름), 당신을 믿습니다."),
+  d("deneb", "smile", "그나저나, 이제 다음 던전 공략 계획에 대해 이야기해 보죠."),
+  { id: nextId("hope-spotlight-end"), type: "checkpoint", checkpointId: UNIT3_HOPE_SPOTLIGHT_END_CHECKPOINT, advanceMode: "auto" },
+  wait(550),
+]);
 
 export const UNIT3_FLOOR5_ALL_STORIES: readonly StorySequence[] = [
   UNIT3_FLOOR5_QUEST_OFFER_STORY, UNIT3_FLOOR5_DENEB_ACTIVE_STORY, UNIT3_FLOOR5_KAIDEN_ACTIVE_STORY, UNIT3_FLOOR5_DENEB_AFTER_STORY,
   UNIT3_FLOOR5_KAIDEN_AFTER_STORY, UNIT3_FLOOR5_START_STORY, UNIT3_FLOOR5_RESCUE_INTRO_STORY, UNIT3_FLOOR5_RESCUE_AFTER_STORY,
   ...UNIT3_FLOOR5_STORY_ROOM_STORIES, UNIT3_FLOOR5_FINAL_STORY, UNIT3_FLOOR5_BASE_CAMP_RETURN_STORY, UNIT3_FLOOR5_QUEST_COMPLETE_STORY,
-  UNIT3_HOPE_INTRO_STORY, UNIT3_HOPE_INTRO_NO_ORB_STORY,
+  UNIT3_HOPE_D2_INTRO_STORY,
 ];

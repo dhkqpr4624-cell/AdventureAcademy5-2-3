@@ -3,7 +3,8 @@ import { HOPE_MAX_TOTAL } from "./hopeSystem";
 import { playUnit3SfxFile } from "../audio/chapter3ProceduralSfx";
 
 /**
- * Phase 6 · 소망 gauge (base camp, bottom centre, always visible — dialogue included). The supplied frame
+ * Phase 6 · 소망 gauge (base camp, top centre since the Phase 6 hotfix — a thin bar with the small 「소망 n / 90」
+ * on its right; always visible, dialogue included). The supplied frame
  * (Hope_Gauge_Frame.png, trimmed) over a dark CSS channel and a CSS blue-cyan fill (the supplied fill image also
  * contains the frame, so it is not layered). Display only: the value shown is whatever the camp passes; the real
  * total is already saved. pointer-events: none — it never blocks NPC hover / clicks.
@@ -11,19 +12,19 @@ import { playUnit3SfxFile } from "../audio/chapter3ProceduralSfx";
 const FRAME_URL = `${import.meta.env.BASE_URL}assets/ui/hope/hope-gauge-frame.png`;
 export const HOPE_ABSORB_SFX_URL = `${import.meta.env.BASE_URL}assets/audio/sfx/unit3-f5/hope-absorb.mp3`;
 
-type Props = { value: number; max?: number; flashKey: number; gain: number | null };
+type Props = { value: number; max?: number; flashKey: number; gain: number | null; spotlight?: boolean; spotlightInstant?: boolean };
 
-export const HopeGauge = forwardRef<HTMLDivElement, Props>(function HopeGauge({ value, max = HOPE_MAX_TOTAL, flashKey, gain }, fillRef) {
+export const HopeGauge = forwardRef<HTMLDivElement, Props>(function HopeGauge({ value, max = HOPE_MAX_TOTAL, flashKey, gain, spotlight = false, spotlightInstant = false }, fillRef) {
   const ratio = Math.max(0, Math.min(1, value / max));
   return (
-    <div className="hope-gauge" role="status" aria-label={`소망 ${value} / ${max}`} data-testid="hope-gauge" data-value={value}>
-      <div className="hope-gauge-label"><span>소망</span> <strong>{value}</strong> <small>/ {max}</small></div>
+    <div className={`hope-gauge ${spotlight ? "is-spotlight" : ""} ${spotlightInstant ? "is-instant" : ""}`} role="status" aria-label={`소망 ${value} / ${max}`} data-testid="hope-gauge" data-value={value} data-spotlight={spotlight ? "1" : "0"}>
       <div key={`flash-${flashKey}`} className={`hope-gauge-frame ${flashKey ? "is-flash" : ""}`}>
         <div className="hope-gauge-channel">
           <div ref={fillRef} className="hope-gauge-fill" style={{ width: `${ratio * 100}%` }} />
         </div>
         <img src={FRAME_URL} alt="" draggable={false} />
       </div>
+      <div className="hope-gauge-label"><span>소망</span> <strong>{value}</strong> <small>/ {max}</small></div>
       {gain !== null && <div className="hope-gauge-gain" data-testid="hope-gauge-gain">소망 +{gain}</div>}
     </div>
   );
@@ -69,7 +70,8 @@ export function useHopeAbsorb(options: { from: number; to: number; animate: bool
         { transform: `translate(${sx}px, ${sy}px) scale(1.3)`, opacity: 0 },
       ], { duration: 900, easing: "ease-out", fill: "forwards" }));
       later(() => {
-        const cx = (sx + ex) / 2, cy = Math.min(sy, ey) - Math.max(80, Math.abs(ex - sx) * 0.3);
+        // arc over the straight line, kept on screen (the gauge sits at the top since the Phase 6 hotfix)
+        const cx = (sx + ex) / 2, cy = Math.max(12, Math.min(sy, ey) - Math.max(40, Math.abs(ex - sx) * 0.15));
         const path = (t: number) => ({ x: (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * cx + t * t * ex, y: (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * cy + t * t * ey });
         const frames = (scale0: number, scale1: number) => Array.from({ length: 13 }, (_, i) => { const p = path(i / 12); return { transform: `translate(${p.x}px, ${p.y}px) scale(${scale0 + (scale1 - scale0) * (i / 12)})` }; });
         const orb = el("u4-orb hope-orb");
