@@ -143,7 +143,51 @@ def pack_grid(src_root, repo_root, only=None):
         print(f"{name}: {out.size} {len(picks)} frames @ {out_fps} fps, pivot {info['pivot']}, peak frame {sidecar['peakFrame']}")
 
 
+# Phase 6 — 독립군의 소총 hit (weapon contract: 8 square cells, 1 s, steps(8)). `impacts/bullet-impact` is drawn
+# against a wall on its right with the hit at the effect's origin (116, 84); the cell is 192 px and the origin is
+# placed at the cell centre so the hit lands where the other weapon VFX land (screen centre). Frames copied
+# unchanged (no resampling / recolouring), evenly spaced over the first 0.55 s (the star, sparks and grit).
+ANCHORED = {
+    "independence-rifle-hit": ("rifle", "impacts/bullet-impact", {}, ["--no-actor"], (0.0, 0.55),
+        "public/assets/combat/vfx/independence-rifle-hit.png", 192),
+}
+
+
+def pack_anchored(src_root, repo_root, only=None):
+    for name, (run, effect_id, opts, flags, (t0, t1), out_rel, cell) in ANCHORED.items():
+        if only and name not in only:
+            continue
+        base = os.path.join(src_root, run, effect_id)
+        stem = effect_id.split("/")[1]
+        meta = json.load(open(os.path.join(base, f"{stem}.json")))
+        sheet = Image.open(os.path.join(base, f"{stem}.png")).convert("RGBA")
+        info = meta["meta"]["pixelfx"]
+        fps, (w, h), (px, py) = info["fps"], info["frameSize"], info["pivot"]
+        times = [t0 + (t1 - t0) * i / (FRAMES - 1) for i in range(FRAMES)]
+        picks = [min(len(meta["frames"]) - 1, round(t * fps)) for t in times]
+        out = Image.new("RGBA", (cell * FRAMES, cell), (0, 0, 0, 0))
+        ox, oy = cell // 2 - px, cell // 2 - py
+        for i, index in enumerate(picks):
+            r = meta["frames"][index]["frame"]
+            frame = sheet.crop((r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"]))
+            tile = Image.new("RGBA", (cell, cell), (0, 0, 0, 0))
+            tile.alpha_composite(frame, (max(0, ox), max(0, oy)), (max(0, -ox), max(0, -oy)))
+            out.alpha_composite(tile, (i * cell, 0))
+        dst = os.path.join(repo_root, out_rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        out.save(dst, optimize=True)
+        json.dump({
+            "generator": "pixelfx", "pixelfxCommit": PIXELFX_COMMIT, "effect": effect_id, "options": opts,
+            "renderCommand": f"node tools/render.mjs {effect_id} --sheet {' '.join(flags)}",
+            "contract": "weapon", "frames": FRAMES, "cell": [cell, cell], "sheet": [cell * FRAMES, cell],
+            "sourceFps": fps, "sourceFrameSize": [w, h], "sourcePivot": [px, py], "pivotAtCellCentre": True,
+            "timeWindowSeconds": [t0, t1], "sourceFramesUsed": picks, "playback": "8 frames, 1000 ms (8 fps), steps(8), once",
+        }, open(dst[:-4] + ".json", "w"), ensure_ascii=False, indent=1)
+        print(f"{name}: {out.size} frames {picks} alpha {out.getchannel('A').getextrema()}")
+
+
 if __name__ == "__main__":
     only = set(sys.argv[3].split(",")) if len(sys.argv) > 3 else None
     main(sys.argv[1], sys.argv[2], only)
     pack_grid(sys.argv[1], sys.argv[2], only)
+    pack_anchored(sys.argv[1], sys.argv[2], only)

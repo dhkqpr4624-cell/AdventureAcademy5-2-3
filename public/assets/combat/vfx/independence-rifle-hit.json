@@ -1,0 +1,42 @@
+{
+ "generator": "pixelfx",
+ "pixelfxCommit": "5294518ce7c72e48b6100a744596e0acf57f2826",
+ "effect": "impacts/bullet-impact",
+ "options": {},
+ "renderCommand": "node tools/render.mjs impacts/bullet-impact --sheet --no-actor",
+ "contract": "weapon",
+ "frames": 8,
+ "cell": [
+  192,
+  192
+ ],
+ "sheet": [
+  1536,
+  192
+ ],
+ "sourceFps": 30,
+ "sourceFrameSize": [
+  152,
+  100
+ ],
+ "sourcePivot": [
+  116,
+  84
+ ],
+ "pivotAtCellCentre": true,
+ "timeWindowSeconds": [
+  0.0,
+  0.55
+ ],
+ "sourceFramesUsed": [
+  0,
+  2,
+  5,
+  7,
+  9,
+  12,
+  14,
+  16
+ ],
+ "playback": "8 frames, 1000 ms (8 fps), steps(8), once"
+}

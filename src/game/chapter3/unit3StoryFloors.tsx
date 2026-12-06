@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { DungeonMapDefinition, DungeonRoomProgress } from "../dungeon/dungeonTypes";
 import type { StorySequence } from "../../types/story";
 import {
+  findCartRoomId,
   UNIT3_FLOOR1_FLAGS, UNIT3_FLOOR1_ID, UNIT3_FLOOR1_STORY_FLAGS, applyUnit3Floor1Progress, prepareUnit3Floor1Map, type Unit3Flags,
 } from "./unit3Floor1";
 import {
@@ -28,6 +29,16 @@ import { Unit3Floor1Stage } from "./Unit3Floor1Stage";
 import { Unit3Floor2Stage, preloadUnit3Floor2StageImages } from "./Unit3Floor2Stage";
 import { playCartCrash, playDistantShout, playFootsteps } from "../audio/chapter3ProceduralSfx";
 import type { GyeongseongProfile } from "../../three/dungeon/gyeongseong/gyeongseongLayout";
+import {
+  UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_ROUTE_PLACES, UNIT3_FLOOR5_STORY_FLAGS, UNIT3_FLOOR5_STORY_ROOM_IDS, applyUnit3Floor5Progress,
+  getUnit3Floor5EliteRoomIds, getUnit3Floor5StoryGate, prepareUnit3Floor5Map,
+} from "./unit3Floor5";
+import {
+  UNIT3_FLOOR5_FINAL_STORY, UNIT3_FLOOR5_POST_EVENTS_STORY, UNIT3_FLOOR5_RESCUE_AFTER_STORY, UNIT3_FLOOR5_RESCUE_INTRO_STORY, UNIT3_FLOOR5_STAGE_ID,
+  UNIT3_FLOOR5_START_STORY, UNIT3_FLOOR5_STORY_ROOM_STORIES,
+} from "../../data/chapter3/floor5Stories";
+import { Unit3Floor5Stage, UNIT3_FLOOR5_PORTRAIT_URLS, UNIT3_FLOOR5_STAGE_IMAGE_URLS } from "./Unit3Floor5Stage";
+import { handleUnit3Floor5Cue, preloadUnit3Floor5Sfx, stopUnit3Floor5Sfx } from "./floor5Sfx";
 
 /**
  * Unit 3 story floors share one dungeon flow (Phase 2 Floor 1, reused for Floor 2 in Phase 3):
@@ -36,7 +47,7 @@ import type { GyeongseongProfile } from "../../three/dungeon/gyeongseong/gyeongs
  * Everything floor-specific (flags, stories, stage, SFX cues, layout rules, street profile) lives here.
  */
 export type Unit3StoryFloor = {
-  floorId: typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID;
+  floorId: typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID | typeof UNIT3_FLOOR5_ID;
   flags: { startEvent: string; mainFight: string; postEventTalk: string; finalStory: string };
   storyFlags: readonly string[];
   prepareMap: (map: DungeonMapDefinition, seed: string) => DungeonMapDefinition;
@@ -58,6 +69,19 @@ export type Unit3StoryFloor = {
   renderFinal?: (props: { playerName: string; playerStatus: unknown; onComplete: () => void }) => ReactNode;
   /** Phase 4 (Floor 3): "조사 현황" labels for the three story rooms (same order as storyFlags). */
   investigationPlaces?: readonly string[];
+  /** Phase 6 (Floor 5): title of that status panel (default 조사 현황). */
+  investigationTitle?: string;
+  /**
+   * Phase 6 (Floor 5): story rooms that must be played in order. Returns the exploration message when story room
+   * `index` cannot be played yet (the room stays unresolved), else null.
+   */
+  storyGate?: (index: number, flags: Unit3Flags, map: DungeonMapDefinition, progress: Record<string, DungeonRoomProgress>) => string | null;
+  /** Phase 6 (Floor 5): minimap labels per room id (event places), `locked` while not playable yet. */
+  minimapMarkers?: (map: DungeonMapDefinition, flags: Unit3Flags, progress: Record<string, DungeonRoomProgress>) => Record<string, { label: string; locked: boolean }>;
+  /** Phase 6 (Floor 5): extra permanent flags written when story room `index` completes. */
+  storyRoomExtraFlags?: readonly (readonly string[])[];
+  /** Phase 6 (Floor 5): stops the story sounds — called when any story ends and when the dungeon unmounts. */
+  onStoryEnd?: () => void;
 };
 
 export const UNIT3_STORY_FLOORS: Record<string, Unit3StoryFloor> = {
@@ -122,6 +146,41 @@ UNIT3_STORY_FLOORS[UNIT3_FLOOR3_ID] = {
     <Unit3Floor3EventMap playerName={playerName} playerStatus={playerStatus as never} onComplete={onComplete} />
   ),
   investigationPlaces: UNIT3_FLOOR3_INVESTIGATION_PLACES,
+};
+
+// Phase 6 · Floor 5: the Floor 1 flow (rescue fight on the main route) with ordered story rooms 1 → 2 → 3 (room 3
+// also waits for the elite), minimap event labels, a "보급 경로" panel and the floor's sound cues. It has no
+// post-event talk: its post-event flag is the story-3 flag, so the talk is never due.
+UNIT3_STORY_FLOORS[UNIT3_FLOOR5_ID] = {
+  floorId: UNIT3_FLOOR5_ID,
+  flags: { startEvent: UNIT3_FLOOR5_FLAGS.startEvent, mainFight: UNIT3_FLOOR5_FLAGS.liaisonRescue, postEventTalk: UNIT3_FLOOR5_FLAGS.story3, finalStory: UNIT3_FLOOR5_FLAGS.finalStory },
+  storyFlags: UNIT3_FLOOR5_STORY_FLAGS,
+  prepareMap: prepareUnit3Floor5Map,
+  applyProgress: applyUnit3Floor5Progress,
+  stories: {
+    start: UNIT3_FLOOR5_START_STORY, fightIntro: UNIT3_FLOOR5_RESCUE_INTRO_STORY, fightAfter: UNIT3_FLOOR5_RESCUE_AFTER_STORY,
+    rooms: UNIT3_FLOOR5_STORY_ROOM_STORIES, postEvents: UNIT3_FLOOR5_POST_EVENTS_STORY, final: UNIT3_FLOOR5_FINAL_STORY,
+  },
+  stageId: UNIT3_FLOOR5_STAGE_ID,
+  renderStage: (phase) => <Unit3Floor5Stage phase={phase} />,
+  onCheckpoint: handleUnit3Floor5Cue,
+  afterFightMessage: "연락원과 함께 은신처로 향하자. 이동할 길을 선택하자.",
+  streetProfile: "floor1",
+  preload: () => { preloadImages([...UNIT3_FLOOR5_STAGE_IMAGE_URLS, ...UNIT3_FLOOR5_PORTRAIT_URLS]); preloadUnit3Floor5Sfx(); },
+  investigationPlaces: UNIT3_FLOOR5_ROUTE_PLACES,
+  investigationTitle: "보급 경로",
+  storyGate: getUnit3Floor5StoryGate,
+  minimapMarkers: (map, flags, progress) => {
+    const markers: Record<string, { label: string; locked: boolean }> = {};
+    UNIT3_FLOOR5_STORY_ROOM_IDS.forEach((roomId, index) => {
+      markers[roomId] = { label: String(index + 1), locked: getUnit3Floor5StoryGate(index, flags, map, progress) !== null };
+    });
+    markers[findCartRoomId(map)] = { label: "!", locked: false }; // 연락원
+    getUnit3Floor5EliteRoomIds(map).forEach((roomId) => { markers[roomId] = { label: "⚔", locked: false }; }); // 일제 추격병
+    return markers;
+  },
+  storyRoomExtraFlags: [[], [], [UNIT3_FLOOR5_FLAGS.erasedRecordKept]],
+  onStoryEnd: () => stopUnit3Floor5Sfx(),
 };
 
 export function getUnit3StoryFloor(floorId: string): Unit3StoryFloor | null {

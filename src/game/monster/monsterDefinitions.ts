@@ -100,6 +100,10 @@ export const MONSTER_VISUAL_DEFINITIONS: Readonly<
   // Unit 3 Floor 3 (일제의 식민 통치와 달라진 생활) — enemies made by the dungeon (supplied artwork).
   "unit3-f3-kenpei": { id: "unit3-f3-kenpei", name: "일본제국의 헌병", image: `${import.meta.env.BASE_URL}assets/chapter3/floor3/monsters/kenpei.png`, displayScale: 1.2, aspectRatio: 1142 / 1378, anchor: [0, -0.04, 0] },
   "unit3-f3-governor-watcher": { id: "unit3-f3-governor-watcher", name: "조선총독부 감시자", image: `${import.meta.env.BASE_URL}assets/chapter3/floor3/monsters/governor-watcher.png`, displayScale: 1.32, aspectRatio: 1172 / 1342, anchor: [0, -0.04, 0] },
+  // Unit 3 Floor 5 (달라진 통치, 이어지는 독립운동) — enemies made by the dungeon (supplied artwork, full canvas).
+  "unit3-f5-censorship-ink": { id: "unit3-f5-censorship-ink", name: "검열의 먹물", image: `${import.meta.env.BASE_URL}assets/chapter3/floor5/monsters/censorship-ink.png`, displayScale: 1.2, aspectRatio: 1536 / 1024, anchor: [0, -0.02, 0] },
+  "unit3-f5-watching-sunsa": { id: "unit3-f5-watching-sunsa", name: "감시하는 순사", image: `${import.meta.env.BASE_URL}assets/chapter3/floor5/monsters/watching-sunsa.png`, displayScale: 1.22, aspectRatio: 1, anchor: [0, -0.04, 0] },
+  "unit3-f5-imperial-pursuer": { id: "unit3-f5-imperial-pursuer", name: "일제 추격병", image: `${import.meta.env.BASE_URL}assets/chapter3/floor5/monsters/imperial-pursuer.png`, displayScale: 1.32, aspectRatio: 1199 / 1312, anchor: [0, -0.04, 0] },
   "dungeon9-corrupted-citizen": { id: "dungeon9-corrupted-citizen", name: "균열 침식 대한제국 시민", image: `${import.meta.env.BASE_URL}assets/dungeon9/corrupted-korean-empire-citizen.png`, displayScale: 1.15, aspectRatio: 1774 / 887, anchor: [0, 0, 0] },
 };
 

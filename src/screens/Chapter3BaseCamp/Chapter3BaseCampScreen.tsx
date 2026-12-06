@@ -52,14 +52,26 @@ import {
 import { EMERGENCY_SUPPLY_STORY } from "../../data/chapter3/emergencySupplyStory";
 import { applyEmergencySupply, evaluateEmergencySupply } from "../../game/chapter3/emergencySupply";
 import { playRandomizedOneShot } from "../../game/audioOneShot";
+import {
+  UNIT3_FLOOR5_ACHIEVEMENT, UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_QUEST_ID, UNIT3_FLOOR5_QUEST_TITLE, UNIT3_FLOOR5_REWARD, UNIT3_FLOOR5_TITLE,
+  acceptUnit3Floor5Quest, completeUnit3Floor5Quest, getUnit3Floor5QuestPhase,
+} from "../../game/chapter3/unit3Floor5";
+import {
+  UNIT3_FLOOR5_BASE_CAMP_RETURN_STORY, UNIT3_FLOOR5_DENEB_ACTIVE_STORY, UNIT3_FLOOR5_DENEB_AFTER_STORY, UNIT3_FLOOR5_KAIDEN_ACTIVE_STORY,
+  UNIT3_FLOOR5_KAIDEN_AFTER_STORY, UNIT3_FLOOR5_QUEST_ACCEPTED_CHECKPOINT, UNIT3_FLOOR5_QUEST_COMPLETE_STORY, UNIT3_FLOOR5_QUEST_OFFER_STORY,
+  UNIT3_HOPE_INTRO_NO_ORB_STORY, UNIT3_HOPE_INTRO_STORY,
+} from "../../data/chapter3/floor5Stories";
+import { HOPE_INTRO_FLAG, getHopeShownTotal, markHopeShown, needsHopeIntro, planHopeArrival } from "../../game/hope/hopeSystem";
+import { HopeGauge, useHopeAbsorb } from "../../game/hope/HopeGauge";
 
-type Unit3CampFloorId = typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID | typeof UNIT3_FLOOR4_ID;
-const UNIT3_CAMP_FLOORS: readonly Unit3CampFloorId[] = [UNIT3_FLOOR1_ID, UNIT3_FLOOR2_ID, UNIT3_FLOOR3_ID, UNIT3_FLOOR4_ID];
+type Unit3CampFloorId = typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID | typeof UNIT3_FLOOR4_ID | typeof UNIT3_FLOOR5_ID;
+const UNIT3_CAMP_FLOORS: readonly Unit3CampFloorId[] = [UNIT3_FLOOR1_ID, UNIT3_FLOOR2_ID, UNIT3_FLOOR3_ID, UNIT3_FLOOR4_ID, UNIT3_FLOOR5_ID];
 const CAMP_FLOOR_INFO: Record<Unit3CampFloorId, { label: string; title: string; questId: string; finalFlag: string }> = {
   [UNIT3_FLOOR1_ID]: { label: "던전 1층", title: UNIT3_FLOOR1_TITLE, questId: UNIT3_FLOOR1_QUEST_ID, finalFlag: UNIT3_FLOOR1_FLAGS.finalStory },
   [UNIT3_FLOOR2_ID]: { label: "던전 2층", title: UNIT3_FLOOR2_TITLE, questId: UNIT3_FLOOR2_QUEST_ID, finalFlag: UNIT3_FLOOR2_FLAGS.finalStory },
   [UNIT3_FLOOR3_ID]: { label: "던전 3층", title: UNIT3_FLOOR3_TITLE, questId: UNIT3_FLOOR3_QUEST_ID, finalFlag: UNIT3_FLOOR3_FLAGS.finalStory },
   [UNIT3_FLOOR4_ID]: { label: "던전 4층", title: UNIT3_FLOOR4_TITLE, questId: UNIT3_FLOOR4_QUEST_ID, finalFlag: UNIT3_FLOOR4_FLAGS.finalStory },
+  [UNIT3_FLOOR5_ID]: { label: "던전 5층", title: UNIT3_FLOOR5_TITLE, questId: UNIT3_FLOOR5_QUEST_ID, finalFlag: UNIT3_FLOOR5_FLAGS.finalStory },
 };
 const HEAL_SFX_URL = `${import.meta.env.BASE_URL}assets/audio/heal-sfx.mp3`;
 
@@ -72,7 +84,7 @@ type Props = {
   onEnterDungeon: (floorId: Unit3CampFloorId) => void;
 };
 
-type ActiveStory = { sequence: StorySequence; kind: "offer" | "return" | "complete" | "talk" | "supply"; floor?: Unit3CampFloorId };
+type ActiveStory = { sequence: StorySequence; kind: "offer" | "return" | "return5" | "hopeIntro" | "complete" | "talk" | "supply"; floor?: Unit3CampFloorId };
 
 /**
  * Unit 3 base camp (Phase 2). Deneb, Kaiden, the supply crates and the dungeon entrance are clickable
@@ -102,26 +114,56 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   const floor2Phase = getUnit3Floor2QuestPhase(game);
   const floor3Phase = getUnit3Floor3QuestPhase(game);
   const floor4Phase = getUnit3Floor4QuestPhase(game);
+  const floor5Phase = getUnit3Floor5QuestPhase(game);
   /** Deneb / Kaiden / tracker follow Floor 1 until its quest is completed, then Floor 2 (Phase 3), then Floor 3 (Phase 4). */
-  const campFloor: Unit3CampFloorId = floor3Phase === "completed" && floor4Phase !== "locked" ? UNIT3_FLOOR4_ID
+  const campFloor: Unit3CampFloorId = floor4Phase === "completed" && floor5Phase !== "locked" ? UNIT3_FLOOR5_ID
+    : floor3Phase === "completed" && floor4Phase !== "locked" ? UNIT3_FLOOR4_ID
     : floor2Phase === "completed" && floor3Phase !== "locked" ? UNIT3_FLOOR3_ID
     : floor1Phase === "completed" && floor2Phase !== "locked" ? UNIT3_FLOOR2_ID : UNIT3_FLOOR1_ID;
-  const questPhase = campFloor === UNIT3_FLOOR4_ID ? floor4Phase as Exclude<typeof floor4Phase, "locked">
+  const questPhase = campFloor === UNIT3_FLOOR5_ID ? floor5Phase as Exclude<typeof floor5Phase, "locked">
+    : campFloor === UNIT3_FLOOR4_ID ? floor4Phase as Exclude<typeof floor4Phase, "locked">
     : campFloor === UNIT3_FLOOR3_ID ? floor3Phase as Exclude<typeof floor3Phase, "locked">
     : campFloor === UNIT3_FLOOR2_ID ? floor2Phase as Exclude<typeof floor2Phase, "locked"> : floor1Phase;
   /** Floor 3's quest is offered and reported to 카이든 (script); Floors 1–2 to 데네브. */
   const questGiver: "deneb" | "kaiden" = campFloor === UNIT3_FLOOR3_ID ? "kaiden" : "deneb";
-  const flags = game.firstObjectiveEventSeen;
-  const busy = story !== null || shopOpen || inventoryOpen || achievementOpen || rewardOpen || floorSelectOpen || supplyGrant !== null;
 
-  // Event I: first return after the final story — a short narration (민수 escorted to the protected area).
+  /**
+   * Phase 6 · arrival sequence (once per camp visit): ① the 소망 absorb animation when the total rose since the
+   * gauge was last shown (the new total is saved FIRST — the animation only moves the displayed number) →
+   * ② the 소망 explanation (once per player, after Floor 1) → ③ the first-return scenes (Floor 1 narration,
+   * Floor 5 루나·카프) → then the usual quest talk. Each auto scene writes its flag when it ends (played or skipped).
+   */
+  const arrival = useRef(planHopeArrival(game));
+  const orbShown = useRef(false);
+  const autoQueue = useRef<ActiveStory[]>([]);
+  const playNextAuto = () => { const next = autoQueue.current.shift(); if (next) setStory(next); };
+  const hope = useHopeAbsorb({
+    from: arrival.current.from, to: arrival.current.to, animate: arrival.current.animate,
+    getSource: () => document.querySelector(".chapter3-base-camp-screen .hitbox-dungeonEntrance")?.getBoundingClientRect() ?? null,
+    onDone: () => {
+      orbShown.current = arrival.current.animate;
+      const state = gameRef.current;
+      const queue: ActiveStory[] = [];
+      if (needsHopeIntro(state)) queue.push({ sequence: orbShown.current ? UNIT3_HOPE_INTRO_STORY : UNIT3_HOPE_INTRO_NO_ORB_STORY, kind: "hopeIntro" });
+      // Event I: first return after the Floor 1 final story — a short narration (민수 escorted to the protected area).
+      if (hasFlag(state.firstObjectiveEventSeen, UNIT3_FLOOR1_FLAGS.finalStory) && !hasFlag(state.firstObjectiveEventSeen, UNIT3_FLOOR1_FLAGS.baseCampReturn)) {
+        queue.push({ sequence: UNIT3_FLOOR1_BASE_CAMP_RETURN_STORY, kind: "return" });
+      }
+      if (hasFlag(state.firstObjectiveEventSeen, UNIT3_FLOOR5_FLAGS.finalStory) && !hasFlag(state.firstObjectiveEventSeen, UNIT3_FLOOR5_FLAGS.baseCampReturn)) {
+        queue.push({ sequence: UNIT3_FLOOR5_BASE_CAMP_RETURN_STORY, kind: "return5" });
+      }
+      autoQueue.current = queue;
+      playNextAuto();
+    },
+  });
+  const gameRef = useRef(game);
+  gameRef.current = game;
   useEffect(() => {
-    if (hasFlag(flags, UNIT3_FLOOR1_FLAGS.finalStory) && !hasFlag(flags, UNIT3_FLOOR1_FLAGS.baseCampReturn)) {
-      setStory({ sequence: UNIT3_FLOOR1_BASE_CAMP_RETURN_STORY, kind: "return" });
-    }
-    // Only on mount: the flag is written when the narration ends.
+    // the total being shown now is saved before any animation (a reload never replays the same increase)
+    if (getHopeShownTotal(game) !== arrival.current.to) { updateGame((state) => markHopeShown(state, arrival.current.to)); requestSave("baseCampEntered", true); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const busy = story !== null || shopOpen || inventoryOpen || achievementOpen || rewardOpen || floorSelectOpen || supplyGrant !== null || hope.running;
 
   useEffect(() => {
     if (!notice) return;
@@ -146,6 +188,18 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
     }
     if (target === "kaf") { setStory({ sequence: UNIT3_KAF_BASE_TALK_STORY, kind: "talk" }); return; }
     if (target === "luna") { setStory({ sequence: UNIT3_LUNA_BASE_TALK_STORY, kind: "talk" }); return; }
+    if (campFloor === UNIT3_FLOOR5_ID) {
+      // Phase 6: Floor 5 is offered and reported to 데네브 (script).
+      if (target === "deneb") {
+        if (questPhase === "notAccepted") setStory({ sequence: UNIT3_FLOOR5_QUEST_OFFER_STORY, kind: "offer", floor: campFloor });
+        else if (questPhase === "readyToComplete") setStory({ sequence: UNIT3_FLOOR5_QUEST_COMPLETE_STORY, kind: "complete", floor: campFloor });
+        else if (questPhase === "active") setStory({ sequence: UNIT3_FLOOR5_DENEB_ACTIVE_STORY, kind: "talk" });
+        else setStory({ sequence: UNIT3_FLOOR5_DENEB_AFTER_STORY, kind: "talk" });
+      } else {
+        setStory({ sequence: questPhase === "completed" ? UNIT3_FLOOR5_KAIDEN_AFTER_STORY : UNIT3_FLOOR5_KAIDEN_ACTIVE_STORY, kind: "talk" });
+      }
+      return;
+    }
     if (campFloor === UNIT3_FLOOR4_ID) {
       // Phase 5: Floor 4 is offered and reported to 데네브 (script).
       if (target === "deneb") {
@@ -201,9 +255,11 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
     const current = story;
     setStory(null);
     if (!current) return;
-    if (current.kind === "return") {
-      updateGame((state) => markUnit3Flag(state, UNIT3_FLOOR1_FLAGS.baseCampReturn));
+    if (current.kind === "return" || current.kind === "return5" || current.kind === "hopeIntro") {
+      const flag = current.kind === "return" ? UNIT3_FLOOR1_FLAGS.baseCampReturn : current.kind === "return5" ? UNIT3_FLOOR5_FLAGS.baseCampReturn : HOPE_INTRO_FLAG;
+      updateGame((state) => markUnit3Flag(state, flag));
       requestSave("storyCompleted", true);
+      playNextAuto();
     } else if (current.kind === "complete") {
       setRewardFloor(current.floor ?? UNIT3_FLOOR1_ID);
       setRewardOpen(true);
@@ -222,7 +278,7 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   const claimReward = () => {
     // Phase 4: the special item comes with the quest reward when its correct-answer condition is already met.
     updateGame((state) => completeUnit3QuestWithSpecialReward(state, rewardFloor,
-      rewardFloor === UNIT3_FLOOR4_ID ? completeUnit3Floor4Quest : rewardFloor === UNIT3_FLOOR3_ID ? completeUnit3Floor3Quest : rewardFloor === UNIT3_FLOOR2_ID ? completeUnit3Floor2Quest : completeUnit3Floor1Quest));
+      rewardFloor === UNIT3_FLOOR5_ID ? completeUnit3Floor5Quest : rewardFloor === UNIT3_FLOOR4_ID ? completeUnit3Floor4Quest : rewardFloor === UNIT3_FLOOR3_ID ? completeUnit3Floor3Quest : rewardFloor === UNIT3_FLOOR2_ID ? completeUnit3Floor2Quest : completeUnit3Floor1Quest));
     requestSave("questCompleted", true);
   };
 
@@ -246,7 +302,9 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   };
 
   const marker = questPhase === "notAccepted" ? "available" : questPhase === "readyToComplete" ? "readyToComplete" : null;
-  const rewardSpec = rewardFloor === UNIT3_FLOOR4_ID
+  const rewardSpec = rewardFloor === UNIT3_FLOOR5_ID
+    ? { questId: UNIT3_FLOOR5_QUEST_ID, title: UNIT3_FLOOR5_QUEST_TITLE, reward: UNIT3_FLOOR5_REWARD, achievement: UNIT3_FLOOR5_ACHIEVEMENT }
+    : rewardFloor === UNIT3_FLOOR4_ID
     ? { questId: UNIT3_FLOOR4_QUEST_ID, title: UNIT3_FLOOR4_QUEST_TITLE, reward: UNIT3_FLOOR4_REWARD, achievement: UNIT3_FLOOR4_ACHIEVEMENT }
     : rewardFloor === UNIT3_FLOOR3_ID
     ? { questId: UNIT3_FLOOR3_QUEST_ID, title: UNIT3_FLOOR3_QUEST_TITLE, reward: UNIT3_FLOOR3_REWARD, achievement: UNIT3_FLOOR3_ACHIEVEMENT }
@@ -260,7 +318,7 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   /** granted with this report (condition met now) or already received */
   const rewardSpecialEarned = Boolean(rewardSpecial && (rewardSpecial.claimed || rewardSpecial.progress >= rewardSpecial.required));
   const smallPotion = getItemDefinition("potion-small")!;
-  const campQuestTitle = campFloor === UNIT3_FLOOR4_ID ? UNIT3_FLOOR4_QUEST_TITLE : campFloor === UNIT3_FLOOR3_ID ? UNIT3_FLOOR3_QUEST_TITLE : campFloor === UNIT3_FLOOR2_ID ? UNIT3_FLOOR2_QUEST_TITLE : UNIT3_FLOOR1_QUEST_TITLE;
+  const campQuestTitle = campFloor === UNIT3_FLOOR5_ID ? UNIT3_FLOOR5_QUEST_TITLE : campFloor === UNIT3_FLOOR4_ID ? UNIT3_FLOOR4_QUEST_TITLE : campFloor === UNIT3_FLOOR3_ID ? UNIT3_FLOOR3_QUEST_TITLE : campFloor === UNIT3_FLOOR2_ID ? UNIT3_FLOOR2_QUEST_TITLE : UNIT3_FLOOR1_QUEST_TITLE;
   const campFloorLabel = `${CAMP_FLOOR_INFO[campFloor].label} · ${CAMP_FLOOR_INFO[campFloor].title}`;
   const giverName = questGiver === "kaiden" ? "카이든" : "데네브";
 
@@ -338,6 +396,7 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
               else if (checkpointId === UNIT3_FLOOR2_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor2Quest(state));
               else if (checkpointId === UNIT3_FLOOR3_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor3Quest(state));
               else if (checkpointId === UNIT3_FLOOR4_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor4Quest(state));
+              else if (checkpointId === UNIT3_FLOOR5_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor5Quest(state));
               else return;
               requestSave("questAccepted", true);
             }}
@@ -462,6 +521,9 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
       )}
       {/* Phase 3 hotfix: hidden while the achievement / floor list is open — on small screens it covered their × button. */}
       {!achievementOpen && !floorSelectOpen && <button type="button" className="chapter3-title-return" onClick={() => onNavigate("title")}>처음 화면</button>}
+      {/* Phase 6: 소망 — always on in the camp (dialogue included), above the map, under popups; never clickable */}
+      <HopeGauge ref={hope.fillRef} value={hope.shown} flashKey={hope.flashKey} gain={hope.gain} />
+      <div ref={hope.layerRef} className="hope-fx-layer" aria-hidden="true" />
       <div className="chapter3-camp-arrival-fade" aria-hidden="true" />
     </main>
   );

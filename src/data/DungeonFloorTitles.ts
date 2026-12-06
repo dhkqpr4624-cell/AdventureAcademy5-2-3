@@ -31,6 +31,12 @@ export const DUNGEON_FLOOR_TITLES: DungeonFloorTitle[] = [
     subtitle: "3·1 운동과 대한민국 임시정부",
   },
   {
+    floor: 5,
+    floorId: "unit3-floor-5",
+    title: "던전 5층",
+    subtitle: "달라진 통치, 이어지는 독립운동",
+  },
+  {
     floor: 1,
     floorId: "floor-1",
     title: "던전 1층",

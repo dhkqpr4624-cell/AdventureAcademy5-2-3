@@ -10,6 +10,9 @@ import { UNIT3_FLOOR2_ID, UNIT3_FLOOR2_TITLE, acceptUnit3Floor2Quest, completeUn
 import { UNIT3_FLOOR3_ID, UNIT3_FLOOR3_TITLE, acceptUnit3Floor3Quest, completeUnit3Floor3Quest, finishUnit3Floor3Run } from "../game/chapter3/unit3Floor3";
 import { UNIT3_FLOOR4_ID, UNIT3_FLOOR4_TITLE, acceptUnit3Floor4Quest, completeUnit3Floor4Quest, finishUnit3Floor4Run, markUnit3Floor4DefenseReady } from "../game/chapter3/unit3Floor4";
 import { getUnit3StoryFloor } from "../game/chapter3/unit3StoryFloors";
+import { UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_STORY_ROOM_IDS, UNIT3_FLOOR5_TITLE, acceptUnit3Floor5Quest, completeUnit3Floor5Quest, finishUnit3Floor5Run } from "../game/chapter3/unit3Floor5";
+import { findCartRoomId } from "../game/chapter3/unit3Floor1";
+import { HOPE_INTRO_FLAG, getHopeTotal, markHopeShown, recordUnit3HopeClear } from "../game/hope/hopeSystem";
 import { createInitialGameSaveState, type GameSaveState } from "../save/saveStateAdapter";
 
 /**
@@ -21,11 +24,13 @@ type Op = (state: GameSaveState) => GameSaveState;
 /** `afterRunFlags`: one-time camp scenes that normally play after the floor's run (seen when the floor is done). */
 export type Unit3DebugFloor = { floorId: FloorId; label: string; title: string; accept: Op; complete: Op; finish: Op; afterRunFlags?: readonly string[] };
 export const UNIT3_DEBUG_FLOORS: readonly Unit3DebugFloor[] = [
-  { floorId: UNIT3_FLOOR1_ID, label: "던전 1층", title: UNIT3_FLOOR1_TITLE, accept: acceptUnit3Floor1Quest, complete: completeUnit3Floor1Quest, finish: finishUnit3Floor1Run, afterRunFlags: [UNIT3_FLOOR1_FLAGS.baseCampReturn] },
+  { floorId: UNIT3_FLOOR1_ID, label: "던전 1층", title: UNIT3_FLOOR1_TITLE, accept: acceptUnit3Floor1Quest, complete: completeUnit3Floor1Quest, finish: finishUnit3Floor1Run, afterRunFlags: [UNIT3_FLOOR1_FLAGS.baseCampReturn, HOPE_INTRO_FLAG] },
   { floorId: UNIT3_FLOOR2_ID, label: "던전 2층", title: UNIT3_FLOOR2_TITLE, accept: acceptUnit3Floor2Quest, complete: completeUnit3Floor2Quest, finish: finishUnit3Floor2Run },
   { floorId: UNIT3_FLOOR3_ID, label: "던전 3층", title: UNIT3_FLOOR3_TITLE, accept: acceptUnit3Floor3Quest, complete: completeUnit3Floor3Quest, finish: finishUnit3Floor3Run },
   // Phase 5: Floor 4 is an event / defense screen — 후반 = quest accepted + story up to the shield creation seen.
   { floorId: UNIT3_FLOOR4_ID, label: "던전 4층", title: UNIT3_FLOOR4_TITLE, accept: acceptUnit3Floor4Quest, complete: completeUnit3Floor4Quest, finish: finishUnit3Floor4Run },
+  // Phase 6: Floor 5 — 후반 = rescue + story events 1·2 done; the elite, story 3 and the final room are still ahead.
+  { floorId: UNIT3_FLOOR5_ID, label: "던전 5층", title: UNIT3_FLOOR5_TITLE, accept: acceptUnit3Floor5Quest, complete: completeUnit3Floor5Quest, finish: finishUnit3Floor5Run, afterRunFlags: [UNIT3_FLOOR5_FLAGS.baseCampReturn] },
 ];
 export type Unit3DebugPhase = "early" | "late";
 
@@ -43,7 +48,11 @@ function completeFloor(state: GameSaveState, floor: Unit3DebugFloor): GameSaveSt
   const spec = getUnit3FloorAchievement(floor.floorId);
   const pool = (FLOOR_QUESTION_POOLS as Record<string, readonly { id: string }[]>)[floor.floorId] ?? [];
   for (const question of pool.slice(0, spec?.requiredCorrect ?? 0)) next = recordUnit3CorrectAnswer(next, floor.floorId, question.id);
-  return completeUnit3QuestWithSpecialReward(next, floor.floorId, floor.complete);
+  // Phase 6: the debug clear counts like a run with that many correct answers (session save only) …
+  next = recordUnit3HopeClear(next, floor.floorId, spec?.requiredCorrect ?? 0);
+  next = completeUnit3QuestWithSpecialReward(next, floor.floorId, floor.complete);
+  // … and the camp has already shown it (no absorb animation for floors finished before the debug start).
+  return markHopeShown(next, getHopeTotal(next));
 }
 
 export function createUnit3DebugStart(floorId: FloorId, phase: Unit3DebugPhase): { state: GameSaveState; floorRun: DungeonFloorRunState | null; enterDungeon?: boolean } {
@@ -60,6 +69,18 @@ export function createUnit3DebugStart(floorId: FloorId, phase: Unit3DebugPhase):
   if (floorId === UNIT3_FLOOR4_ID) {
     // shield 60 · processed 0 come from the screen's fresh defense; 루나 not joined, no reward.
     return { state: markUnit3Floor4DefenseReady(acceptUnit3Floor4Quest(state)), floorRun: null, enterDungeon: true };
+  }
+
+  if (floorId === UNIT3_FLOOR5_ID) {
+    // 후반: accepted, start + 연락원 rescue + story events 1·2 seen. The run starts in the rescue room (won); the
+    // elite (일제 추격병), story room 3 and the final room are unresolved — elite → 청산리 → 은신처 can be tested.
+    state = [UNIT3_FLOOR5_FLAGS.startEvent, UNIT3_FLOOR5_FLAGS.liaisonRescue, UNIT3_FLOOR5_FLAGS.story1, UNIT3_FLOOR5_FLAGS.story2]
+      .reduce(markUnit3Flag, acceptUnit3Floor5Quest(state));
+    const run = createDungeonRun(floorId, `debug-late-${floorId}`);
+    const map = getUnit3StoryFloor(floorId)!.prepareMap(run.map, run.seed);
+    const ahead = new Set<string>([UNIT3_FLOOR5_STORY_ROOM_IDS[2], ...map.rooms.filter((room) => room.type === "elite" || room.isFinalQuestRoom).map((room) => room.id)]);
+    const roomProgress: Record<string, DungeonRoomProgress> = Object.fromEntries(map.rooms.map((room) => [room.id, { roomId: room.id, eventCompleted: !ahead.has(room.id) }]));
+    return { state, floorRun: { floorId, seed: run.seed, currentRoomId: findCartRoomId(map), roomProgress, minimapVisible: true } };
   }
 
   // 후반: quest accepted, every story before the final room seen, player one room before the (untouched) final room.

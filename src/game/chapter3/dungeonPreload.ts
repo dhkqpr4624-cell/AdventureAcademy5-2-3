@@ -21,11 +21,13 @@ const WEAPON_VFX_FILES: Readonly<Record<string, string>> = {
   "ink-brush-attack": "ink-brush-attack.png",
   "powerful-impact": "powerful-impact.png",
   "uibyeong-hwando-slash": "uibyeong-hwando-slash.png",
+  "independence-rifle-hit": "independence-rifle-hit.png",
 };
 const UNIT3_FLOOR_MONSTERS: Readonly<Record<string, readonly string[]>> = {
   "unit3-floor-1": ["unit3-inked-treaty-document", "unit3-informant-shadow", "unit3-residency-general-watcher"],
   "unit3-floor-2": ["unit3-f2-sycophant", "unit3-f2-informing-shadow", "unit3-f2-ito-phantom"],
   "unit3-floor-3": ["unit3-f3-kenpei", "unit3-f3-governor-watcher"],
+  "unit3-floor-5": ["unit3-f5-censorship-ink", "unit3-f5-watching-sunsa", "unit3-f5-imperial-pursuer"],
 };
 const preloadedImages = new Set<string>();
 
@@ -76,6 +78,12 @@ export function scheduleUnit3DungeonPreload(enterableFloorIds: readonly string[]
           urls.push(...(await import("./Unit3Floor3Stage")).UNIT3_FLOOR3_STAGE_IMAGE_URLS);
           urls.push(...(await import("./eventMap/Unit3Floor3EventMap")).U3EM_IMAGE_URLS);
         }
+        // Phase 6: Floor 5 illustrations, records, standing and portraits (download only) + its story SFX.
+        if (storyFloorIds.includes("unit3-floor-5")) {
+          const stage = await import("./Unit3Floor5Stage");
+          urls.push(...stage.UNIT3_FLOOR5_STAGE_IMAGE_URLS, ...stage.UNIT3_FLOOR5_PORTRAIT_URLS);
+          (await import("./floor5Sfx")).preloadUnit3Floor5Sfx();
+        }
         for (const url of urls) {
           if (cancelled) return;
           await whenIdle();
@@ -85,7 +93,8 @@ export function scheduleUnit3DungeonPreload(enterableFloorIds: readonly string[]
     ];
     // Phase 5: Floor 4 (event map + defense, every entry) — its screen chunk first, then its images (download
     // only; the screen decodes the event-map set at entry) and the SFX files.
-    if (enterableFloorIds.includes("unit3-floor-4")) steps.unshift(async () => {
+    // Phase 6: Floor 4 goes first only while its story is the current one (otherwise after the other floors).
+    if (enterableFloorIds.includes("unit3-floor-4")) steps[storyFloorIds.includes("unit3-floor-4") ? "unshift" : "push"](async () => {
       const module = await import("./floor4/Unit3Floor4Screen");
       const urls = storyFloorIds.includes("unit3-floor-4") ? module.U4_ALL_PRELOAD_URLS : module.U4_IMAGE_URLS;
       for (const url of urls) {

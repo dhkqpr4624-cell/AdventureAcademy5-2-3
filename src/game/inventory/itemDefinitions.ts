@@ -13,7 +13,9 @@ export type ItemDefinition = {
   stackable: boolean;
   attackVfxId?: string;
   equipmentStats?: {
-    maxHpBonus: number;
+    maxHpBonus?: number;
+    /** Phase 6: added to the combat critical chance (percentage points as a fraction, e.g. 0.05 = +5%p). */
+    criticalChanceBonus?: number;
   };
 };
 
@@ -48,6 +50,14 @@ export const ITEM_DEFINITION_REGISTRY: Record<string, ItemDefinition> = {
     id: "weapon-taegeuk-flag", name: "3·1 운동 태극기", type: "weaponSkin",
     rarity: "rare", description: "대한 독립 만세 시위에 참여한 사람들이 손에 들고 있던 태극기.",
     icon: `${import.meta.env.BASE_URL}assets/chapter3/floor4/items/taegeuk-flag.png`, stackable: false,
+  },
+  // Phase 6: Unit 3 Floor 5 special reward — the supplied rifle image (icon + sword-model texture); its own
+  // PixelFX hit (impacts/bullet-impact); +5%p critical chance (the only weapon stat — see criticalChanceBonus).
+  "weapon-independence-rifle": {
+    id: "weapon-independence-rifle", name: "독립군의 소총", type: "weaponSkin",
+    rarity: "rare", description: "만주에서 나라의 독립을 위해 싸운 독립군의 소총을 본뜬 무기. (크리티컬 확률 +5%p)",
+    icon: `${import.meta.env.BASE_URL}assets/chapter3/floor5/items/independence-rifle.png`, stackable: false, attackVfxId: "independence-rifle-hit",
+    equipmentStats: { criticalChanceBonus: 0.05 },
   },
   "weapon-learning-fountain-pen": {
     id: "weapon-learning-fountain-pen", name: "애국계몽 만년필", type: "weaponSkin",

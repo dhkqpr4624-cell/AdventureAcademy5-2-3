@@ -114,6 +114,13 @@ export const TAEGEUK_FLAG_DEFINITION: SwordDefinition = {
   textureUrl: `${import.meta.env.BASE_URL}assets/chapter3/floor4/items/taegeuk-flag.png`,
 };
 
+/** Unit 3 Floor 5 reward skin: the supplied rifle image on the existing sword model / animation. */
+export const INDEPENDENCE_RIFLE_DEFINITION: SwordDefinition = {
+  ...BASIC_SWORD_DEFINITION,
+  id: "independence-rifle",
+  textureUrl: `${import.meta.env.BASE_URL}assets/chapter3/floor5/items/independence-rifle.png`,
+};
+
 export function getSwordDefinitionForEquippedItem(
   equippedItemId: string | null | undefined,
 ): SwordDefinition {
@@ -127,6 +134,7 @@ export function getSwordDefinitionForEquippedItem(
   if (equippedItemId === "weapon-uibyeong-hwando") return UIBYEONG_HWANDO_DEFINITION;
   if (equippedItemId === "weapon-learning-fountain-pen") return LEARNING_FOUNTAIN_PEN_DEFINITION;
   if (equippedItemId === "weapon-taegeuk-flag") return TAEGEUK_FLAG_DEFINITION;
+  if (equippedItemId === "weapon-independence-rifle") return INDEPENDENCE_RIFLE_DEFINITION;
   return BASIC_SWORD_DEFINITION;
 }
 

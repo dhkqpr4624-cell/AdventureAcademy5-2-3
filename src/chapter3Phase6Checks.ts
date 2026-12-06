@@ -1,0 +1,125 @@
+import { createInitialGameSaveState, createSaveDataFromGameState, applySaveDataToGameState, type GameSaveState } from "./save/saveStateAdapter";
+import { completeChapter3Intro } from "./app/chapter3Flow";
+import { createDungeonRun } from "./game/dungeon/generation/floor1DungeonRuntime";
+import { getItemDefinition } from "./game/inventory/itemDefinitions";
+import { getItemQuantity } from "./game/inventory/inventoryState";
+import { findCartRoomId, markUnit3Flag } from "./game/chapter3/unit3Floor1";
+import {
+  UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_MONSTER_IDS, UNIT3_FLOOR5_QUEST_ID, UNIT3_FLOOR5_REWARD, UNIT3_FLOOR5_STORY_ROOM_IDS,
+  acceptUnit3Floor5Quest, completeUnit3Floor5Quest, finishUnit3Floor5Run, getUnit3Floor5QuestPhase, getUnit3Floor5StoryGate, prepareUnit3Floor5Map,
+} from "./game/chapter3/unit3Floor5";
+import { getUnit3StoryFloor } from "./game/chapter3/unit3StoryFloors";
+import { completeUnit3QuestWithSpecialReward, getUnit3FloorAchievement } from "./game/chapter3/unit3Achievements";
+import { UNIT3_FLOOR5_QUESTIONS_ARE_INTERIM } from "./data/chapter3/floor5Questions";
+import { UNIT3_FLOOR5_ALL_STORIES, UNIT3_FLOOR5_STORY_ROOM_STORIES } from "./data/chapter3/floor5Stories";
+import { createUnit3DebugStart } from "./debug/unit3DebugStart";
+import { getMonsterVisualDefinition } from "./game/monster/monsterDefinitions";
+import {
+  HOPE_INTRO_FLAG, HOPE_MAX_TOTAL, HOPE_SHOWN_KEY, floorHopeFromCorrect, getFloorHope, getHopeTotal, hopeBestKey, markHopeShown, needsHopeIntro,
+  planHopeArrival, recordUnit3HopeClear,
+} from "./game/hope/hopeSystem";
+import { UNIT3_FLOOR5_STAGE_PHASES } from "./game/chapter3/Unit3Floor5Stage";
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(`[chapter3Phase6Checks] ${message}`);
+}
+
+const base = (): GameSaveState => completeChapter3Intro({ ...createInitialGameSaveState(), playerState: { ...createInitialGameSaveState().playerState, name: "별" } });
+
+function hopeChecks() {
+  // the one conversion
+  assert([[6, 10], [8, 10], [9, 12], [11, 12], [12, 12], [0, 10], [15, 10]].map(([c, t]) => floorHopeFromCorrect(c, t)).join() === "6,8,7,9,10,0,10", "10 / 12 question conversion");
+  assert(HOPE_MAX_TOTAL === 90, "max 90");
+  let s = base();
+  for (let n = 1; n <= 9; n += 1) s = recordUnit3HopeClear({ ...s, clearedFloorIds: [...s.clearedFloorIds, `unit3-floor-${n}`] }, `unit3-floor-${n}`, 99);
+  assert(getHopeTotal(s) === 90, "all floors perfect = 90 (capped per floor)");
+  // only the improvement counts; lower / equal never changes anything; same record never stacks
+  s = base();
+  s = recordUnit3HopeClear(s, UNIT3_FLOOR5_ID, 6);
+  assert(getFloorHope(s, UNIT3_FLOOR5_ID) === 6 && getHopeTotal(s) === 6, "first clear 6/10 → 6");
+  const before = s;
+  assert(recordUnit3HopeClear(s, UNIT3_FLOOR5_ID, 6) === before && recordUnit3HopeClear(s, UNIT3_FLOOR5_ID, 4) === before, "equal / lower: unchanged");
+  s = recordUnit3HopeClear(s, UNIT3_FLOOR5_ID, 8);
+  assert(getHopeTotal(s) === 8, "6 → 8: +2 only");
+  s = recordUnit3HopeClear(s, "unit3-floor-4", 9);
+  assert(getFloorHope(s, "unit3-floor-4") === 7 && getHopeTotal(s) === 15, "Floor 4 (12 questions): 9 → 7");
+  assert(recordUnit3HopeClear(s, "floor-3", 10) === s && recordUnit3HopeClear(s, UNIT3_FLOOR5_ID, Number.NaN) === s, "Unit 2 floors / bad counts ignored");
+  // failure / abandon: no call happens (App records only in onFloorCleared / Floor 4 onCleared) — nothing else writes it
+  // absorb plan: animation only for a rise since the last shown total; never again after it is marked
+  let camp = markHopeShown(base(), 0);
+  camp = recordUnit3HopeClear(camp, UNIT3_FLOOR5_ID, 7);
+  const plan = planHopeArrival(camp);
+  assert(plan.animate && plan.from === 0 && plan.to === 7, "rise → animate 0 → 7");
+  camp = markHopeShown(camp, plan.to);
+  assert(!planHopeArrival(camp).animate && planHopeArrival(camp).to === 7, "same increase never replays (reload / re-entry)");
+  assert(!planHopeArrival(recordUnit3HopeClear(camp, UNIT3_FLOOR5_ID, 5)).animate, "no rise (lower retry) → no orb");
+  // the shown / best values survive the save round trip (Unit 3 save namespace, schema unchanged)
+  const round = applySaveDataToGameState(createSaveDataFromGameState(camp));
+  assert(round.floorBestCorrect[hopeBestKey(UNIT3_FLOOR5_ID)] === 7 && round.floorBestCorrect[HOPE_SHOWN_KEY] === 7 && getHopeTotal(round) === 7, "hope data saved / loaded");
+  // older saves: never shown → set without animation; a recorded per-run best of a CLEARED floor counts, nothing is estimated
+  const legacy: GameSaveState = { ...base(), clearedFloorIds: ["unit3-floor-1", "unit3-floor-2"], floorBestCorrect: { "unit3-floor-1": 8, "unit3-floor-3": 9 } };
+  assert(getHopeTotal(legacy) === 8 && !planHopeArrival(legacy).animate && planHopeArrival(legacy).to === 8, "legacy: F1 best 8 → 8, F2 cleared w/o record → 0, F3 not cleared → 0, no replayed animation");
+  // explanation: once, after Floor 1, also for older saves
+  assert(!needsHopeIntro(base()) && needsHopeIntro(legacy) && !needsHopeIntro(markUnit3Flag(legacy, HOPE_INTRO_FLAG)), "hope intro once after Floor 1");
+}
+
+function floor5Checks() {
+  // map: rescue room = mandatory 먹물 fight right after the start; story rooms dialogue-only; elite = 추격병, required
+  for (let n = 0; n < 6; n += 1) {
+    const run = createDungeonRun(UNIT3_FLOOR5_ID as Parameters<typeof createDungeonRun>[0], `p6-${n}`);
+    const map = prepareUnit3Floor5Map(run.map, run.seed);
+    const rescue = map.rooms.find((room) => room.id === findCartRoomId(map))!;
+    assert(rescue.type === "combat" && rescue.combatConfig?.monsterId === UNIT3_FLOOR5_MONSTER_IDS.ink && rescue.isRequired, "rescue room: 검열의 먹물");
+    assert(UNIT3_FLOOR5_STORY_ROOM_IDS.every((id) => map.rooms.find((room) => room.id === id)?.type === "empty"), "story rooms: dialogue only");
+    const elites = map.rooms.filter((room) => room.type === "elite");
+    assert(elites.length >= 1 && elites.every((room) => room.eliteConfig?.monsterId === UNIT3_FLOOR5_MONSTER_IDS.pursuer && room.isRequired), "elite 일제 추격병, required");
+    assert(map.rooms.filter((room) => room.type === "combat").every((room) => [UNIT3_FLOOR5_MONSTER_IDS.ink, UNIT3_FLOOR5_MONSTER_IDS.sunsa].includes(room.combatConfig!.monsterId as never)), "normal monsters: 먹물 / 순사");
+    // order: rescue → 1 → 2 → (elite) 3
+    const progress = Object.fromEntries(map.rooms.map((room) => [room.id, { roomId: room.id, eventCompleted: false }]));
+    let flags: Record<string, boolean> = {};
+    assert(getUnit3Floor5StoryGate(0, flags, map, progress) !== null, "story 1 waits for the rescue");
+    flags = { [UNIT3_FLOOR5_FLAGS.liaisonRescue]: true };
+    assert(getUnit3Floor5StoryGate(0, flags, map, progress) === null && getUnit3Floor5StoryGate(1, flags, map, progress) !== null && getUnit3Floor5StoryGate(2, flags, map, progress) !== null, "only story 1 open after the rescue");
+    flags = { ...flags, [UNIT3_FLOOR5_FLAGS.story1]: true, [UNIT3_FLOOR5_FLAGS.story2]: true };
+    assert(getUnit3Floor5StoryGate(2, flags, map, progress)?.includes("추격병"), "story 3 waits for the elite");
+    const won = { ...progress, [elites[0].id]: { roomId: elites[0].id, eventCompleted: true } };
+    assert(getUnit3Floor5StoryGate(2, flags, map, won) === null, "story 3 open after the elite");
+    const floor = getUnit3StoryFloor(UNIT3_FLOOR5_ID)!;
+    const markers = floor.minimapMarkers!(map, flags, progress);
+    assert(markers[UNIT3_FLOOR5_STORY_ROOM_IDS[2]].locked && markers[UNIT3_FLOOR5_STORY_ROOM_IDS[0]].label === "1" && markers[findCartRoomId(map)] && markers[elites[0].id], "minimap event labels");
+  }
+  // completed story rooms are resolved by flags (no replay), post-event talk never due
+  const floor = getUnit3StoryFloor(UNIT3_FLOOR5_ID)!;
+  assert(floor.flags.postEventTalk === UNIT3_FLOOR5_FLAGS.story3 && floor.storyRoomExtraFlags?.[2]?.includes(UNIT3_FLOOR5_FLAGS.erasedRecordKept), "no post-event talk; record kept with story 3");
+  assert(UNIT3_FLOOR5_QUESTIONS_ARE_INTERIM, "interim questions marked");
+  assert(Object.values(UNIT3_FLOOR5_MONSTER_IDS).every((id) => getMonsterVisualDefinition(id).image.includes("floor5/monsters/")), "monster art");
+  // script stage phases exist; stories used in order
+  const phases = UNIT3_FLOOR5_ALL_STORIES.flatMap((story) => story.scenes.flatMap((scene) => scene.steps)).filter((step) => step.type === "setStagePhase").map((step) => (step as { phase: string }).phase);
+  assert(phases.every((phase) => UNIT3_FLOOR5_STAGE_PHASES[phase]), `stage phases defined (${phases.filter((p) => !UNIT3_FLOOR5_STAGE_PHASES[p]).join()})`);
+  assert(UNIT3_FLOOR5_STORY_ROOM_STORIES.length === 3, "three story rooms");
+  // quest: offered after Floor 4, ② does nothing, ① opens Floor 5; report once
+  const early = createUnit3DebugStart(UNIT3_FLOOR5_ID, "early").state;
+  assert(getUnit3Floor5QuestPhase(early) === "notAccepted" && !early.floorUnlockState.unlockedFloorIds.includes(UNIT3_FLOOR5_ID), "debug 5층 초반: Floors 1–4 done, quest offered");
+  assert(early.floorBestCorrect[HOPE_SHOWN_KEY] === getHopeTotal(early) && early.firstObjectiveEventSeen[HOPE_INTRO_FLAG] === true, "debug 초반: hope shown, intro seen (session save only)");
+  const accepted = acceptUnit3Floor5Quest(early);
+  assert(accepted.floorUnlockState.unlockedFloorIds.includes(UNIT3_FLOOR5_ID) && acceptUnit3Floor5Quest(accepted) === accepted, "accept opens Floor 5 once");
+  const late = createUnit3DebugStart(UNIT3_FLOOR5_ID, "late");
+  const lf = late.state.firstObjectiveEventSeen;
+  assert(late.floorRun && lf[UNIT3_FLOOR5_FLAGS.liaisonRescue] && lf[UNIT3_FLOOR5_FLAGS.story2] && !lf[UNIT3_FLOOR5_FLAGS.story3] && !lf[UNIT3_FLOOR5_FLAGS.finalStory], "debug 5층 후반: rescue + 1·2 done");
+  const unresolved = Object.values(late.floorRun!.roomProgress).filter((p) => !p.eventCompleted).map((p) => p.roomId);
+  assert(unresolved.includes(UNIT3_FLOOR5_STORY_ROOM_IDS[2]) && unresolved.length >= 3, "debug 후반: elite, story 3, final room ahead");
+  let done = finishUnit3Floor5Run(recordUnit3HopeClear(late.state, UNIT3_FLOOR5_ID, 8));
+  assert(getUnit3Floor5QuestPhase(done) === "readyToComplete" && done.clearedFloorIds.includes(UNIT3_FLOOR5_ID), "finish → report ready");
+  const gold = done.playerState.gold, potions = getItemQuantity(done.inventoryState, "potion-small");
+  done = completeUnit3QuestWithSpecialReward(done, UNIT3_FLOOR5_ID, completeUnit3Floor5Quest);
+  assert(done.playerState.gold === gold + 10 && getItemQuantity(done.inventoryState, "potion-small") === potions + 2 && done.achievementReceived["achievement-unit3-road-beyond-border"], "reward 10 G + 2 potions + achievement");
+  assert(completeUnit3QuestWithSpecialReward(done, UNIT3_FLOOR5_ID, completeUnit3Floor5Quest) === done && done.questState[UNIT3_FLOOR5_QUEST_ID] === "completed", "no second report");
+  // rifle: special reward (7 distinct correct), +5%p critical in data and description
+  const rifle = getItemDefinition(UNIT3_FLOOR5_REWARD.weaponItemId)!;
+  assert(getUnit3FloorAchievement(UNIT3_FLOOR5_ID)?.requiredCorrect === 7 && rifle.type === "weaponSkin" && rifle.equipmentStats?.criticalChanceBonus === 0.05 && rifle.description.includes("+5%p") && rifle.attackVfxId === "independence-rifle-hit", "독립군의 소총");
+}
+
+export function runChapter3Phase6Checks() {
+  hopeChecks();
+  floor5Checks();
+}

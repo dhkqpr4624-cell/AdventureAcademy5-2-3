@@ -10,7 +10,7 @@ import { runNormalCombatChecks } from "../../game/combat/normalCombatChecks";
 import { runCriticalChecks } from "../../game/combat/criticalChecks";
 import { runPotionChecks } from "../../game/combat/potionChecks";
 import { runEliteCombatChecks } from "../../game/combat/eliteCombatChecks";
-import { POWERFUL_IMPACT_VFX, UIBYEONG_HWANDO_SLASH_VFX } from "../../game/combat/attackVfxDefinitions";
+import { INDEPENDENCE_RIFLE_HIT_VFX, POWERFUL_IMPACT_VFX, UIBYEONG_HWANDO_SLASH_VFX } from "../../game/combat/attackVfxDefinitions";
 import { runDungeonMapChecks } from "../../game/dungeon/dungeonMapChecks";
 import { runDungeonCameraChecks } from "../../game/dungeon/dungeonCameraChecks";
 import { runDungeonCompletionChecks } from "../../game/dungeon/dungeonCompletionChecks";
@@ -194,7 +194,8 @@ type DungeonScreenProps = {
   setPlayerState: Dispatch<SetStateAction<PlayerState>>;
   onDungeonEntered: () => void;
   onDungeonAbandoned: (reason?: "defeat" | "voluntary") => void;
-  onFloorCleared: () => void;
+  /** Phase 6: `runDistinctCorrect` = distinct questions answered correctly in this run (Unit 3 story floors, for 소망). */
+  onFloorCleared: (runDistinctCorrect?: number) => void;
   onGoldAwarded: () => void;
   inventoryState: InventoryState;
   setInventoryState: Dispatch<SetStateAction<InventoryState>>;
@@ -518,6 +519,8 @@ export function DungeonScreen({
   const weaponResultRef = useRef<WeaponAttackType | null>(null);
   const answersRef = useRef<boolean[]>([]);
   const runCorrectCountRef = useRef(0);
+  /** Phase 6 (소망): distinct question ids answered correctly in this run (a re-asked question counts once). */
+  const runCorrectIdsRef = useRef(new Set<string>());
   const questionIndexRef = useRef(0);
   const monsterPositionTargetRef = useRef(new THREE.Vector3(0, 0.05, -5));
   const monsterVisualRevisionRef = useRef(0);
@@ -591,6 +594,8 @@ export function DungeonScreen({
   // Phase 3 hotfix: the floor's story illustrations are decoded once the street is ready, so on a slow network they
   // no longer compete with the building models for bandwidth (the base camp already downloads them in idle time).
   useEffect(() => { if (environmentReady) unit3Floor?.preload?.(); }, [unit3Floor, environmentReady]);
+  // Phase 6: story sounds never outlive the dungeon screen (leave, game over, retry, title).
+  useEffect(() => () => unit3Floor?.onStoryEnd?.(), [unit3Floor]);
   const [floor5EntryStoryVisible, setFloor5EntryStoryVisible] = useState(false);
   const [floor1EntryStoryVisible, setFloor1EntryStoryVisible] = useState(false);
   const [floor1FinalStoryVisible, setFloor1FinalStoryVisible] = useState(false);
@@ -661,7 +666,7 @@ export function DungeonScreen({
   );
   const [floatingText, setFloatingText] = useState<string | null>(null);
   const [damageFlash, setDamageFlash] = useState(false);
-  const [attackVfxVisible, setAttackVfxVisible] = useState<"fire-attack" | "water-thunderbolt" | "ink-brush-attack" | "powerful-impact" | "uibyeong-hwando-slash" | null>(null);
+  const [attackVfxVisible, setAttackVfxVisible] = useState<"fire-attack" | "water-thunderbolt" | "ink-brush-attack" | "powerful-impact" | "uibyeong-hwando-slash" | "independence-rifle-hit" | null>(null);
   const [resolution, setResolution] =
     useState<CombatResolution | null>(null);
   const [goldDrop, setGoldDrop] = useState(0);
@@ -696,7 +701,7 @@ export function DungeonScreen({
     const weaponDefinition = weaponId ? getItemDefinition(weaponId) : null;
     if (!weaponDefinition || weaponDefinition.type !== "weaponSkin") return;
     const attackVfxId = weaponDefinition.attackVfxId ?? "fire-attack";
-    if (attackVfxId !== "fire-attack" && attackVfxId !== "water-thunderbolt" && attackVfxId !== "ink-brush-attack" && attackVfxId !== "powerful-impact" && attackVfxId !== UIBYEONG_HWANDO_SLASH_VFX.id) return;
+    if (attackVfxId !== "fire-attack" && attackVfxId !== "water-thunderbolt" && attackVfxId !== "ink-brush-attack" && attackVfxId !== "powerful-impact" && attackVfxId !== UIBYEONG_HWANDO_SLASH_VFX.id && attackVfxId !== INDEPENDENCE_RIFLE_HIT_VFX.id) return;
     setAttackVfxVisible(attackVfxId);
     await new Promise<void>((resolve) => {
       fireAttackResolveRef.current = resolve;
@@ -704,7 +709,7 @@ export function DungeonScreen({
         fireAttackTimerRef.current = null;
         fireAttackResolveRef.current = null;
         resolve();
-      }, attackVfxId === "powerful-impact" ? POWERFUL_IMPACT_VFX.durationMs : attackVfxId === UIBYEONG_HWANDO_SLASH_VFX.id ? UIBYEONG_HWANDO_SLASH_VFX.durationMs : 1000);
+      }, attackVfxId === "powerful-impact" ? POWERFUL_IMPACT_VFX.durationMs : attackVfxId === UIBYEONG_HWANDO_SLASH_VFX.id ? UIBYEONG_HWANDO_SLASH_VFX.durationMs : attackVfxId === INDEPENDENCE_RIFLE_HIT_VFX.id ? INDEPENDENCE_RIFLE_HIT_VFX.durationMs : 1000);
     });
     if (!mountedRef.current) return;
     setAttackVfxVisible(null);
@@ -1525,7 +1530,8 @@ export function DungeonScreen({
       {
         isCorrect,
         hasCriticalOccurred: criticalStateRef.current.hasCriticalOccurred,
-        chance: DEFAULT_CRITICAL_CHANCE,
+        // Phase 6: the equipped weapon's critical bonus (독립군의 소총 +5%p); the once-per-combat rule is unchanged.
+        chance: Math.min(1, DEFAULT_CRITICAL_CHANCE + Math.max(0, (() => { const id = inventoryState.equippedItemIds.weaponSkin; return (id ? getItemDefinition(id)?.equipmentStats?.criticalChanceBonus : 0) ?? 0; })())),
       },
       randomValue,
     );
@@ -2184,6 +2190,13 @@ export function DungeonScreen({
         }
         const storyIndex = getStoryIndexForRoom(roomId);
         if (storyIndex >= 0 && !u3Flag(unit3Floor.storyFlags[storyIndex])) {
+          // Phase 6 (Floor 5): ordered story rooms — not yet: message only, the room stays unresolved.
+          const blocked = unit3Floor.storyGate?.(storyIndex, u3FlagsRef.current, dungeonMap, roomProgressRef.current);
+          if (blocked) {
+            setExplorationMessage(blocked);
+            setDungeonMode("exploration");
+            return;
+          }
           setU3Story({ kind: "room", index: storyIndex, roomId });
           return;
         }
@@ -2570,7 +2583,7 @@ export function DungeonScreen({
         className="dungeon-scene"
         aria-label="고정 테스트 던전"
       />
-      {attackVfxVisible && <div className={attackVfxVisible === "water-thunderbolt" ? "weapon-water-vfx" : attackVfxVisible === "ink-brush-attack" ? "weapon-ink-brush-vfx" : attackVfxVisible === "powerful-impact" ? "weapon-powerful-impact-vfx" : attackVfxVisible === UIBYEONG_HWANDO_SLASH_VFX.id ? "weapon-hwando-slash-vfx" : "wooden-wand-fire-vfx"} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}assets/combat/vfx/${attackVfxVisible === "water-thunderbolt" ? "water-blade-slash.png" : attackVfxVisible === "ink-brush-attack" ? "ink-brush-attack.png" : attackVfxVisible === "powerful-impact" ? "powerful-impact.png" : attackVfxVisible === UIBYEONG_HWANDO_SLASH_VFX.id ? UIBYEONG_HWANDO_SLASH_VFX.assetFile : "fire-attack.png"})` }} aria-hidden="true" />}
+      {attackVfxVisible && <div className={attackVfxVisible === "water-thunderbolt" ? "weapon-water-vfx" : attackVfxVisible === "ink-brush-attack" ? "weapon-ink-brush-vfx" : attackVfxVisible === "powerful-impact" ? "weapon-powerful-impact-vfx" : attackVfxVisible === UIBYEONG_HWANDO_SLASH_VFX.id ? "weapon-hwando-slash-vfx" : attackVfxVisible === INDEPENDENCE_RIFLE_HIT_VFX.id ? "weapon-hwando-slash-vfx weapon-rifle-hit-vfx" : "wooden-wand-fire-vfx"} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}assets/combat/vfx/${attackVfxVisible === "water-thunderbolt" ? "water-blade-slash.png" : attackVfxVisible === "ink-brush-attack" ? "ink-brush-attack.png" : attackVfxVisible === "powerful-impact" ? "powerful-impact.png" : attackVfxVisible === UIBYEONG_HWANDO_SLASH_VFX.id ? UIBYEONG_HWANDO_SLASH_VFX.assetFile : attackVfxVisible === INDEPENDENCE_RIFLE_HIT_VFX.id ? INDEPENDENCE_RIFLE_HIT_VFX.assetFile : "fire-attack.png"})` }} aria-hidden="true" />}
       {floorIntroVisible && environmentReady && <DungeonFloorIntro floorId={floorId} />}
       {!environmentReady && <div className="screen-loading dungeon-environment-loading" role="status">던전으로 들어가는 중입니다.</div>}
       {exitButtonState.visible && floorId !== "floor-10" && (
@@ -2584,12 +2597,13 @@ export function DungeonScreen({
           map={dungeonMap}
           currentRoomId={currentRoomId}
           roomProgress={roomProgress}
+          markers={unit3Floor?.minimapMarkers && floorQuestStarted ? unit3Floor.minimapMarkers(dungeonMap, u3FlagsRef.current, roomProgress) : undefined}
         />
       )}
       {minimapVisible && unit3Floor?.investigationPlaces && floorQuestStarted && u3Flag(unit3Floor.flags.startEvent) && (
         // Phase 4 (Floor 3): 조사 현황 — the three dead-end story rooms by place name.
-        <div className="u3-investigation-status" role="status" aria-label="조사 현황" data-testid="u3-investigation-status">
-          <strong>조사 현황</strong>
+        <div className="u3-investigation-status" role="status" aria-label={unit3Floor.investigationTitle ?? "조사 현황"} data-testid="u3-investigation-status">
+          <strong>{unit3Floor.investigationTitle ?? "조사 현황"}</strong>
           <ul>{unit3Floor.investigationPlaces.map((place, index) => {
             const done = u3Flag(unit3Floor.storyFlags[index]);
             return <li key={place} className={done ? "is-done" : ""} data-done={done ? "1" : "0"}><span aria-hidden="true">{done ? "✔" : "·"}</span>{place}</li>;
@@ -2681,7 +2695,7 @@ export function DungeonScreen({
               instanceSeed={`${questionAttemptSeed}::${activeRoomEvent.roomId}`}
               onNavigate={onNavigate}
               onReviewChange={(result) => {
-                if (!pendingRoomEventResultRef.current && result.isCorrect) { runCorrectCountRef.current += 1; onQuestionCorrect?.(result.questionId); }
+                if (!pendingRoomEventResultRef.current && result.isCorrect) { runCorrectCountRef.current += 1; runCorrectIdsRef.current.add(result.questionId); onQuestionCorrect?.(result.questionId); }
                 pendingRoomEventResultRef.current = result;
                 const current = activeRoomEventRef.current;
                 if (current) {
@@ -2864,7 +2878,7 @@ export function DungeonScreen({
             onNavigate={onNavigate}
             onReviewChange={(result) => {
               if (!pendingResultRef.current) {
-                if (result.isCorrect) { runCorrectCountRef.current += 1; onQuestionCorrect?.(result.questionId); }
+                if (result.isCorrect) { runCorrectCountRef.current += 1; runCorrectIdsRef.current.add(result.questionId); onQuestionCorrect?.(result.questionId); }
                 pendingResultRef.current = result;
                 setPhase("review");
               }
@@ -3217,6 +3231,7 @@ export function DungeonScreen({
         };
         const finishStory = () => {
           const story = u3Story;
+          unit3Floor.onStoryEnd?.(); // Phase 6: no story sound outlives its story (played or skipped)
           if (story.kind === "start") {
             setU3Flag(unit3Floor.flags.startEvent);
             const next = completeRoomEvent(roomProgressRef.current, dungeonMap.startRoomId);
@@ -3236,6 +3251,7 @@ export function DungeonScreen({
             backToExploration();
           } else if (story.kind === "room") {
             setU3Flag(unit3Floor.storyFlags[story.index ?? 0]);
+            unit3Floor.storyRoomExtraFlags?.[story.index ?? 0]?.forEach((flag) => setU3Flag(flag));
             if (story.roomId) { const next = completeRoomEvent(roomProgressRef.current, story.roomId); roomProgressRef.current = next; setRoomProgress(next); }
             if (allUnit3StoryEventsDone(unit3Floor, u3FlagsRef.current) && !u3Flag(unit3Floor.flags.postEventTalk)) setU3Story({ kind: "postEvents" });
             else backToExploration();
@@ -3246,7 +3262,7 @@ export function DungeonScreen({
             setU3Flag(unit3Floor.flags.finalStory);
             playerHpRef.current = maxHp; setPlayerHp(maxHp);
             setU3Story(null);
-            onFloorCleared();
+            onFloorCleared(runCorrectIdsRef.current.size);
             onNavigate("baseCamp");
           }
         };
@@ -3286,7 +3302,7 @@ export function DungeonScreen({
         playerHpRef.current = maxHp;
         setPlayerHp(maxHp);
         onBestCorrect(runCorrectCountRef.current);
-        onFloorCleared();
+        onFloorCleared(runCorrectIdsRef.current.size);
         onNavigate("baseCamp");
       }} />}
     </main>

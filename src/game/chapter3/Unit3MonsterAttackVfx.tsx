@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { UNIT3_MONSTER_IDS } from "./unit3Floor1";
 import { UNIT3_FLOOR2_MONSTER_IDS } from "./unit3Floor2";
 import { UNIT3_FLOOR3_MONSTER_IDS } from "./unit3Floor3";
+import { UNIT3_FLOOR5_MONSTER_IDS } from "./unit3Floor5";
 
 /**
  * Unit 3 monster VFX: 8-frame one-shot strips played over the combat view.
@@ -22,6 +23,10 @@ const VFX_BY_MONSTER: Record<string, string> = {
   // Phase 4 (Floor 3): PixelFX melee/double-slash (steel / khaki) and shadow/hex-sigil (cold watching sigil)
   [UNIT3_FLOOR3_MONSTER_IDS.kenpei]: "floor3/vfx/kenpei-saber-slash",
   [UNIT3_FLOOR3_MONSTER_IDS.watcher]: "floor3/vfx/watcher-surveillance-sigil",
+  // Phase 6 (Floor 5): existing sheets reused (no new monster PixelFX) — ink splash / saber slash / sabre slash
+  [UNIT3_FLOOR5_MONSTER_IDS.ink]: "floor1/vfx/ink-splash",
+  [UNIT3_FLOOR5_MONSTER_IDS.sunsa]: "floor3/vfx/kenpei-saber-slash",
+  [UNIT3_FLOOR5_MONSTER_IDS.pursuer]: "floor1/vfx/sabre-slash",
 };
 /** 처치 연출: 아부쟁이 친일파 scatters into black smoke (no suitable existing smoke VFX existed). */
 const DEFEAT_VFX_BY_MONSTER: Record<string, string> = {

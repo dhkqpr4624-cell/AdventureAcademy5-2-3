@@ -19,6 +19,8 @@ import { UNIT3_FLOOR1_FLAGS, UNIT3_FLOOR1_ID, UNIT3_FLOOR1_QUEST_ID, finishUnit3
 import { UNIT3_FLOOR2_FLAGS, UNIT3_FLOOR2_ID, UNIT3_FLOOR2_QUEST_ID, finishUnit3Floor2Run } from "../game/chapter3/unit3Floor2";
 import { UNIT3_FLOOR3_FLAGS, UNIT3_FLOOR3_ID, UNIT3_FLOOR3_QUEST_ID, finishUnit3Floor3Run } from "../game/chapter3/unit3Floor3";
 import { UNIT3_FLOOR4_FLAGS, UNIT3_FLOOR4_ID, UNIT3_FLOOR4_QUEST_ID, finishUnit3Floor4Run, markUnit3Floor4DefenseReady } from "../game/chapter3/unit3Floor4";
+import { UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_QUEST_ID, finishUnit3Floor5Run } from "../game/chapter3/unit3Floor5";
+import { recordUnit3HopeClear } from "../game/hope/hopeSystem";
 import { migrateUnit3SpecialRewards, recordUnit3CorrectAnswer } from "../game/chapter3/unit3Achievements";
 
 /** Save → game state, with the Phase 3 hotfix special-reward migration (idempotent, never removes anything). */
@@ -33,6 +35,8 @@ const UNIT3_DUNGEON_FLOORS = {
   [UNIT3_FLOOR3_ID]: { questId: UNIT3_FLOOR3_QUEST_ID, finalFlag: UNIT3_FLOOR3_FLAGS.finalStory, finish: finishUnit3Floor3Run, bgm: "unit3-dungeon" },
   // Phase 5: Floor 4 is its own event / shield-defense screen (no 3D dungeon); it drives its single BGM itself.
   [UNIT3_FLOOR4_ID]: { questId: UNIT3_FLOOR4_QUEST_ID, finalFlag: UNIT3_FLOOR4_FLAGS.finalStory, finish: finishUnit3Floor4Run, bgm: "unit3-dungeon4" },
+  // Phase 6: Floor 5 uses the Floors 1–3 dungeon theme (request).
+  [UNIT3_FLOOR5_ID]: { questId: UNIT3_FLOOR5_QUEST_ID, finalFlag: UNIT3_FLOOR5_FLAGS.finalStory, finish: finishUnit3Floor5Run, bgm: "unit3-dungeon" },
 } as const satisfies Record<string, { bgm: BgmTrackId } & Record<string, unknown>>;
 type Unit3DungeonFloorId = keyof typeof UNIT3_DUNGEON_FLOORS;
 
@@ -202,7 +206,8 @@ export function App() {
               if (gameRef.current.firstObjectiveEventSeen[UNIT3_FLOOR4_FLAGS.defenseReady]) return;
               updateGame((current) => markUnit3Floor4DefenseReady({ ...current, currentFloorId: floorId })); requestSave("storyCompleted", true);
             }}
-            onCleared={() => { updateGame((current) => finishUnit3Floor4Run(current)); requestSave("floorCleared", true); navigate("baseCamp"); }}
+            // Phase 6: the successful attempt's distinct correct answers raise the Floor 4 소망 best (saved before the camp).
+            onCleared={(runCorrect) => { updateGame((current) => finishUnit3Floor4Run(recordUnit3HopeClear(current, floorId, runCorrect))); requestSave("floorCleared", true); navigate("baseCamp"); }}
             onReturnToCamp={leave}
           />;
         }
@@ -244,7 +249,8 @@ export function App() {
           }}
           floorQuestStarted={game.questState[floor.questId] === "active" || game.questState[floor.questId] === "completed"}
           floorQuestStatus={game.questState[floor.questId] ?? "locked"}
-          onFloorCleared={() => { updateGame((current) => floor.finish(current)); requestSave("floorCleared", true); }}
+          // Phase 6: a confirmed clear records the run's distinct correct answers for 소망 (saved before the camp).
+          onFloorCleared={(runCorrect) => { updateGame((current) => floor.finish(recordUnit3HopeClear(current, floorId, runCorrect ?? 0))); requestSave("floorCleared", true); }}
           onDungeon10EndingStarted={() => undefined}
           onDungeon10EndingComplete={() => undefined}
         />;

@@ -220,8 +220,9 @@ export type Unit3Floor4ScreenProps = {
   onNavigate: (screen: ScreenId) => void;
   onQuestionCorrect: (questionId: string) => void;
   onDefenseReady: () => void;
-  /** success + the whole post-success story (played or skipped): save flags (루나 joins) and go to the camp */
-  onCleared: () => void;
+  /** success + the whole post-success story (played or skipped): save flags (루나 joins) and go to the camp.
+   *  Phase 6: `runCorrect` = distinct correct answers of the successful attempt (소망). */
+  onCleared: (runCorrect: number) => void;
   onReturnToCamp: () => void;
 };
 
@@ -264,6 +265,7 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
   const fxTimers = useRef(new Set<number>());
   const orbs = useRef(new Set<{ cancel: () => void }>());
   const bubbleKey = useRef(0);
+  const attemptCorrect = useRef(new Set<string>());
   const callbacks = useRef({ onQuestionCorrect, onDefenseReady, onCleared, onReturnToCamp });
   callbacks.current = { onQuestionCorrect, onDefenseReady, onCleared, onReturnToCamp };
 
@@ -649,7 +651,7 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
     stopSounds(300);
     clearFeedback();
     void fadeOutBgm(1200, U4_BGM.id);
-    callbacks.current.onCleared();
+    callbacks.current.onCleared(attemptCorrect.current.size);
   };
   const runSuccess = () => runSection(!cleared, async () => {
     setUi("success");
@@ -765,6 +767,7 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
     setDefense(next);
     if (correct) {
       callbacks.current.onQuestionCorrect(questionId);
+      attemptCorrect.current.add(questionId); // Phase 6 (소망): this attempt's distinct correct answers
       flyOrb(next.shield); // the visible gauge / shield picture change lands with the orb
       cheer("correct");
     } else {
@@ -807,6 +810,7 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
   }, [reading]);
 
   const retry = () => {
+    attemptCorrect.current = new Set();
     stopSounds(100);
     setQuestions(drawUnit3Floor4Questions());
     setAttempt((value) => value + 1);
