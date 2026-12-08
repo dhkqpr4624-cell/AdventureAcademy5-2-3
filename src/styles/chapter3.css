@@ -498,6 +498,18 @@
 .u3f5-ledger-line { position: absolute; left: 13.2%; width: 37.5%; height: 7.2%; border-radius: 6px; color: transparent; font-size: 0; opacity: 0; transition: opacity 700ms ease; box-shadow: 0 0 0 2px rgba(255, 226, 140, 0.95), 0 0 18px 6px rgba(255, 214, 110, 0.55); }
 .u3f5-ledger-line.is-aron { top: 53.6%; }
 .u3f5-ledger-line.is-theo { top: 62.6%; }
+/* Phase 7 · Floor 6 stage: the researcher standing (dimmed under the record), the 암호 쪽지 */
+.u3f6-stage .u3f6-researcher-standing { aspect-ratio: 1158 / 1359; transition: opacity 700ms ease, filter 700ms ease; }
+.u3f6-stage .u3f6-researcher-standing.is-behind-record { filter: brightness(0.5); }
+.u3f6-stage .u3f1-stage-illust.is-dimmed { filter: brightness(0.45); }
+.u3f5-record.is-note { width: 46%; aspect-ratio: 1312 / 1199; }
+.u3f6-stage .u3f1-stage-frame { z-index: 2; } /* the record / note above the researcher standing */
+.u3f6-stage .u3f6-researcher-standing { z-index: 1; }
+/* Phase 7: 연락원의 확인 기록 (+ the duties / seal highlight reused from the ledger) */
+.u3f5-record.is-confirm { width: 50%; aspect-ratio: 1312 / 1199; }
+.u3f5-ledger-line.is-duties { left: 11.4%; top: 33.4%; width: 74.7%; height: 30.7%; }
+.u3f5-ledger-line.is-seal { left: 69%; top: 67.1%; width: 19.8%; height: 21.7%; border-radius: 50%; }
+.u3f5-record.is-confirm.is-highlighted .u3f5-ledger-line,
 .u3f5-record.is-ledger.is-highlighted .u3f5-ledger-line { opacity: 1; animation: u3f5-ledger-pulse 1600ms ease-in-out infinite alternate; }
 @keyframes u3f5-ledger-pulse { from { box-shadow: 0 0 0 2px rgba(255, 226, 140, 0.9), 0 0 10px 3px rgba(255, 214, 110, 0.35); } to { box-shadow: 0 0 0 2px rgba(255, 236, 170, 1), 0 0 22px 8px rgba(255, 214, 110, 0.65); } }
 /* Phase 6 Hotfix: the faint voice sits above a full-screen dim (same spot as before: 84% down the stage frame),
@@ -509,7 +521,7 @@
 .u3f5-faint-voice.is-shown { animation: u3f5-voice 2800ms linear both; }
 @keyframes u3f5-voice { 0%, 10.7% { opacity: 0; filter: blur(2.6px); } 19.6%, 73.2% { opacity: 0.9; filter: blur(0.9px); } 83.9%, 100% { opacity: 0; filter: blur(2.6px); } }
 .u3f5-stage .u4-caption { position: fixed; z-index: 1001; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 64px); }
-@media (prefers-reduced-motion: reduce) { .u3f5-record.is-ledger.is-highlighted .u3f5-ledger-line { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .u3f5-record.is-ledger.is-highlighted .u3f5-ledger-line, .u3f5-record.is-confirm.is-highlighted .u3f5-ledger-line { animation: none; } }
 
 /* minimap event labels (Floor 5: ? event rooms in any order, ! 연락원, ⚔ 추격병) */
 .dungeon-minimap-room .dungeon-minimap-marker { font-size: 9px; font-weight: 700; fill: #1d140b; pointer-events: none; }
@@ -548,3 +560,16 @@
 .hope-orb-tail { width: 16px !important; height: 16px !important; margin: -8px 0 0 -8px !important; filter: blur(1px); }
 .hope-pop { width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 2px solid rgba(190, 240, 255, 0.95); box-shadow: 0 0 12px 4px rgba(90, 190, 255, 0.7); }
 @media (prefers-reduced-motion: reduce) { .hope-gauge-fill::after, .hope-gauge-frame.is-flash { animation: none; } .hope-gauge, .hope-spotlight-dim { transition: none; } }
+
+/* ===== Phase 7 · Floor 6 final room: 대한민국 임시정부 비밀 연락 거점 (2D event map) ===== */
+.u3f6em-layer { position: absolute; left: 0; top: 0; width: 5760px; height: 1080px; pointer-events: none; user-select: none; }
+.u3f6em-sky { z-index: 0; }
+.u3f6em-resting { position: absolute; z-index: 9; pointer-events: none; image-rendering: pixelated; }
+/* people are z 10–30 (EventMapActor); the pillar is drawn in front of all of them, VFX above the pillar */
+.u3f6em-pillar { z-index: 40; }
+.u3f6em-vfx { position: absolute; inset: 0; z-index: 45; pointer-events: none; transition: opacity 400ms ease; }
+.u3f6em-vfx .u3em-sprite { position: absolute; image-rendering: pixelated; }
+.u3f6em-stain { opacity: 0.78; }
+.u3f6em-overlay { position: absolute; inset: 0; z-index: 46; background: rgba(4, 5, 9, 0.38); opacity: 0; transition: opacity 700ms ease; pointer-events: none; }
+.u3f6em-overlay.is-on { opacity: 1; }
+.u3f6em-door { z-index: 50; }

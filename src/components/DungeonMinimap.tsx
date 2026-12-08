@@ -2,7 +2,7 @@ import type {
   DungeonMapDefinition,
   DungeonRoomProgress,
 } from "../game/dungeon/dungeonTypes";
-import { canEnterFinalRoom } from "../game/dungeon/dungeonExplorationResolver";
+import { canEnterFinalRoom, canEnterFinalRoomAfterFullExploration } from "../game/dungeon/dungeonExplorationResolver";
 
 type DungeonMinimapProps = {
   map: DungeonMapDefinition;
@@ -10,6 +10,8 @@ type DungeonMinimapProps = {
   roomProgress: Record<string, DungeonRoomProgress>;
   /** Phase 6: event labels per room (e.g. Unit 3 Floor 5 story order 1–3, "!" elite); `locked` = not yet playable. */
   markers?: Record<string, { label: string; locked: boolean }>;
+  /** Phase 7: Unit 3 floors — the final room opens only after full exploration (Phase 6 Hotfix 2 rule). */
+  fullExploration?: boolean;
 };
 
 const SIZE = 184;
@@ -20,6 +22,7 @@ export function DungeonMinimap({
   currentRoomId,
   roomProgress,
   markers,
+  fullExploration = false,
 }: DungeonMinimapProps) {
   const xs = map.rooms.map((room) => room.position.x);
   const zs = map.rooms.map((room) => room.position.z);
@@ -42,7 +45,7 @@ export function DungeonMinimap({
       y: offsetY + (room.position.z - minZ) * scale,
     };
   };
-  const finalUnlocked = canEnterFinalRoom(map, roomProgress);
+  const finalUnlocked = fullExploration ? canEnterFinalRoomAfterFullExploration(map, roomProgress) : canEnterFinalRoom(map, roomProgress);
 
   return (
     <aside className="dungeon-minimap" aria-label="던전 미니맵">
@@ -80,7 +83,7 @@ export function DungeonMinimap({
               marker && marker.locked && !resolved ? "is-marker-locked" : "",
             ].filter(Boolean).join(" ");
             return (
-              <g key={room.id} className={className}>
+              <g key={room.id} className={className} data-room-id={room.id} data-resolved={resolved ? "1" : "0"}>
                 <rect
                   x={position.x - 6}
                   y={position.y - 6}

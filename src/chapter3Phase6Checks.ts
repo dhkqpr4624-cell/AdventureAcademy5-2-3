@@ -139,9 +139,12 @@ function floor5Checks() {
   done = completeUnit3QuestWithSpecialReward(done, UNIT3_FLOOR5_ID, completeUnit3Floor5Quest);
   assert(done.playerState.gold === gold + 10 && getItemQuantity(done.inventoryState, "potion-small") === potions + 2 && done.achievementReceived["achievement-unit3-road-beyond-border"], "reward 10 G + 2 potions + achievement");
   assert(completeUnit3QuestWithSpecialReward(done, UNIT3_FLOOR5_ID, completeUnit3Floor5Quest) === done && done.questState[UNIT3_FLOOR5_QUEST_ID] === "completed", "no second report");
-  // rifle: special reward (7 distinct correct), +5%p critical in data and description
-  const rifle = getItemDefinition(UNIT3_FLOOR5_REWARD.weaponItemId)!;
-  assert(getUnit3FloorAchievement(UNIT3_FLOOR5_ID)?.requiredCorrect === 7 && rifle.type === "weaponSkin" && rifle.equipmentStats?.criticalChanceBonus === 0.05 && rifle.description.includes("+5%p") && rifle.attackVfxId === "independence-rifle-hit", "독립군의 소총");
+  // Phase 7: the Floor 5 special reward is 독립군의 군복 (armor, max HP +10 — Unit 2's Floor 5 armor rule); the rifle
+  // keeps its assets but no longer carries any critical bonus
+  const uniform = getItemDefinition(UNIT3_FLOOR5_REWARD.weaponItemId)!;
+  const rifle = getItemDefinition("weapon-independence-rifle")!;
+  assert(getUnit3FloorAchievement(UNIT3_FLOOR5_ID)?.requiredCorrect === 7 && uniform.type === "armor" && uniform.equipmentStats?.maxHpBonus === 10
+    && uniform.description === "만주에서 나라의 독립을 위해 싸운 독립군의 군복. (최대 체력 +10)" && !rifle.equipmentStats?.criticalChanceBonus, "독립군의 군복 (+10), rifle without crit");
 }
 
 /** Phase 6 Hotfix 2: final room only after full exploration on every Unit 3 room-exploration floor; F5 portraits. */

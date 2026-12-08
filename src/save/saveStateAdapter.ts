@@ -74,14 +74,35 @@ export function createSaveDataFromGameState(state: GameSaveState): CurrentSaveDa
     },
   };
 }
+/**
+ * Phase 7: the Floor 5 special reward changed from 독립군의 소총 (weapon) to 독립군의 군복 (armor). A save that holds
+ * the rifle gets the uniform instead (once — never two), keeping the claim record (`rewardClaimed`), every other
+ * weapon / armor and the equipped armor; a rifle in the weapon slot is replaced by an owned weapon (the basic wand
+ * first) — the uniform is never put in the weapon slot, and no rifle (or its old crit bonus) remains.
+ */
+export const RETIRED_FLOOR5_RIFLE_ID = "weapon-independence-rifle";
+export const FLOOR5_UNIFORM_ID = "armor-independence-uniform";
+export function migrateRetiredFloor5Rifle(inventory: InventoryState): InventoryState {
+  if ((inventory.items[RETIRED_FLOOR5_RIFLE_ID] ?? 0) <= 0 && inventory.equippedItemIds.weaponSkin !== RETIRED_FLOOR5_RIFLE_ID) return inventory;
+  const items = { ...inventory.items };
+  delete items[RETIRED_FLOOR5_RIFLE_ID];
+  items[FLOOR5_UNIFORM_ID] = Math.max(1, Math.min(1, items[FLOOR5_UNIFORM_ID] ?? 0) || 1);
+  let weaponSkin = inventory.equippedItemIds.weaponSkin;
+  if (weaponSkin === RETIRED_FLOOR5_RIFLE_ID) {
+    const owned = Object.keys(items).filter((id) => (items[id] ?? 0) > 0 && id.startsWith("weapon-"));
+    weaponSkin = owned.includes("weapon-wooden-wand") ? "weapon-wooden-wand" : owned[0] ?? null;
+  }
+  return { items, equippedItemIds: { ...inventory.equippedItemIds, weaponSkin } };
+}
+
 export function applySaveDataToGameState(data: CurrentSaveData): GameSaveState {
-  const inventoryState: InventoryState = {
+  const inventoryState: InventoryState = migrateRetiredFloor5Rifle({
     items: { ...data.inventory.items },
     equippedItemIds: {
       weaponSkin: data.inventory.equippedItemIds.weaponSkin ?? null,
       armor: data.inventory.equippedItemIds.armor ?? null,
     },
-  };
+  });
   const questState: QuestState = {
     ...INITIAL_QUEST_STATE,
     ...data.quests.statuses,

@@ -40,6 +40,17 @@ import {
 } from "../../data/chapter3/floor5Stories";
 import { Unit3Floor5Stage, UNIT3_FLOOR5_PORTRAIT_URLS, UNIT3_FLOOR5_STAGE_IMAGE_URLS } from "./Unit3Floor5Stage";
 import { handleUnit3Floor5Cue, preloadUnit3Floor5Sfx, stopUnit3Floor5Sfx } from "./floor5Sfx";
+import {
+  UNIT3_FLOOR6_FLAGS, UNIT3_FLOOR6_ID, UNIT3_FLOOR6_STORY_FLAGS, UNIT3_FLOOR6_STORY_ROOM_IDS, applyUnit3Floor6Progress, getUnit3Floor6NextStoryIndex,
+  getUnit3Floor6RoomCompletionFlags, getUnit3Floor6StoryGate, isUnit3Floor6EventRoomDone, prepareUnit3Floor6Map,
+} from "./unit3Floor6";
+import {
+  UNIT3_FLOOR6_FINAL_DOOR_STORY, UNIT3_FLOOR6_POST_EVENTS_STORY, UNIT3_FLOOR6_RESCUE_AFTER_STORY, UNIT3_FLOOR6_RESCUE_INTRO_STORY, UNIT3_FLOOR6_STAGE_ID,
+  UNIT3_FLOOR6_START_STORY, UNIT3_FLOOR6_STORY_1_AFTER, UNIT3_FLOOR6_STORY_ROOM_STORIES,
+} from "../../data/chapter3/floor6Stories";
+import { Unit3Floor6Stage, UNIT3_FLOOR6_PORTRAIT_URLS, UNIT3_FLOOR6_STAGE_IMAGE_URLS } from "./Unit3Floor6Stage";
+import { Unit3Floor6EventMap, UNIT3_FLOOR6_EVENT_MAP_IMAGE_URLS } from "./eventMap/Unit3Floor6EventMap";
+import { handleUnit3Floor6Cue, preloadUnit3Floor6Sfx, stopUnit3Floor6Sfx } from "./floor6Sfx";
 
 /**
  * Unit 3 story floors share one dungeon flow (Phase 2 Floor 1, reused for Floor 2 in Phase 3):
@@ -48,7 +59,7 @@ import { handleUnit3Floor5Cue, preloadUnit3Floor5Sfx, stopUnit3Floor5Sfx } from 
  * Everything floor-specific (flags, stories, stage, SFX cues, layout rules, street profile) lives here.
  */
 export type Unit3StoryFloor = {
-  floorId: typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID | typeof UNIT3_FLOOR5_ID;
+  floorId: typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID | typeof UNIT3_FLOOR5_ID | typeof UNIT3_FLOOR6_ID;
   flags: { startEvent: string; mainFight: string; postEventTalk: string; finalStory: string };
   storyFlags: readonly string[];
   prepareMap: (map: DungeonMapDefinition, seed: string) => DungeonMapDefinition;
@@ -88,6 +99,12 @@ export type Unit3StoryFloor = {
   storyRooms?: { isDone: (flags: Unit3Flags, roomIndex: number) => boolean; nextStory: (flags: Unit3Flags) => number; completionFlags: (flags: Unit3Flags, roomIndex: number) => string[] };
   /** Phase 6 (Floor 5): stops the story sounds — called when any story ends and when the dungeon unmounts. */
   onStoryEnd?: () => void;
+  /**
+   * Phase 7 (Floor 6): story `index` leads into a normal quiz fight in its room (the room's own monster and
+   * questions; story skip never skips the fight). The event is recorded only when `after` ends (played or
+   * skipped) after a won fight — a lost fight records nothing and the room stays unresolved.
+   */
+  storyRoomCombat?: Readonly<Record<number, { after: StorySequence }>>;
 };
 
 export const UNIT3_STORY_FLOORS: Record<string, Unit3StoryFloor> = {
@@ -190,6 +207,42 @@ UNIT3_STORY_FLOORS[UNIT3_FLOOR5_ID] = {
   storyRoomExtraFlags: [[], [], [UNIT3_FLOOR5_FLAGS.erasedRecordKept]],
   storyRooms: { isDone: isUnit3Floor5EventRoomDone, nextStory: getUnit3Floor5NextStoryIndex, completionFlags: getUnit3Floor5RoomCompletionFlags },
   onStoryEnd: () => stopUnit3Floor5Sfx(),
+};
+
+// Phase 7 · Floor 6: the Floor 5 flow (researcher rescue on the main route) with two dead-end event rooms in any
+// physical order (event 1 = story → elite fight → after-story; event 2 = dialogue), the "?" event markers and the
+// final room's door + 2D event map. No post-event talk (its post-event flag is the event-2 flag).
+UNIT3_STORY_FLOORS[UNIT3_FLOOR6_ID] = {
+  floorId: UNIT3_FLOOR6_ID,
+  flags: { startEvent: UNIT3_FLOOR6_FLAGS.startEvent, mainFight: UNIT3_FLOOR6_FLAGS.researcherRescue, postEventTalk: UNIT3_FLOOR6_FLAGS.story2, finalStory: UNIT3_FLOOR6_FLAGS.finalStory },
+  storyFlags: UNIT3_FLOOR6_STORY_FLAGS,
+  prepareMap: prepareUnit3Floor6Map,
+  applyProgress: applyUnit3Floor6Progress,
+  stories: {
+    start: UNIT3_FLOOR6_START_STORY, fightIntro: UNIT3_FLOOR6_RESCUE_INTRO_STORY, fightAfter: UNIT3_FLOOR6_RESCUE_AFTER_STORY,
+    rooms: UNIT3_FLOOR6_STORY_ROOM_STORIES, postEvents: UNIT3_FLOOR6_POST_EVENTS_STORY, final: UNIT3_FLOOR6_FINAL_DOOR_STORY,
+  },
+  stageId: UNIT3_FLOOR6_STAGE_ID,
+  renderStage: (phase) => <Unit3Floor6Stage phase={phase} />,
+  onCheckpoint: handleUnit3Floor6Cue,
+  afterFightMessage: "연구자와 함께 길을 나서자. 이동할 길을 선택하자.",
+  streetProfile: "floor1",
+  preload: () => { preloadImages([...UNIT3_FLOOR6_STAGE_IMAGE_URLS, ...UNIT3_FLOOR6_PORTRAIT_URLS, ...UNIT3_FLOOR6_EVENT_MAP_IMAGE_URLS]); preloadUnit3Floor6Sfx(); },
+  storyGate: (index, flags) => getUnit3Floor6StoryGate(index, flags),
+  minimapMarkers: (map, flags) => {
+    const markers: Record<string, { label: string; locked: boolean }> = {};
+    const next = getUnit3Floor6NextStoryIndex(flags);
+    // the two event rooms share one plain event marker (no order); done rooms get the usual ✓
+    UNIT3_FLOOR6_STORY_ROOM_IDS.forEach((roomId) => { markers[roomId] = { label: "?", locked: next < 0 || getUnit3Floor6StoryGate(next, flags) !== null }; });
+    markers[findCartRoomId(map)] = { label: "!", locked: false }; // 연구자
+    return markers;
+  },
+  storyRooms: { isDone: isUnit3Floor6EventRoomDone, nextStory: getUnit3Floor6NextStoryIndex, completionFlags: getUnit3Floor6RoomCompletionFlags },
+  storyRoomCombat: { 0: { after: UNIT3_FLOOR6_STORY_1_AFTER } },
+  renderFinal: ({ playerName, playerStatus, onComplete }) => (
+    <Unit3Floor6EventMap playerName={playerName} playerStatus={playerStatus as never} onComplete={onComplete} />
+  ),
+  onStoryEnd: () => stopUnit3Floor6Sfx(),
 };
 
 /** Is the physical story room `roomIndex` finished? (Floors 1–3: room i ↔ story i.) */

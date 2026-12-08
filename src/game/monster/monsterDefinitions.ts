@@ -104,6 +104,9 @@ export const MONSTER_VISUAL_DEFINITIONS: Readonly<
   "unit3-f5-censorship-ink": { id: "unit3-f5-censorship-ink", name: "검열의 먹물", image: `${import.meta.env.BASE_URL}assets/chapter3/floor5/monsters/censorship-ink.png`, displayScale: 1.2, aspectRatio: 1536 / 1024, anchor: [0, -0.02, 0] },
   "unit3-f5-watching-sunsa": { id: "unit3-f5-watching-sunsa", name: "감시하는 순사", image: `${import.meta.env.BASE_URL}assets/chapter3/floor5/monsters/watching-sunsa.png`, displayScale: 1.22, aspectRatio: 1, anchor: [0, -0.04, 0] },
   "unit3-f5-imperial-pursuer": { id: "unit3-f5-imperial-pursuer", name: "일제 추격병", image: `${import.meta.env.BASE_URL}assets/chapter3/floor5/monsters/imperial-pursuer.png`, displayScale: 1.32, aspectRatio: 1199 / 1312, anchor: [0, -0.04, 0] },
+  // Unit 3 Floor 6 (Phase 7) — enemies made by the dungeon (supplied artwork, transparent full canvas).
+  "unit3-f6-name-change-register": { id: "unit3-f6-name-change-register", name: "창씨개명 명부", image: `${import.meta.env.BASE_URL}assets/chapter3/floor6/monsters/name-change-register.png`, displayScale: 1.24, aspectRatio: 1, anchor: [0, -0.04, 0] },
+  "unit3-f6-assimilation-enforcer": { id: "unit3-f6-assimilation-enforcer", name: "민족 말살 집행자", image: `${import.meta.env.BASE_URL}assets/chapter3/floor6/monsters/assimilation-enforcer.png`, displayScale: 1.34, aspectRatio: 1159 / 1358, anchor: [0, -0.04, 0] },
   "dungeon9-corrupted-citizen": { id: "dungeon9-corrupted-citizen", name: "균열 침식 대한제국 시민", image: `${import.meta.env.BASE_URL}assets/dungeon9/corrupted-korean-empire-citizen.png`, displayScale: 1.15, aspectRatio: 1774 / 887, anchor: [0, 0, 0] },
 };
 

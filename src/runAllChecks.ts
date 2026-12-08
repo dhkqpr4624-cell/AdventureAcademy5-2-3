@@ -1,4 +1,5 @@
 import { runChapter3Phase6Checks } from "./chapter3Phase6Checks";
+import { runChapter3Phase7Checks } from "./chapter3Phase7Checks";
 import { runChapter3Phase5Checks } from "./chapter3Phase5Checks";
 import { runFinalNineFixesChecks } from "./finalNineFixesChecks";
 import { runPlayerStatusChecks } from "./components/playerStatusChecks";
@@ -137,6 +138,7 @@ const checks = [
   ["chapter3 phase 4 checks", runChapter3Phase4Checks],
   ["chapter3 phase 5 checks (floor 4 defense / rewards / save isolation / bgm)", runChapter3Phase5Checks],
   ["chapter3 phase 6 checks (floor 5 / 소망)", runChapter3Phase6Checks],
+  ["chapter3 phase 7 checks (floor 6 / hideout map / toon / floor 5 uniform)", runChapter3Phase7Checks],
 ] as const;
 
 for (const [label, run] of checks) {

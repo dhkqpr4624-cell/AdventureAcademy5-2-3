@@ -3,6 +3,7 @@ import { UNIT3_MONSTER_IDS } from "./unit3Floor1";
 import { UNIT3_FLOOR2_MONSTER_IDS } from "./unit3Floor2";
 import { UNIT3_FLOOR3_MONSTER_IDS } from "./unit3Floor3";
 import { UNIT3_FLOOR5_MONSTER_IDS } from "./unit3Floor5";
+import { UNIT3_FLOOR6_MONSTER_IDS } from "./unit3Floor6";
 
 /**
  * Unit 3 monster VFX: 8-frame one-shot strips played over the combat view.
@@ -27,6 +28,10 @@ const VFX_BY_MONSTER: Record<string, string> = {
   [UNIT3_FLOOR5_MONSTER_IDS.ink]: "floor1/vfx/ink-splash",
   [UNIT3_FLOOR5_MONSTER_IDS.sunsa]: "floor3/vfx/kenpei-saber-slash",
   [UNIT3_FLOOR5_MONSTER_IDS.pursuer]: "floor1/vfx/sabre-slash",
+  // Phase 7 (Floor 6): existing sheets reused — 창씨개명 명부 blots names out with black ink (ink splash);
+  // 민족 말살 집행자 strikes with the dark burst of the Floor 2 elite (oppression).
+  [UNIT3_FLOOR6_MONSTER_IDS.register]: "floor1/vfx/ink-splash",
+  [UNIT3_FLOOR6_MONSTER_IDS.enforcer]: "floor2/vfx/ito-phantom-dark-blast",
 };
 /** 처치 연출: 아부쟁이 친일파 scatters into black smoke (no suitable existing smoke VFX existed). */
 const DEFEAT_VFX_BY_MONSTER: Record<string, string> = {

@@ -51,13 +51,29 @@ export const ITEM_DEFINITION_REGISTRY: Record<string, ItemDefinition> = {
     rarity: "rare", description: "대한 독립 만세 시위에 참여한 사람들이 손에 들고 있던 태극기.",
     icon: `${import.meta.env.BASE_URL}assets/chapter3/floor4/items/taegeuk-flag.png`, stackable: false,
   },
-  // Phase 6: Unit 3 Floor 5 special reward — the supplied rifle image (icon + sword-model texture); its own
-  // PixelFX hit (impacts/bullet-impact); +5%p critical chance (the only weapon stat — see criticalChanceBonus).
+  // Phase 6: the old Unit 3 Floor 5 special reward. Phase 7: replaced by 독립군의 군복 (armor) — no longer granted;
+  // old saves are converted on load (saveStateAdapter). The definition and its assets / PixelFX hit stay (may be
+  // reused); its +5%p critical bonus is removed so nothing can carry it any more.
   "weapon-independence-rifle": {
     id: "weapon-independence-rifle", name: "독립군의 소총", type: "weaponSkin",
-    rarity: "rare", description: "만주에서 나라의 독립을 위해 싸운 독립군의 소총을 본뜬 무기. (크리티컬 확률 +5%p)",
+    rarity: "rare", description: "만주에서 나라의 독립을 위해 싸운 독립군의 소총을 본뜬 무기.",
     icon: `${import.meta.env.BASE_URL}assets/chapter3/floor5/items/independence-rifle.png`, stackable: false, attackVfxId: "independence-rifle-hit",
-    equipmentStats: { criticalChanceBonus: 0.05 },
+  },
+  // Phase 7: Unit 3 Floor 5 special reward — armor (existing armor slot / max-HP rules). Max HP follows Unit 2's
+  // armor rule getArmorMaxHpBonusForFloor (odd floors from 3: floor((floor − 1) / 2) × 5) → Floor 5 = +10, the same
+  // as Unit 2's Floor 5 armor (실학자의 수첩).
+  "armor-independence-uniform": {
+    id: "armor-independence-uniform", name: "독립군의 군복", type: "armor", rarity: "rare",
+    description: `만주에서 나라의 독립을 위해 싸운 독립군의 군복. (최대 체력 +${getArmorMaxHpBonusForFloor(5)})`,
+    icon: `${import.meta.env.BASE_URL}assets/chapter3/floor6/items/independence-uniform.png`, stackable: false,
+    equipmentStats: { maxHpBonus: getArmorMaxHpBonusForFloor(5) },
+  },
+  // Phase 7: Unit 3 Floor 6 special reward — a weapon skin with NO stats (Unit 2 / Unit 3 weapons carry none; its
+  // special effect is not decided yet); the existing hwando slash VFX is reused for now.
+  "weapon-lunchbox-bomb": {
+    id: "weapon-lunchbox-bomb", name: "윤봉길의 도시락 폭탄", type: "weaponSkin",
+    rarity: "rare", description: "독립운동가 윤봉길이 의거에 사용한 도시락 폭탄.",
+    icon: `${import.meta.env.BASE_URL}assets/chapter3/floor6/items/lunchbox-bomb.png`, stackable: false, attackVfxId: "uibyeong-hwando-slash",
   },
   "weapon-learning-fountain-pen": {
     id: "weapon-learning-fountain-pen", name: "애국계몽 만년필", type: "weaponSkin",

@@ -1,6 +1,7 @@
 import { createQuestionAttemptSeed, getQuestionMapSeed } from "../../game/dungeon/questionAttemptSeed";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { createToonShading } from "../../three/toon/toonShading";
 import type { ScreenId } from "../../app/routes";
 import {
   CombatDialoguePanel,
@@ -573,7 +574,9 @@ export function DungeonScreen({
 
   const [phase, setPhase] = useState<NormalCombatPhase>("intro");
   /** Unit 3 Floor 1 event overlay currently playing (null = none). */
-  const [u3Story, setU3Story] = useState<{ kind: "start" | "cartIntro" | "cartAfter" | "room" | "postEvents" | "final" | "finalGate"; index?: number; roomIndex?: number; roomId?: string } | null>(null);
+  const [u3Story, setU3Story] = useState<{ kind: "start" | "cartIntro" | "cartAfter" | "room" | "roomAfter" | "postEvents" | "final" | "finalGate"; index?: number; roomIndex?: number; roomId?: string } | null>(null);
+  /** Phase 7: a story room whose story led into a fight — its after-story plays when that fight is won. */
+  const u3RoomCombatRef = useRef<{ roomId: string; index: number; roomIndex: number } | null>(null);
   /** Flags written during this run (the prop updates asynchronously after onStoryEventSeen). */
   const u3FlagsRef = useRef<Record<string, boolean>>({ ...storyFlags });
   const u3Flag = (flag: string) => hasFlag(u3FlagsRef.current, flag);
@@ -959,6 +962,8 @@ export function DungeonScreen({
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // Phase 7: global cel / toon shading for every 3D dungeon (lit materials only; see three/toon/toonShading).
+    const toonShading = createToonShading();
     container.appendChild(renderer.domElement);
 
     const dungeonWorld = new THREE.Group();
@@ -1186,6 +1191,7 @@ export function DungeonScreen({
       } else {
         monsterBillboard.lookAt(camera.position);
       }
+      toonShading.tick(scene); // converts meshes added since the last sweep (async-loaded buildings)
       renderer.render(scene, camera);
       animationFrameId = window.requestAnimationFrame(render);
     };
@@ -1215,6 +1221,7 @@ export function DungeonScreen({
       monsterMaterial.dispose();
       scene.remove(dungeonWorld);
       visualAssembly?.dispose();
+      toonShading.dispose();
       visualAssemblyRef.current = null;
       if (dungeonTextures) disposeDungeonTextureSet(dungeonTextures);
       dungeon4Environment?.dispose();
@@ -1999,6 +2006,14 @@ export function DungeonScreen({
           setU3Story({ kind: "cartAfter", roomId });
           return;
         }
+        const roomCombat = u3RoomCombatRef.current;
+        if (unit3Floor && roomCombat && roomCombat.roomId === roomId) {
+          // Phase 7 (Floor 6 event 1): the won fight → the event's after-story (the event is recorded when it ends)
+          u3RoomCombatRef.current = null;
+          setDungeonMode("roomEvent");
+          setU3Story({ kind: "roomAfter", index: roomCombat.index, roomIndex: roomCombat.roomIndex, roomId });
+          return;
+        }
         setExplorationMessage(message);
         setDungeonMode("exploration");
       },
@@ -2607,6 +2622,7 @@ export function DungeonScreen({
           currentRoomId={currentRoomId}
           roomProgress={roomProgress}
           markers={unit3Floor?.minimapMarkers && floorQuestStarted ? unit3Floor.minimapMarkers(dungeonMap, u3FlagsRef.current, roomProgress) : undefined}
+          fullExploration={Boolean(unit3Floor)}
         />
       )}
       {minimapVisible && unit3Floor?.investigationPlaces && floorQuestStarted && u3Flag(unit3Floor.flags.startEvent) && (
@@ -3228,6 +3244,7 @@ export function DungeonScreen({
           : u3Story.kind === "cartIntro" ? stories.fightIntro
           : u3Story.kind === "cartAfter" ? stories.fightAfter
           : u3Story.kind === "room" ? stories.rooms[u3Story.index ?? 0]!
+          : u3Story.kind === "roomAfter" ? unit3Floor.storyRoomCombat![u3Story.index ?? 0]!.after
           : u3Story.kind === "postEvents" ? stories.postEvents
           : u3Story.kind === "finalGate" ? UNIT3_FINAL_GATE_STORY
           : stories.final;
@@ -3263,7 +3280,13 @@ export function DungeonScreen({
           } else if (story.kind === "cartAfter") {
             setU3Flag(unit3Floor.flags.mainFight);
             backToExploration();
-          } else if (story.kind === "room") {
+          } else if (story.kind === "room" && story.roomId && story.roomIndex !== undefined && unit3Floor.storyRoomCombat?.[story.index ?? 0]) {
+            // Phase 7 (Floor 6 event 1): the story leads into the room's quiz fight (a skip cannot avoid it);
+            // nothing is recorded until the after-story ends after a won fight.
+            u3RoomCombatRef.current = { roomId: story.roomId, index: story.index ?? 0, roomIndex: story.roomIndex };
+            setU3Story(null);
+            startCombatForRoom(story.roomId);
+          } else if (story.kind === "room" || story.kind === "roomAfter") {
             if (unit3Floor.storyRooms && story.roomIndex !== undefined) unit3Floor.storyRooms.completionFlags(u3FlagsRef.current, story.roomIndex).forEach((flag) => setU3Flag(flag));
             setU3Flag(unit3Floor.storyFlags[story.index ?? 0]);
             unit3Floor.storyRoomExtraFlags?.[story.index ?? 0]?.forEach((flag) => setU3Flag(flag));

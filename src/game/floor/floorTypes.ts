@@ -5,7 +5,9 @@ export type FloorId = "floor-1" | "floor-2" | "floor-3" | "floor-4" | "floor-5" 
   | "unit3-floor-2"
   | "unit3-floor-3"
   | "unit3-floor-4"
-  | "unit3-floor-5";
+  | "unit3-floor-5"
+  /** Unit 3 Floor 6 (Phase 7) — 3·1 운동 이후 통치 방식 변화와 달라진 사회 및 생활(2). */
+  | "unit3-floor-6";
 
 export type FloorDefinition = {
   id: FloorId;

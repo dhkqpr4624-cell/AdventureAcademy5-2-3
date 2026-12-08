@@ -10,7 +10,7 @@ import { Unit3Floor4Caption } from "./floor4/Unit3Floor4Stage";
  * No expedition standing is ever added. Sounds are cues (floor5Sfx), not stage state.
  */
 type Layer = keyof typeof UNIT3_FLOOR5_ILLUST;
-type PhaseSpec = { layer: Layer | null; liaison?: boolean; record?: "erased" | "ledger"; voice?: boolean; highlight?: boolean; caption?: string };
+type PhaseSpec = { layer: Layer | null; liaison?: boolean; record?: "erased" | "ledger" | "confirm"; voice?: boolean; highlight?: boolean; caption?: string };
 
 const BONGO_CAPTION = "1920년 6월, 중국 만주 봉오동 일대";
 const CHEONGSAN_CAPTION = "1920년 10월, 중국 만주 청산리 일대";
@@ -36,7 +36,22 @@ export const UNIT3_FLOOR5_STAGE_PHASES: Record<string, PhaseSpec> = {
   hideout: { layer: "hideout" },
   ledger: { layer: "hideout", record: "ledger" },
   "ledger-highlight": { layer: "hideout", record: "ledger", highlight: true },
+  "confirm-record": { layer: "hideout", record: "confirm" },
 };
+
+/**
+ * Phase 7 · 연락원의 확인 기록 (Floor 5 hideout; shown again on Floor 6). `highlight` glows the duties / items block
+ * and the liaison's seal with the ledger's highlight style (boxes measured on the 1312×1199 image).
+ */
+export function LiaisonConfirmRecord({ shown, highlight = false }: { shown: boolean; highlight?: boolean }) {
+  return (
+    <div className={`u3f5-record is-confirm ${shown ? "is-shown" : ""} ${highlight ? "is-highlighted" : ""}`} data-testid="liaison-confirm-record">
+      <img src={UNIT3_FLOOR5_RECORDS.confirm} alt="연락원의 확인 기록" draggable={false} />
+      <span className="u3f5-ledger-line is-duties">운반 업무와 물품 내역</span>
+      <span className="u3f5-ledger-line is-seal">연락원의 확인 표식</span>
+    </div>
+  );
+}
 
 const LAYERS = Object.keys(UNIT3_FLOOR5_ILLUST) as Layer[];
 export const UNIT3_FLOOR5_STAGE_IMAGE_URLS: string[] = [...Object.values(UNIT3_FLOOR5_ILLUST), ...Object.values(UNIT3_FLOOR5_RECORDS), UNIT3_FLOOR5_LIAISON_STANDING];
@@ -46,7 +61,7 @@ export function Unit3Floor5Stage({ phase }: { phase: string }) {
   const spec = UNIT3_FLOOR5_STAGE_PHASES[phase] ?? UNIT3_FLOOR5_STAGE_PHASES.none;
   const visible = spec.layer !== null || Boolean(spec.liaison);
   return (
-    <div className={`u3f1-stage u3f2-stage u3f5-stage ${visible ? "is-visible" : ""} ${spec.layer ? "" : "is-standing-only"}`} data-phase={phase} aria-hidden={spec.record !== "ledger"}>
+    <div className={`u3f1-stage u3f2-stage u3f5-stage ${visible ? "is-visible" : ""} ${spec.layer ? "" : "is-standing-only"}`} data-phase={phase} aria-hidden={spec.record !== "ledger" && spec.record !== "confirm"}>
       <div className="u3f1-stage-frame">
         {LAYERS.map((layer) => (
           <img key={layer} className={`u3f1-stage-illust ${spec.layer === layer ? "is-current" : ""} ${spec.record && spec.layer === layer ? "is-dimmed" : ""}`}
@@ -61,6 +76,7 @@ export function Unit3Floor5Stage({ phase }: { phase: string }) {
           <span className="u3f5-ledger-line is-aron">길 안내 및 연락: 아론</span>
           <span className="u3f5-ledger-line is-theo">식량·약품 확인: 테오</span>
         </div>
+        <LiaisonConfirmRecord shown={spec.record === "confirm"} />
       </div>
       {/* Phase 6 Hotfix: the whole screen dims, then the faint voice appears above it (both CSS-timed; leaving the
           phase — next step, skip or unmount — removes them at once, no timers) */}

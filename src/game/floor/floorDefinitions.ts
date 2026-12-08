@@ -42,6 +42,7 @@ export const FLOOR_DEFINITIONS: readonly FloorDefinition[] = [
   // Phase 5: Floor 4 is the 12-question shield defense (no 3D run; Unit3Floor4Screen).
   { id: "unit3-floor-4", order: 104, title: "3단원 4층", questId: "quest-unit3-floor-4", questionCount: 12 },
   { id: "unit3-floor-5", order: 105, title: "3단원 5층", questId: "quest-unit3-floor-5", questionCount: 10 },
+  { id: "unit3-floor-6", order: 106, title: "3단원 6층", questId: "quest-unit3-floor-6", questionCount: 10 },
 ];
 
 export const INITIAL_FLOOR_UNLOCK_STATE: FloorUnlockState = {

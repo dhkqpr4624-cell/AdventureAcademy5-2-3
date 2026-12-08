@@ -145,7 +145,7 @@ export function runChapter3Phase3Checks(): void {
   const f1run = createDungeonRun(UNIT3_FLOOR1_ID, "phase3-f1");
   const f1visual = toGyeongseongVisualMap(prepareUnit3Floor1Map(f1run.map, f1run.seed));
   assert(JSON.stringify(planGyeongseongLayout(f1visual, f1run.seed)) === JSON.stringify(planGyeongseongLayout(f1visual, f1run.seed, "floor1")), "floor 1 street layout unchanged (default profile)");
-  assert(getUnit3StoryFloor(UNIT3_FLOOR1_ID)?.streetProfile === "floor1" && getUnit3StoryFloor(UNIT3_FLOOR2_ID)?.streetProfile === "floor2-school" && Object.keys(UNIT3_STORY_FLOORS).length === 4, "story floor registry (Phase 4: + floor 3, Phase 6: + floor 5)");
+  assert(getUnit3StoryFloor(UNIT3_FLOOR1_ID)?.streetProfile === "floor1" && getUnit3StoryFloor(UNIT3_FLOOR2_ID)?.streetProfile === "floor2-school" && Object.keys(UNIT3_STORY_FLOORS).length === 5, "story floor registry (Phase 4: + floor 3, Phase 6: + floor 5, Phase 7: + floor 6)");
 
   /* 4. quest flow: locked until floor 1 is completed, decline/accept, reward exactly once, 카프 stays */
   let state = createInitialGameSaveState();

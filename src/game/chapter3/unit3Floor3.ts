@@ -193,6 +193,8 @@ export function isKafAtBaseCamp(state: Pick<GameSaveState, "firstObjectiveEventS
  * null when no floor is pending.
  */
 export function getUnit3PendingFloorId(state: Pick<GameSaveState, "questState" | "firstObjectiveEventSeen">): string | null {
+  // Phase 7: Floor 6 (literal ids, as Floor 5)
+  if (state.questState["quest-unit3-floor-6"] === "active" && !hasFlag(state.firstObjectiveEventSeen, "unit3-floor-6:final-story")) return "unit3-floor-6";
   // Phase 6: Floor 5 (literal ids here — unit3Floor5 imports this module's neighbours, no import cycle)
   if (state.questState["quest-unit3-floor-5"] === "active" && !hasFlag(state.firstObjectiveEventSeen, "unit3-floor-5:final-story")) return "unit3-floor-5";
   if (state.questState[UNIT3_FLOOR3_QUEST_ID] === "active" && !hasFlag(state.firstObjectiveEventSeen, UNIT3_FLOOR3_FLAGS.finalStory)) return UNIT3_FLOOR3_ID;

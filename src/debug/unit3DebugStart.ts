@@ -12,6 +12,7 @@ import { UNIT3_FLOOR4_ID, UNIT3_FLOOR4_TITLE, acceptUnit3Floor4Quest, completeUn
 import { getUnit3StoryFloor } from "../game/chapter3/unit3StoryFloors";
 import { UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_STORY_ROOM_IDS, UNIT3_FLOOR5_TITLE, acceptUnit3Floor5Quest, completeUnit3Floor5Quest, finishUnit3Floor5Run } from "../game/chapter3/unit3Floor5";
 import { findCartRoomId } from "../game/chapter3/unit3Floor1";
+import { UNIT3_FLOOR6_ID, UNIT3_FLOOR6_TITLE, acceptUnit3Floor6Quest, completeUnit3Floor6Quest, finishUnit3Floor6Run } from "../game/chapter3/unit3Floor6";
 import { HOPE_INTRO_FLAG, getHopeTotal, markHopeShown, recordUnit3HopeClear } from "../game/hope/hopeSystem";
 import { createInitialGameSaveState, type GameSaveState } from "../save/saveStateAdapter";
 
@@ -31,6 +32,9 @@ export const UNIT3_DEBUG_FLOORS: readonly Unit3DebugFloor[] = [
   { floorId: UNIT3_FLOOR4_ID, label: "던전 4층", title: UNIT3_FLOOR4_TITLE, accept: acceptUnit3Floor4Quest, complete: completeUnit3Floor4Quest, finish: finishUnit3Floor4Run },
   // Phase 6: Floor 5 — 후반 = rescue + story events 1·2 done; the elite, story 3 and the final room are still ahead.
   { floorId: UNIT3_FLOOR5_ID, label: "던전 5층", title: UNIT3_FLOOR5_TITLE, accept: acceptUnit3Floor5Quest, complete: completeUnit3Floor5Quest, finish: finishUnit3Floor5Run, afterRunFlags: [UNIT3_FLOOR5_FLAGS.baseCampReturn] },
+  // Phase 7: Floor 6 — 초반 = from the quest offer; 후반 = every room explored and every fight / event done, one room
+  // before the final room (its door illustrations and the whole 2D event map can be tested).
+  { floorId: UNIT3_FLOOR6_ID, label: "던전 6층", title: UNIT3_FLOOR6_TITLE, accept: acceptUnit3Floor6Quest, complete: completeUnit3Floor6Quest, finish: finishUnit3Floor6Run },
 ];
 export type Unit3DebugPhase = "early" | "late";
 
@@ -38,7 +42,10 @@ export type Unit3DebugPhase = "early" | "late";
 function markDungeonStoriesBeforeFinal(state: GameSaveState, floorId: FloorId): GameSaveState {
   const floor = getUnit3StoryFloor(floorId);
   if (!floor) return state;
-  return [floor.flags.startEvent, floor.flags.mainFight, ...floor.storyFlags, floor.flags.postEventTalk].reduce(markUnit3Flag, state);
+  // Phase 7: floors whose physical event rooms are separate from the story progress also get every room flag
+  // (room i ↔ story i), so those rooms count as explored.
+  const roomFlags = floor.storyRooms ? floor.storyFlags.flatMap((_, index) => floor.storyRooms!.completionFlags(state.firstObjectiveEventSeen, index)) : [];
+  return [floor.flags.startEvent, floor.flags.mainFight, ...floor.storyFlags, ...roomFlags, floor.flags.postEventTalk].reduce(markUnit3Flag, state);
 }
 
 /** A whole floor played: accepted, every story, final event, the special reward's correct answers, reported. */

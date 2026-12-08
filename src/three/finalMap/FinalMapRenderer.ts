@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createToonShading } from "../toon/toonShading";
 import {
   DENEB_GUARD_SHEET,
   DUNGEON10_ASSET_URLS,
@@ -227,6 +228,8 @@ export class FinalMapRenderer {
   readonly layout: FinalMapLayout = createFinalMapLayout();
   readonly guardTransform: GuardOverlayTransform = computeGuardOverlayTransform(this.layout);
   private readonly renderer: THREE.WebGLRenderer;
+  /** Phase 7: the global toon shading (lit materials only; its sprite / shader layers are untouched). */
+  private readonly toonShading = createToonShading();
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -50, 50);
   private readonly geometries: THREE.BufferGeometry[] = [];
@@ -572,6 +575,7 @@ export class FinalMapRenderer {
     }
     const boss = this.characters.get("boss");
     if (boss) this.applyPlacement(boss, boss.placed, this.bossOffsetX);
+    this.toonShading.tick(this.scene);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -688,6 +692,7 @@ export class FinalMapRenderer {
     this.geometries.forEach((geometry) => geometry.dispose());
     this.materials.forEach((material) => material.dispose());
     this.textures.forEach((texture) => texture.dispose());
+    this.toonShading.dispose();
     this.textures.clear();
     this.characters.clear();
     this.renderer.dispose();

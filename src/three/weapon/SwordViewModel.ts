@@ -121,6 +121,13 @@ export const INDEPENDENCE_RIFLE_DEFINITION: SwordDefinition = {
   textureUrl: `${import.meta.env.BASE_URL}assets/chapter3/floor5/items/independence-rifle.png`,
 };
 
+/** Unit 3 Floor 6 reward skin: the supplied 도시락 폭탄 image on the existing sword model / animation. */
+export const LUNCHBOX_BOMB_DEFINITION: SwordDefinition = {
+  ...BASIC_SWORD_DEFINITION,
+  id: "lunchbox-bomb",
+  textureUrl: `${import.meta.env.BASE_URL}assets/chapter3/floor6/items/lunchbox-bomb.png`,
+};
+
 export function getSwordDefinitionForEquippedItem(
   equippedItemId: string | null | undefined,
 ): SwordDefinition {
@@ -135,6 +142,7 @@ export function getSwordDefinitionForEquippedItem(
   if (equippedItemId === "weapon-learning-fountain-pen") return LEARNING_FOUNTAIN_PEN_DEFINITION;
   if (equippedItemId === "weapon-taegeuk-flag") return TAEGEUK_FLAG_DEFINITION;
   if (equippedItemId === "weapon-independence-rifle") return INDEPENDENCE_RIFLE_DEFINITION;
+  if (equippedItemId === "weapon-lunchbox-bomb") return LUNCHBOX_BOMB_DEFINITION;
   return BASIC_SWORD_DEFINITION;
 }
 

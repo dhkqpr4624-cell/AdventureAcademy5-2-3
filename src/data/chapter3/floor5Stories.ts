@@ -26,6 +26,10 @@ export const UNIT3_FLOOR5_ILLUST = {
 export const UNIT3_FLOOR5_RECORDS = {
   erased: asset("floor5/records/name-erased-record.png"), // 이름이 지워진 보급 기록
   ledger: asset("floor5/records/supply-ledger.png"), // 보급품 전달 장부
+  /** Phase 7: 연락원의 확인 기록 — the record handed over at the hideout (place, duties, items, the delivery
+   *  confirmation and the liaison's own seal; drawn by tools/make_record.py — no file was supplied). Shown again
+   *  and highlighted on Floor 6. */
+  confirm: asset("floor5/records/liaison-confirmation-record.png"),
 } as const;
 export const UNIT3_FLOOR5_LIAISON_STANDING = asset("floor5/standing/liaison.png");
 
@@ -336,6 +340,7 @@ export const UNIT3_FLOOR5_FINAL_STORY = sequence("unit3-floor5-final", "연락�
   d("kaf", "default", "네. 서로 도우며 버티고 있을 거예요."),
   d("liaison", "default", "이쪽을 보시오. 두 사람이 은신처로 쓰고 있다고 했던 곳이오."),
   d("liaison", "default", "그곳으로 가면 소식을 들을 수 있을지도 모르오."),
+  stage("confirm-record", 900), // Phase 7: 연락원의 확인 기록
   n("두 사람이 머물던 장소가 적힌 기록을 받았다."),
   stage("hideout", 900),
   d("deneb", "default", "고맙습니다. 큰 도움이 되었어요."),

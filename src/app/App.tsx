@@ -20,6 +20,7 @@ import { UNIT3_FLOOR2_FLAGS, UNIT3_FLOOR2_ID, UNIT3_FLOOR2_QUEST_ID, finishUnit3
 import { UNIT3_FLOOR3_FLAGS, UNIT3_FLOOR3_ID, UNIT3_FLOOR3_QUEST_ID, finishUnit3Floor3Run } from "../game/chapter3/unit3Floor3";
 import { UNIT3_FLOOR4_FLAGS, UNIT3_FLOOR4_ID, UNIT3_FLOOR4_QUEST_ID, finishUnit3Floor4Run, markUnit3Floor4DefenseReady } from "../game/chapter3/unit3Floor4";
 import { UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_QUEST_ID, finishUnit3Floor5Run } from "../game/chapter3/unit3Floor5";
+import { UNIT3_FLOOR6_FLAGS, UNIT3_FLOOR6_ID, UNIT3_FLOOR6_QUEST_ID, finishUnit3Floor6Run } from "../game/chapter3/unit3Floor6";
 import { recordUnit3HopeClear } from "../game/hope/hopeSystem";
 import { migrateUnit3SpecialRewards, recordUnit3CorrectAnswer } from "../game/chapter3/unit3Achievements";
 
@@ -37,6 +38,8 @@ const UNIT3_DUNGEON_FLOORS = {
   [UNIT3_FLOOR4_ID]: { questId: UNIT3_FLOOR4_QUEST_ID, finalFlag: UNIT3_FLOOR4_FLAGS.finalStory, finish: finishUnit3Floor4Run, bgm: "unit3-dungeon4" },
   // Phase 6: Floor 5 uses the Floors 1–3 dungeon theme (request).
   [UNIT3_FLOOR5_ID]: { questId: UNIT3_FLOOR5_QUEST_ID, finalFlag: UNIT3_FLOOR5_FLAGS.finalStory, finish: finishUnit3Floor5Run, bgm: "unit3-dungeon" },
+  // Phase 7: Floor 6 — the same dungeon theme (its final 2D event map keeps it; no new BGM was supplied).
+  [UNIT3_FLOOR6_ID]: { questId: UNIT3_FLOOR6_QUEST_ID, finalFlag: UNIT3_FLOOR6_FLAGS.finalStory, finish: finishUnit3Floor6Run, bgm: "unit3-dungeon" },
 } as const satisfies Record<string, { bgm: BgmTrackId } & Record<string, unknown>>;
 type Unit3DungeonFloorId = keyof typeof UNIT3_DUNGEON_FLOORS;
 

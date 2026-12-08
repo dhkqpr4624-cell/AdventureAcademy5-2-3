@@ -28,6 +28,7 @@ const UNIT3_FLOOR_MONSTERS: Readonly<Record<string, readonly string[]>> = {
   "unit3-floor-2": ["unit3-f2-sycophant", "unit3-f2-informing-shadow", "unit3-f2-ito-phantom"],
   "unit3-floor-3": ["unit3-f3-kenpei", "unit3-f3-governor-watcher"],
   "unit3-floor-5": ["unit3-f5-censorship-ink", "unit3-f5-watching-sunsa", "unit3-f5-imperial-pursuer"],
+  "unit3-floor-6": ["unit3-f6-name-change-register", "unit3-f6-assimilation-enforcer"],
 };
 const preloadedImages = new Set<string>();
 
@@ -83,6 +84,13 @@ export function scheduleUnit3DungeonPreload(enterableFloorIds: readonly string[]
           const stage = await import("./Unit3Floor5Stage");
           urls.push(...stage.UNIT3_FLOOR5_STAGE_IMAGE_URLS, ...stage.UNIT3_FLOOR5_PORTRAIT_URLS);
           (await import("./floor5Sfx")).preloadUnit3Floor5Sfx();
+        }
+        // Phase 7: Floor 6 illustrations, records, portraits and the hideout event map (download only) + its SFX.
+        if (storyFloorIds.includes("unit3-floor-6")) {
+          const stage = await import("./Unit3Floor6Stage");
+          urls.push(...stage.UNIT3_FLOOR6_STAGE_IMAGE_URLS, ...stage.UNIT3_FLOOR6_PORTRAIT_URLS);
+          urls.push(...(await import("./eventMap/Unit3Floor6EventMap")).UNIT3_FLOOR6_EVENT_MAP_IMAGE_URLS);
+          (await import("./floor6Sfx")).preloadUnit3Floor6Sfx();
         }
         for (const url of urls) {
           if (cancelled) return;

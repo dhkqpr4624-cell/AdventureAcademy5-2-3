@@ -34,7 +34,13 @@ export const DUNGEON_FLOOR_TITLES: DungeonFloorTitle[] = [
     floor: 5,
     floorId: "unit3-floor-5",
     title: "던전 5층",
-    subtitle: "달라진 통치, 이어지는 독립운동",
+    subtitle: "3·1 운동 이후 통치 방식 변화와 달라진 사회 및 생활",
+  },
+  {
+    floor: 6,
+    floorId: "unit3-floor-6",
+    title: "던전 6층",
+    subtitle: "3·1 운동 이후 통치 방식 변화와 달라진 사회 및 생활(2)",
   },
   {
     floor: 1,

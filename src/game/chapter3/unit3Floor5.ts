@@ -6,7 +6,7 @@ import { UNIT3_FLOOR1_STORY_ROOM_IDS, findCartRoomId, hasFlag, type Unit3Flags, 
 import { UNIT3_FLOOR4_QUEST_ID } from "./unit3Floor4";
 
 /**
- * Unit 3 · Floor 5 — 달라진 통치, 이어지는 독립운동. Quest: 국경 너머로 이어지는 길 (데네브).
+ * Unit 3 · Floor 5 — 3·1 운동 이후 통치 방식 변화와 달라진 사회 및 생활 (Phase 7 title fix). Quest: 국경 너머로 이어지는 길 (데네브).
  *
  * The Floor 1 dungeon flow on the same 3D street (no new map, no carrying / convoy system — the supplies are a
  * quest state only): start room (1920년대 거리, 문화 통치) → main-route room right after the start: 연락원 rescue
@@ -16,7 +16,7 @@ import { UNIT3_FLOOR4_QUEST_ID } from "./unit3Floor4";
  */
 export const UNIT3_FLOOR5_ID = "unit3-floor-5" as const;
 export const UNIT3_FLOOR5_QUEST_ID = "quest-unit3-floor-5";
-export const UNIT3_FLOOR5_TITLE = "달라진 통치, 이어지는 독립운동";
+export const UNIT3_FLOOR5_TITLE = "3·1 운동 이후 통치 방식 변화와 달라진 사회 및 생활";
 export const UNIT3_FLOOR5_QUEST_TITLE = "국경 너머로 이어지는 길";
 
 export const UNIT3_FLOOR5_FLAGS = {
@@ -65,9 +65,10 @@ export const UNIT3_FLOOR5_MONSTER_IDS = {
   pursuer: "unit3-f5-imperial-pursuer", // 일제 추격병 (elite; = '보급로를 막는 추격병')
 } as const;
 
-export const UNIT3_FLOOR5_REWARD = { gold: 10, smallPotions: 2, weaponItemId: "weapon-independence-rifle" } as const;
+/** Phase 7: the special item is 독립군의 군복 (armor; was the rifle). `weaponItemId` is the camp popup's item field. */
+export const UNIT3_FLOOR5_REWARD = { gold: 10, smallPotions: 2, weaponItemId: "armor-independence-uniform" } as const;
 /** Floor 5 special reward: quest completed + distinct correct questions (the Floors 1–3 dungeon rule). */
-export const UNIT3_FLOOR5_SPECIAL_REWARD = { itemId: "weapon-independence-rifle", requiredCorrect: 7 } as const;
+export const UNIT3_FLOOR5_SPECIAL_REWARD = { itemId: "armor-independence-uniform", requiredCorrect: 7 } as const;
 export const UNIT3_FLOOR5_ACHIEVEMENT = {
   id: "achievement-unit3-road-beyond-border",
   title: "국경 너머로 이어지는 길",
