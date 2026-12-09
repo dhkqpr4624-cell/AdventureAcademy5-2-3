@@ -139,7 +139,7 @@ export const UNIT3_FLOOR6_START_STORY = sequence("unit3-floor6-start", "던전 6
   d("luna", "serious", "이제는 우리의 이름까지 바꾸라고 하는 거야?"),
   d("kaf", "serious", "공책도 보세요. 우리말로 적은 글을 지운 흔적이 있어요."),
   d("deneb", "serious", "학교에서 일본어를 쓰게 하고, 일본식 성과 이름을 사용하도록 강요하는 것…"),
-  d("deneb", "serious", "우리 민족의 말과 문화, 우리가 누구인지에 대한 생각까지 없애려는 거예요. 이런 지배를 민족 말살 통치라고 해요."),
+  d("deneb", "serious", "우리 민족의 말과 문화, 우리가 누구인지에 대한 생각까지 없애려는 거예요."),
   d("kaiden", "serious", "자기 이름과 말을 잊게 해서, 우리 민족이라는 생각까지 없애려는 것이군요."),
   n("가까운 골목에서 급한 발소리가 들린다."),
   d("researcher", "default", "저리 가시오! 저리 가!"),
@@ -179,17 +179,20 @@ export const UNIT3_FLOOR6_RESCUE_AFTER_STORY = sequence("unit3-floor6-rescue-aft
   d("kaiden", "default", "우리는 사람을 찾고 있다. 아론과 테오라는 이름을 들어 보았나?"),
   d("researcher", "default", "…!"),
   d("researcher", "default", "그 이름은 또 어디서 들었소?"),
-  stage("researcher-record", 900), // ‘연락원의 확인 기록’ 화면 중앙에 fade in
-  d("deneb", "default", "만주로 보급품을 보내던 연락원에게 받았어요."),
-  d("deneb", "default", "저희도 만주로 식량과 약을 운반했지요. 확인해 보시겠어요?"),
+  d("deneb", "default", "저희를 경계하시는 것을 이해해요."),
+  d("deneb", "default", "그렇지만 이것을 보고 판단해주시겠어요?"),
+  stage("researcher-record", 900), // ‘연락원의 확인 기록’ 화면 중앙에 fade in (after 데네브's two lines)
+  d("deneb", "default", "만주로 보급품을 보내던 연락원이 준 확인서예요."),
+  d("deneb", "default", "저희도 만주에 있는 독립운동가들에게 식량과 약을 운반했지요. 확인해 보시겠어요?"),
   stage("researcher-record-highlight", 700), // 표식과 물품 내역
   n("연구자가 종이 아래쪽의 표식과 물품 내역을 살펴본다."),
   d("researcher", "default", "이 표식은… 내가 아는 연락원이 쓰는 것이 맞군."),
-  d("researcher", "default", "두 사람이 독립운동에 필요한 물자를 운반했다는 것도 알고 있소."),
+  d("researcher", "default", "알겠소, 아직 당신들을 믿을 수는 없지만..."),
+  d("researcher", "default", "아론과 테오를 찾는다고 했나... 잘은 모르네만, 두 사람이 독립운동에 필요한 물품을 운반하는 임무를 수행중이었다는 것을 알고 있소."),
   d("luna", "serious", "그럼 어디 있는지 알아요, 아저씨?"),
   d("researcher", "default", "정확히는 모르오. 다만 그들과 연락하던 사람이 있는 곳은 알려 줄 수 있소."),
   d("deneb", "default", "그곳으로 안내해 주실 수 있나요?"),
-  d("researcher", "default", "…우선 나는 전형필 선생 댁으로 가야 하오. 이 원고를 맡겨야 하니까."),
+  d("researcher", "default", "…우선 나는 이 서적을 맡기러 가야 하오."), // 전형필 is not named yet
   d("researcher", "default", "그곳까지 함께 가 봅시다."),
   stage("none", 900), // 기록과 연구자 PNG fade out
 ]);
@@ -263,8 +266,9 @@ const STORY_2 = sequence("unit3-floor6-story-2", "책과 문화유산을 지키�
   d("kaiden", "default", "말과 역사, 문화유산과 문학… 그대들은 여러 방법으로 민족의 정신을 지키고 있었군."),
   d("researcher", "default", "우리 민족을 위해서라면, 힘들어도 해야 할 일이지."),
   d("researcher", "default", "아론과 테오를 찾고 있다고 했지? 대한민국 임시정부에 가면 소식을 들을 수 있을 것이오."),
-  // the script repeats 카프's thanks twice in a row — played once (the first version)
-  d("kaf", "surprised", "그런가요…! 알려 주셔서 감사해요."),
+  // Phase 7 Hotfix 1: 카프's thanks — these two lines only
+  d("kaf", "surprised", "그런가요…!"),
+  d("kaf", "surprised", "감사해요. 도움이 되었어요."),
   d("kaiden", "smile", "다음 행선지가 정해졌군."),
   d("jeon", "default", "여러분은 이제 대한민국 임시정부로 향하는 것인가요?"),
   d("jeon", "default", "그렇다면… 실례지만, 부탁드리고 싶은 것이 한 가지 있습니다. 들어주시겠습니까?"),
@@ -333,10 +337,11 @@ export const UNIT3_FLOOR6_MAP_SEGMENTS = {
     d("theo", "surprised", "…제 이름을 어떻게 아십니까?"),
     d("luna", "default", "나야, 루나! 드디어 찾았어!"),
   ]),
-  /** starts the moment 루나 is stopped */
+  /** Hotfix 1: an AUTOMATIC line (no 「다음」) shown while 루나 is still walking; she stops when it closes */
   stop: segment("stop", [
-    d("theo", "serious", "잠깐만요. 더 가까이 오지 마십시오."),
+    d("theo", "serious", "잠깐만요, 더 가까이 오지 마십시오!"),
   ]),
+  /** after 루나 stopped and the "!" over her head — click dialogue again from here */
   doubt: segment("doubt", [
     d("theo", "serious", "누구신지 먼저 말씀해 주십시오. 저희는 당신들을 모릅니다."),
     d("luna", "sad", "…역시 우리를 기억하지 못하는 거야?"),

@@ -569,7 +569,10 @@
 .u3f6em-pillar { z-index: 40; }
 .u3f6em-vfx { position: absolute; inset: 0; z-index: 45; pointer-events: none; transition: opacity 400ms ease; }
 .u3f6em-vfx .u3em-sprite { position: absolute; image-rendering: pixelated; }
-.u3f6em-stain { opacity: 0.78; }
+/* Hotfix 1: a soft warm glow round the supplied sparkle pixels so the light reads on the white blanket (sheet frames unchanged) */
+.u3f6em-heal { filter: drop-shadow(0 0 2px rgba(255, 226, 140, 0.95)) drop-shadow(0 0 7px rgba(255, 196, 90, 0.7)); }
+.u3f6em-vfx.is-fading { opacity: 0; transition: opacity 600ms ease; }
+.u3f6em-alarm { position: absolute; z-index: 46; image-rendering: pixelated; pointer-events: none; }
 .u3f6em-overlay { position: absolute; inset: 0; z-index: 46; background: rgba(4, 5, 9, 0.38); opacity: 0; transition: opacity 700ms ease; pointer-events: none; }
 .u3f6em-overlay.is-on { opacity: 1; }
 .u3f6em-door { z-index: 50; }

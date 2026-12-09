@@ -20,7 +20,7 @@ import { UNIT3_FLOOR6_ACTORS, UNIT3_FLOOR6_ALL_STORIES, UNIT3_FLOOR6_MAP_SEGMENT
 import { UNIT3_FLOOR5_FINAL_STORY } from "./data/chapter3/floor5Stories";
 import { createUnit3DebugStart } from "./debug/unit3DebugStart";
 import { getMonsterVisualDefinition } from "./game/monster/monsterDefinitions";
-import { HIDEOUT_LAYOUT, HIDEOUT_MAP, HIDEOUT_POSES, hideoutRestingBox } from "./game/chapter3/eventMap/provisionalGovernmentHideout";
+import { HIDEOUT_LAYOUT, HIDEOUT_MAP, HIDEOUT_PARTY_SOURCE_RATIO, HIDEOUT_PILLAR_SPAN, HIDEOUT_POSES, HIDEOUT_RESTING, hideoutRestingBox } from "./game/chapter3/eventMap/provisionalGovernmentHideout";
 import { poseWidth } from "./game/chapter3/eventMap/eventMapActor";
 import { createToonShading, createToonGradientTexture, isToonableMaterial } from "./three/toon/toonShading";
 import { getUnit3MonsterAttackVfx } from "./game/chapter3/Unit3MonsterAttackVfx";
@@ -115,7 +115,18 @@ function scriptChecks() {
   assert(UNIT3_FLOOR6_ACTORS.theo.portraits.default?.imageUrl?.endsWith("theo-period.png") && UNIT3_FLOOR6_ACTORS.aron.portraits.default?.imageUrl?.endsWith("aron-period.png"), "아론·테오 period portraits");
   assert(!Object.values(UNIT3_FLOOR6_ACTORS).some((a) => a.portraits.default?.imageUrl?.endsWith("/porter.png")), "민수 never reused");
   assert(!texts.some((t) => /창작|가상 인물|※/.test(t)), "no production notice in play");
-  assert(UNIT3_FLOOR6_MAP_SEGMENTS.stop.scenes[0].steps.length === 1 && steps(UNIT3_FLOOR6_MAP_SEGMENTS.stop)[0].speakerId === "theo", "테오 stops 루나");
+  assert(UNIT3_FLOOR6_MAP_SEGMENTS.stop.scenes[0].steps.length === 1 && steps(UNIT3_FLOOR6_MAP_SEGMENTS.stop)[0].speakerId === "theo"
+    && steps(UNIT3_FLOOR6_MAP_SEGMENTS.stop)[0].text === "잠깐만요, 더 가까이 오지 마십시오!", "테오 stops 루나 (automatic line)");
+  // Hotfix 1 script
+  assert(texts.includes("우리 민족의 말과 문화, 우리가 누구인지에 대한 생각까지 없애려는 거예요.") && !texts.some((t) => t.includes("민족 말살 통치라고 해요")), "1-1 데네브 line");
+  const rescue = all;
+  const conceal = rescue.findIndex((s) => s.text === "저희를 경계하시는 것을 이해해요.");
+  const recordAt = rescue.findIndex((s) => s.phase === "researcher-record");
+  assert(conceal > 0 && rescue[conceal + 1]?.text === "그렇지만 이것을 보고 판단해주시겠어요?" && recordAt === conceal + 2
+    && rescue[recordAt + 1]?.text === "만주로 보급품을 보내던 연락원이 준 확인서예요.", "1-2 record appears after 데네브's two lines");
+  assert(texts.includes("알겠소, 아직 당신들을 믿을 수는 없지만...") && texts.includes("…우선 나는 이 서적을 맡기러 가야 하오.")
+    && !rescue.slice(conceal, rescue.findIndex((s) => s.text === "그곳까지 함께 가 봅시다.")).some((s) => s.text?.includes("전형필")), "1-3 researcher lines, 전형필 not named");
+  assert(texts.includes("감사해요. 도움이 되었어요.") && !texts.some((t) => t.includes("알려 주셔서 감사해요")), "1-4 카프 thanks");
   // Floor 5 final now shows 연락원의 확인 기록
   assert(steps(UNIT3_FLOOR5_FINAL_STORY).some((s) => s.phase === "confirm-record"), "floor 5 confirmation record shown");
 }
@@ -135,12 +146,24 @@ function hideoutChecks() {
   const p = HIDEOUT_LAYOUT.patriots;
   assert(p.kimgu + width("kimgu") / 2 - (p.luna - width("luna") / 2) <= HIDEOUT_MAP.screenWidth && Math.abs(HIDEOUT_LAYOUT.patriotsCamera - (p.luna + p.kimgu) / 2) < 200, "all eight in one screen");
   const bed = hideoutRestingBox();
-  const bedLeft = bed.left + 59 * 0.4;
-  assert(HIDEOUT_LAYOUT.treatment.deneb + width("deneb") / 2 < bedLeft && HIDEOUT_LAYOUT.lunaTowardTheo + width("luna") / 2 <= HIDEOUT_LAYOUT.treatment.deneb - width("deneb") / 2 + 1
+  const bedLeft = bed.left + 59 * HIDEOUT_RESTING.scale;
+  const T = HIDEOUT_LAYOUT.treatment;
+  assert(T.deneb + width("deneb") / 2 < bedLeft && HIDEOUT_LAYOUT.lunaTowardTheo + width("luna") / 2 <= T.deneb - width("deneb") / 2 + 1
     && HIDEOUT_LAYOUT.lunaStop - width("luna") / 2 >= HIDEOUT_LAYOUT.room.guard + width("guard") / 2 - 1, "루나's stop range clear of the guard, 데네브's spot and the bed");
-  const pillar = [4097, 4180];
+  assert(HIDEOUT_LAYOUT.lunaAutoLineAt < HIDEOUT_LAYOUT.lunaAutoLineClose && HIDEOUT_LAYOUT.lunaStop <= HIDEOUT_LAYOUT.lunaAutoLineClose && HIDEOUT_LAYOUT.lunaAutoLineClose < HIDEOUT_LAYOUT.lunaTowardTheo
+    && Math.abs((HIDEOUT_LAYOUT.lunaAutoLineClose - HIDEOUT_LAYOUT.lunaAutoLineAt) / HIDEOUT_LAYOUT.lunaSpeed - 1.75) <= 0.25, "테오's automatic line: shown while 루나 walks, ~1.5–2 s, she stops clear of the guard");
+  // resting PNG at the party's source px ratio (not a box fit)
+  const ratio = (id: "luna" | "kaiden" | "kaf" | "deneb") => HIDEOUT_POSES[id].visibleH / (HIDEOUT_POSES[id].bottom - HIDEOUT_POSES[id].top);
+  assert(Math.abs(HIDEOUT_RESTING.scale - HIDEOUT_PARTY_SOURCE_RATIO) < 1e-9 && (["luna", "kaiden", "kaf", "deneb"] as const).every((id) => Math.abs(ratio(id) - HIDEOUT_RESTING.scale) < 0.03)
+    && Math.abs(bed.width / bed.height - HIDEOUT_RESTING.w / HIDEOUT_RESTING.h) < 1e-6, "resting PNG uses the party source ratio, aspect kept");
   const room = HIDEOUT_LAYOUT.room;
-  assert(Object.entries(room).every(([id, x]) => x + width(id as never) / 2 <= pillar[0] || x - width(id as never) / 2 >= pillar[1]), "nobody behind the pillar while talking in the room");
+  const right = (id: string, x: number) => x - width(id as never) / 2 >= HIDEOUT_PILLAR_SPAN.right;
+  assert(Object.entries(room).every(([id, x]) => right(id, x)), "all five stop right of the pillar in the room");
+  assert(room.luna < room.kaiden && room.kaiden < room.kaf && room.kaf < room.deneb && room.deneb < room.guard, "room order 루나 → 카이든 → 카프 → 데네브 → 경비");
+  // treatment: everyone right of the pillar, no overlaps with 루나 anywhere in her stop range
+  assert(right("guard", T.guard) && right("kaiden", T.kaiden), "treatment spots right of the pillar");
+  clear({ guard: T.guard, kaiden: T.kaiden, kaf: T.kaf, luna: HIDEOUT_LAYOUT.lunaStop, deneb: T.deneb }, "treatment (luna nearest)");
+  clear({ guard: T.guard, kaiden: T.kaiden, kaf: T.kaf, luna: HIDEOUT_LAYOUT.lunaTowardTheo, deneb: T.deneb }, "treatment (luna farthest)");
   assert(bed.left + bed.width <= HIDEOUT_MAP.width && HIDEOUT_LAYOUT.roomCamera - HIDEOUT_MAP.screenWidth / 2 <= room.luna - width("luna") / 2, "room screen holds the bed and everyone");
 }
 

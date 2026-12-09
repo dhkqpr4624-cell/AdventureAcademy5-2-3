@@ -8,9 +8,9 @@ import { Unit3Floor6Stage } from "../Unit3Floor6Stage";
 import { LiaisonConfirmRecord } from "../Unit3Floor5Stage";
 import { EventMapActor, decodeImages, type EventMapActorState, type EventMapPose } from "./eventMapActor";
 import { GridSprite } from "./GridSprite";
-import { U3EM_IMAGES, U3EM_MEMORY_VFX, U3EM_POSES } from "./Unit3Floor3EventMap";
+import { U3EM_IMAGES } from "./Unit3Floor3EventMap";
 import {
-  HIDEOUT_IMAGE_URLS, HIDEOUT_LAYERS, HIDEOUT_LAYOUT, HIDEOUT_MAP, HIDEOUT_POSES, HIDEOUT_RESTING, HIDEOUT_SKY_TILE, HIDEOUT_WALK_SPEED,
+  HIDEOUT_IMAGE_URLS, HIDEOUT_LAYERS, HIDEOUT_LAYOUT, HIDEOUT_MAP, HIDEOUT_PILLAR_SHIFT_X, HIDEOUT_POSES, HIDEOUT_RESTING, HIDEOUT_SKY_TILE, HIDEOUT_WALK_SPEED,
   hideoutRestingBox, type HideoutPersonId,
 } from "./provisionalGovernmentHideout";
 import { playUnit3SfxFile, preloadUnit3SfxFile, type Chapter3SfxHandle } from "../../audio/chapter3ProceduralSfx";
@@ -29,26 +29,42 @@ import { UNIT3_FLOOR5_RECORDS } from "../../../data/chapter3/floor5Stories";
  * play. Unmount / skip / end stop every timer and sound; nothing of the map survives the screen.
  */
 type ActorId = HideoutPersonId;
-type PoseId = HideoutPersonId | "denebCast";
-const POSES: Record<PoseId, EventMapPose> = {
-  ...HIDEOUT_POSES,
-  // 데네브's existing spell pose (the Floor 3 barrier stance), same body scale
-  denebCast: { ...U3EM_POSES.denebDefense, visibleH: U3EM_POSES.denebDefense.visibleH * (HIDEOUT_POSES.deneb.visibleH / U3EM_POSES.deneb.visibleH) },
-};
+type PoseId = HideoutPersonId; // Hotfix 1: 데네브 keeps her standing pose while healing (no spell / defence pose)
+const POSES: Record<PoseId, EventMapPose> = HIDEOUT_POSES;
 type Actor = EventMapActorState & { pose: PoseId };
-type Vfx = { heal: number; healWeak: boolean; stain: number };
+/**
+ * Hotfix 1 healing VFX (supplied sheets, 128×96 frames, anchor body_center 64,48): Healing_Start once → Healing_Loop
+ * (looping) → either a fade, or (weak attempt) Healing_Blocked once in place right after a Loop cycle ends.
+ */
+type Vfx = { n: number; kind: "start" | "loop" | "blocked"; weak: boolean; fading: boolean; block: boolean };
 type Scene = {
   actors: Record<ActorId, Actor>;
   cameraFocus: number; cameraMs: number;
   curtain: boolean; curtainMs: number;
   record: boolean; highlight: boolean; bandage: boolean;
   vfx: Vfx | null;
+  /** the "!" over 루나's head (one-shot; 0 = none) */
+  alarm: number; alarmX: number;
 };
 
-const HEAL_SFX_URL = `${import.meta.env.BASE_URL}assets/audio/heal-sfx.mp3`;
-const STAIN_SHEET = `${import.meta.env.BASE_URL}assets/chapter3/floor2/vfx/informer-shadow-fog.png`; // PixelFX smoke-burst (existing)
+const HEAL_SFX_URL = `${import.meta.env.BASE_URL}assets/audio/sfx/unit3-f6/heal.mp3`; // supplied Heal_SFX (3.0 s)
+const F6_VFX = `${import.meta.env.BASE_URL}assets/chapter3/floor6/vfx/`;
+export const UNIT3_FLOOR6_HEAL_VFX = {
+  start: { src: `${F6_VFX}healing-start-12f.png`, cols: 4, rows: 3, frames: 12, fps: 15 },
+  loop: { src: `${F6_VFX}healing-loop-24f.png`, cols: 6, rows: 4, frames: 24, fps: 16 },
+  blocked: { src: `${F6_VFX}healing-blocked-12f.png`, cols: 4, rows: 3, frames: 12, fps: 16 },
+  frameW: 128, frameH: 96, anchorX: 64, anchorY: 48,
+  /**
+   * map px per sheet px (pixel art, nearest-neighbour): the sparkles cover ≈ 40 of the 128 px, so ×5 keeps the
+   * light round the legs (≈ 200 map px) without covering 아론 · 테오; the weak attempt is smaller and dimmer
+   */
+  scale: 5, weakScale: 4, weakOpacity: 0.6,
+} as const;
+/** 테오's automatic line stays this long after it is shown (no 「다음」), then closes by itself */
+export const UNIT3_FLOOR6_AUTO_LINE_MS = 1800;
 export const UNIT3_FLOOR6_EVENT_MAP_IMAGE_URLS: string[] = [
-  ...HIDEOUT_IMAGE_URLS, POSES.denebCast.src, U3EM_IMAGES.memoryAwakening, STAIN_SHEET, UNIT3_FLOOR6_BANDAGE_ILLUST, UNIT3_FLOOR5_RECORDS.confirm,
+  ...HIDEOUT_IMAGE_URLS, UNIT3_FLOOR6_HEAL_VFX.start.src, UNIT3_FLOOR6_HEAL_VFX.loop.src, UNIT3_FLOOR6_HEAL_VFX.blocked.src,
+  U3EM_IMAGES.exclamation, UNIT3_FLOOR6_BANDAGE_ILLUST, UNIT3_FLOOR5_RECORDS.confirm,
 ];
 
 const L = HIDEOUT_LAYOUT;
@@ -62,7 +78,7 @@ const initialScene = (): Scene => ({
     lee: actor("lee", L.patriots.lee, "R", 6), yun: actor("yun", L.patriots.yun, "R", 7), kimgu: actor("kimgu", L.patriots.kimgu, "L", 8),
   },
   cameraFocus: L.entranceCamera, cameraMs: 0, curtain: true, curtainMs: 0,
-  record: false, highlight: false, bandage: false, vfx: null,
+  record: false, highlight: false, bandage: false, vfx: null, alarm: 0, alarmX: 0,
 });
 
 class Cancelled extends Error {}
@@ -79,8 +95,12 @@ export function Unit3Floor6EventMap({ playerName, playerStatus, onComplete }: {
   const [part, setPart] = useState<"door" | "map">("door");
   const [scene, setScene] = useState<Scene>(() => ({ ...initialScene(), curtain: false }));
   const [entered, setEntered] = useState(false);
-  const [segment, setSegment] = useState<{ key: Unit3Floor6MapSegmentKey; sequence: StorySequence } | null>(null);
+  const [segment, setSegment] = useState<{ key: Unit3Floor6MapSegmentKey; sequence: StorySequence; autoMs?: number } | null>(null);
   const segmentDone = useRef<(() => void) | null>(null);
+  /** resolved when the weak attempt's Healing_Blocked has played out */
+  const healGone = useRef<(() => void) | null>(null);
+  /** last Healing_Loop frame drawn (to catch the end of a cycle even if a slow frame clock skips frame 24) */
+  const loopFrame = useRef(-1);
   const timers = useRef(new Set<number>());
   const cancelledRef = useRef(false);
   const doneRef = useRef(false);
@@ -122,6 +142,8 @@ export function Unit3Floor6EventMap({ playerName, playerStatus, onComplete }: {
     timers.current.clear();
     stopSounds(200);
     segmentDone.current = null;
+    setScene((current) => ({ ...current, vfx: null, alarm: 0 }));
+    setSegment(null);
     onCompleteRef.current();
   }, []);
 
@@ -144,7 +166,6 @@ export function Unit3Floor6EventMap({ playerName, playerStatus, onComplete }: {
     const patchActor = (id: ActorId, patch: Partial<Actor>) => set((current) => ({ ...current, actors: { ...current.actors, [id]: { ...current.actors[id], ...patch } } }));
     const at = Object.fromEntries(Object.entries(initialScene().actors).map(([id, a]) => [id, a.x])) as Record<ActorId, number>;
     const poseOf = Object.fromEntries(Object.entries(initialScene().actors).map(([id, a]) => [id, a.pose])) as Record<ActorId, PoseId>;
-    const swap = (id: ActorId, pose: PoseId, facing?: "L" | "R") => { poseOf[id] = pose; patchActor(id, { pose, moveMs: 0, walking: false, ...(facing ? { facing } : {}) }); };
     const TURN_MS = 160;
     /** turn toward the target → short beat → real position move with the walk on → standing on arrival. */
     const walkTo = (id: ActorId, x: number, speed = HIDEOUT_WALK_SPEED, delayMs = 0) => {
@@ -186,12 +207,14 @@ export function Unit3Floor6EventMap({ playerName, playerStatus, onComplete }: {
       timers.current.add(window.setTimeout(() => camera(cameraTo, ms), delay));
     };
     const curtain = (closed: boolean, ms: number) => set((current) => ({ ...current, curtain: closed, curtainMs: ms }));
-    const say = (key: Unit3Floor6MapSegmentKey) => new Promise<void>((resolve, reject) => {
+    const say = (key: Unit3Floor6MapSegmentKey, autoMs?: number) => new Promise<void>((resolve, reject) => {
       if (cancelledRef.current) { reject(new Cancelled()); return; }
       segmentDone.current = () => { segmentDone.current = null; setSegment(null); if (cancelledRef.current) reject(new Cancelled()); else resolve(); };
-      setSegment({ key, sequence: UNIT3_FLOOR6_MAP_SEGMENTS[key] });
+      setSegment({ key, sequence: UNIT3_FLOOR6_MAP_SEGMENTS[key], autoMs });
     });
+    /** the heal SFX: once per attempt, never overlapping (a previous one still playing is stopped first) */
     const sound = (level: number) => {
+      stopSounds(80);
       const handle = playUnit3SfxFile(HEAL_SFX_URL, { level });
       sounds.current.add(handle);
       void handle.ended.then(() => sounds.current.delete(handle));
@@ -222,13 +245,24 @@ export function Unit3Floor6EventMap({ playerName, playerStatus, onComplete }: {
       camera(L.roomCamera, 600);
       await wait(600);
       await say("found");
-      // 4) 루나 walks toward 테오 (dialogue hidden) and is stopped at the moment of 테오's line
-      const lunaWalk = walkTo("luna", L.lunaTowardTheo);
-      // her real position is followed (not a timer), so she always stops at her place whatever the frame rate
-      for (let i = 0; i < 400 && currentX("luna") < L.lunaStop; i += 1) await wait(30);
-      freeze("luna");
+      // 4) (dialogue hidden) 루나 walks right toward 테오; while she is still walking 테오's AUTOMATIC line shows (same
+      //    dialogue design, no 「다음」) and closes by itself; the moment it is gone she freezes where she really is,
+      //    the "!" plays once over her head, then the click dialogue goes on.
+      const lunaWalk = walkTo("luna", L.lunaTowardTheo, L.lunaSpeed);
       void lunaWalk.arrival.catch(() => undefined);
-      await say("stop");
+      for (let i = 0; i < 400 && currentX("luna") < L.lunaAutoLineAt; i += 1) await wait(30);
+      // the line closes by itself once she reaches lunaAutoLineClose (≈ 1.8 s at her pace) — tied to her real
+      // position, so she is always still walking while it shows; the player's own auto-advance is only a fallback
+      let lineOpen = true;
+      const autoLine = say("stop", UNIT3_FLOOR6_AUTO_LINE_MS + 900).finally(() => { lineOpen = false; });
+      for (let i = 0; i < 400 && lineOpen && currentX("luna") < L.lunaAutoLineClose; i += 1) await wait(30);
+      if (lineOpen) segmentDone.current?.();
+      await autoLine;
+      const lunaAt = freeze("luna");
+      set((current) => ({ ...current, alarm: current.alarm + 1, alarmX: lunaAt }));
+      await wait(Math.round((12 / 7) * 1000) + 80); // the "!" (12 frames at 7 fps) plays once and is removed
+      set((current) => ({ ...current, alarm: 0 }));
+      await wait(150);
       await say("doubt");
       // 5) 연락원의 확인 기록: shown → (dialogue hidden) the mark and the duties glow briefly → talk → hidden
       set((current) => ({ ...current, record: true }));
@@ -242,31 +276,35 @@ export function Unit3Floor6EventMap({ playerName, playerStatus, onComplete }: {
       set((current) => ({ ...current, record: false }));
       await wait(800);
       await say("circumstances");
-      // 6) 데네브 walks to 아론's legs → spell pose → healing light (gathers, scatters; nothing changes)
+      // 6) 데네브 walks to 아론's legs (walking → standing, no other pose) → Healing_Start once + Heal_SFX →
+      //    Healing_Loop → 아론's line → the light fades away (nothing about 아론 changes)
+      const START_MS = Math.round((12 / 15) * 1000), LOOP_MS = Math.round((24 / 16) * 1000), BLOCKED_MS = Math.round((12 / 16) * 1000);
       await walkTo("deneb", L.treatment.deneb).arrival;
-      swap("deneb", "denebCast", "R");
+      patchActor("deneb", { facing: "R" });
       await wait(300);
-      sound(0.5);
-      set((current) => ({ ...current, vfx: { heal: (current.vfx?.heal ?? 0) + 1, healWeak: false, stain: 0 } }));
-      await wait(900);
+      sound(0.55);
+      set((current) => ({ ...current, vfx: { n: (current.vfx?.n ?? 0) + 1, kind: "start", weak: false, fading: false, block: false } }));
+      await wait(START_MS + 700); // Start → Loop (switched on Start's last frame)
       await say("heal");
-      await wait(400);
+      set((current) => current.vfx ? { ...current, vfx: { ...current.vfx, fading: true } } : current);
+      await wait(650);
       set((current) => ({ ...current, vfx: null }));
+      await wait(250);
       await say("healFailed");
-      // weak light, a faint dark stain blocks it, both fade (no attack, no damage)
-      sound(0.28);
-      set((current) => ({ ...current, vfx: { heal: (current.vfx?.heal ?? 0) + 2, healWeak: true, stain: 0 } }));
-      await wait(700);
-      set((current) => current.vfx ? { ...current, vfx: { ...current.vfx, stain: current.vfx.stain + 1 } } : current);
-      await wait(1900);
+      // the weak attempt: Start → one Loop cycle → Healing_Blocked once in the same place (no sound) → gone
+      sound(0.32);
+      set((current) => ({ ...current, vfx: { n: (current.vfx?.n ?? 0) + 1, kind: "start", weak: true, fading: false, block: true } }));
+      // Healing_Blocked removes itself on its last frame; the timer only guards a stalled frame clock
+      await Promise.race([new Promise<void>((resolve) => { healGone.current = resolve; }), wait(START_MS + LOOP_MS * 2 + BLOCKED_MS + 1200)]);
+      healGone.current = null;
       set((current) => ({ ...current, vfx: null }));
-      swap("deneb", "deneb", "R");
       await wait(400);
       await say("blocked");
-      // 7) first aid: the guard back near the entrance, 카프 · 카이든 to their own places, 루나 steps a little
+      // 7) first aid: the guard back near the entrance (right of the pillar), 카프 · 카이든 to their own places;
+      //    루나 stays where she stopped (clear of 카프 and 데네브)
       const guardBack = walkTo("guard", L.treatment.guard);
       await wait(700);
-      const places = [walkTo("kaf", L.treatment.kaf), walkTo("kaiden", L.treatment.kaiden), walkTo("luna", L.treatment.luna)];
+      const places = [walkTo("kaf", L.treatment.kaf), walkTo("kaiden", L.treatment.kaiden)];
       await Promise.all([guardBack.arrival, ...places.map((walk) => walk.arrival)]);
       (["kaf", "kaiden", "luna", "deneb"] as const).forEach((id) => patchActor(id, { facing: "R" }));
       patchActor("guard", { facing: "R" });
@@ -336,21 +374,37 @@ export function Unit3Floor6EventMap({ playerName, playerStatus, onComplete }: {
             <EventMapActor key={id} id={id} actor={a} pose={POSES[a.pose]} groundY={HIDEOUT_MAP.feetY} phaseMs={(a.z * 137) % 560} />
           ))}
           {/* the pillar: one world layer in front of every person (z above all actors), no collision */}
-          <img className="u3f6em-layer u3f6em-pillar" src={HIDEOUT_LAYERS.pillar} alt="" draggable={false} data-testid="u3f6-pillar" />
+          <img className="u3f6em-layer u3f6em-pillar" src={HIDEOUT_LAYERS.pillar} alt="" draggable={false} data-testid="u3f6-pillar"
+            style={{ left: HIDEOUT_PILLAR_SHIFT_X }} />
+          {scene.alarm > 0 && (
+            <GridSprite key={`alarm-${scene.alarm}`} className="u3f6em-alarm" src={U3EM_IMAGES.exclamation} cols={12} rows={1} frames={12} fps={7}
+              frameW={60} frameH={60} scale={1.5} loop={false} onEnd={() => setScene((current) => ({ ...current, alarm: 0 }))}
+              style={{ left: scene.alarmX - 45, top: HIDEOUT_MAP.feetY - HIDEOUT_POSES.luna.visibleH - 100 }} />
+          )}
           {scene.vfx && (() => {
-            // healing light (existing holy light sheet) round 아론's legs; the weak cast is smaller and dimmer, and a
-            // faint dark stain (existing smoke-burst sheet) blocks it and fades — no attack, no damage
-            const healScale = scene.vfx.healWeak ? 0.95 : 1.2;
+            const v = scene.vfx, H = UNIT3_FLOOR6_HEAL_VFX;
+            const s = v.weak ? H.weakScale : H.scale;
+            const sheet = H[v.kind];
+            const toLoop = () => setScene((current) => current.vfx && current.vfx.n === v.n && current.vfx.kind === "start" ? { ...current, vfx: { ...current.vfx, kind: "loop" } } : current);
+            const toBlocked = (index: number) => {
+              const previous = loopFrame.current;
+              loopFrame.current = index;
+              const wrapped = previous > index; // a whole cycle ended between two drawn frames
+              if (index !== H.loop.frames - 1 && !wrapped) return;
+              loopFrame.current = -1000; // once
+              // Blocked frame 1 = Loop frame 1, so it takes over right after Loop's last frame (never both at once)
+              const id = window.setTimeout(() => { timers.current.delete(id); if (cancelledRef.current) return; setScene((current) => current.vfx && current.vfx.n === v.n && current.vfx.kind === "loop" && current.vfx.block
+                ? { ...current, vfx: { ...current.vfx, kind: "blocked" } } : current); }, Math.round(1000 / H.loop.fps));
+              timers.current.add(id);
+            };
+            const gone = () => { setScene((current) => current.vfx && current.vfx.n === v.n ? { ...current, vfx: null } : current); healGone.current?.(); };
             return (
-              <div className="u3f6em-vfx">
-                <GridSprite key={`heal-${scene.vfx.heal}`} className="u3f6em-heal" src={U3EM_IMAGES.memoryAwakening}
-                  cols={U3EM_MEMORY_VFX.cols} rows={U3EM_MEMORY_VFX.rows} frames={U3EM_MEMORY_VFX.frames} fps={U3EM_MEMORY_VFX.fps}
-                  frameW={U3EM_MEMORY_VFX.frameW} frameH={U3EM_MEMORY_VFX.frameH} scale={healScale} loop={false}
-                  style={{ left: legs.x - U3EM_MEMORY_VFX.pivotX * healScale, top: legs.y + 40 - U3EM_MEMORY_VFX.pivotY * healScale, opacity: scene.vfx.healWeak ? 0.55 : 1 }} />
-                {scene.vfx.stain > 0 && (
-                  <GridSprite key={`stain-${scene.vfx.stain}`} className="u3f6em-stain" src={STAIN_SHEET} cols={8} rows={1} frames={8} fps={6}
-                    frameW={260} frameH={260} scale={0.8} loop={false} style={{ left: legs.x - 130 * 0.8, top: legs.y + 14 - 156 * 0.8 }} />
-                )}
+              <div className={`u3f6em-vfx ${v.fading ? "is-fading" : ""}`} data-heal-kind={v.kind} data-heal-weak={v.weak ? "1" : "0"}>
+                <GridSprite key={`heal-${v.n}-${v.kind}`} className="u3f6em-heal" src={sheet.src} cols={sheet.cols} rows={sheet.rows} frames={sheet.frames}
+                  fps={sheet.fps} frameW={H.frameW} frameH={H.frameH} scale={s} loop={v.kind === "loop"}
+                  onEnd={v.kind === "start" ? toLoop : v.kind === "blocked" ? gone : undefined}
+                  onFrame={v.kind === "loop" && v.block ? toBlocked : undefined}
+                  style={{ left: legs.x - H.anchorX * s, top: legs.y - H.anchorY * s, opacity: v.weak ? H.weakOpacity : 1 }} />
               </div>
             );
           })()}
@@ -366,9 +420,10 @@ export function Unit3Floor6EventMap({ playerName, playerStatus, onComplete }: {
       </div>
       <div className={`u3em-curtain ${scene.curtain ? "is-closed" : ""}`} style={{ transitionDuration: `${scene.curtainMs}ms` }} />
       {segment && (
-        <div className="u3em-dialogue">
+        <div className="u3em-dialogue" data-auto={segment.autoMs ? "1" : "0"}>
           <StoryPlayer key={segment.key} sequence={segment.sequence} playerName={playerName} playerStatus={playerStatus}
-            presentationMode="baseCampOverlay" onNavigate={() => undefined} onComplete={() => segmentDone.current?.()} />
+            presentationMode="baseCampOverlay" onNavigate={() => undefined} onComplete={() => segmentDone.current?.()}
+            autoAdvanceMs={segment.autoMs} />
         </div>
       )}
       {/* One skip button (the existing 「건너뛰기」 design) for the door and the whole map. */}

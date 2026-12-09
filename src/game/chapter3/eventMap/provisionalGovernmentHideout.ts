@@ -56,14 +56,30 @@ export const HIDEOUT_POSES = {
 export type HideoutPersonId = keyof typeof HIDEOUT_POSES;
 
 /**
- * 테오 and 아론 resting (one supplied image with both; no separate standing). Sized by body, not canvas: 테오's
- * head in this image is ~1.25× the standing heads at the same canvas scale, so it is drawn at 0.4 map px per
- * source px; its bottom alpha row (845 of 900) sits on the feet line.
+ * Phase 7 Hotfix 1: the pillar layer is drawn shifted left by this many map px (its columns 4088–4191 → 3788–3891)
+ * so the whole party fits right of it in the resting room. Nothing else of the pillar is painted elsewhere.
+ */
+export const HIDEOUT_PILLAR_SHIFT_X = -300;
+/** the pillar's drawn columns (alpha > 0) on the map after the shift */
+export const HIDEOUT_PILLAR_SPAN = { left: 4088 + HIDEOUT_PILLAR_SHIFT_X, right: 4191 + HIDEOUT_PILLAR_SHIFT_X } as const;
+
+/**
+ * Phase 7 Hotfix 1: the party's standing PNGs are drawn at (visibleH / source alpha height) map px per source px;
+ * the resting image uses the same ratio (the mean of 루나 · 카이든 · 카프 · 데네브, ≈ 0.457), not a box fit.
+ */
+const PARTY_RATIO = (["luna", "kaiden", "kaf", "deneb"] as const)
+  .map((id) => HIDEOUT_POSES[id].visibleH / (HIDEOUT_POSES[id].bottom - HIDEOUT_POSES[id].top))
+  .reduce((sum, ratio) => sum + ratio, 0) / 4;
+export const HIDEOUT_PARTY_SOURCE_RATIO = PARTY_RATIO;
+
+/**
+ * 테오 and 아론 resting (one supplied image with both; no separate standing), drawn at the party's source px ratio
+ * (aspect kept); its bottom alpha row (845 of 900) sits on the feet line.
  */
 export const HIDEOUT_RESTING = {
-  src: `${F6}standing/theo-aron-resting.png`, w: 1200, h: 900, bottom: 845, scale: 0.4,
-  /** centre x of the image on the map (right room; visible bed from x ≈ 5263 to 5711) */
-  x: 5480,
+  src: `${F6}standing/theo-aron-resting.png`, w: 1200, h: 900, bottom: 845, scale: PARTY_RATIO,
+  /** centre x of the image on the map: right edge ≈ 5750 (visible bed from x ≈ 5228) */
+  x: 5750 - (1200 * PARTY_RATIO) / 2,
   /** 아론's legs under the blanket (source px) — where the healing light and the dark stain play */
   aronLegs: { x: 430, y: 600 },
   /** 테오 (source px, head) — where 루나 walks toward */
@@ -91,22 +107,27 @@ export const HIDEOUT_LAYOUT = {
   patriots: { luna: 2060, kaiden: 2245, kaf: 2425, deneb: 2605, guard: 2780, lee: 2960, yun: 3110, kimgu: 3265 },
   patriotsCamera: 2660,
   /**
-   * C · the resting room (camera fixed on the right screen 3840–5760): 루나 (last in line) waits just left of the
-   * pillar, the others between the pillar (4097–4180) and the bed — no one behind the pillar while talking.
+   * C · the resting room (camera fixed on the right screen 3840–5760): all five stop right of the pillar
+   * (3788–3891) in the order 루나 · 카이든 · 카프 · 데네브 · 경비, ≥ 10 px apart, the bed (from ≈ 5228) clear.
    */
-  room: { luna: 3985, kaiden: 4275, kaf: 4450, deneb: 4625, guard: 4790 },
+  room: { luna: 3990, kaiden: 4180, kaf: 4365, deneb: 4548, guard: 4720 },
   roomCamera: 4800,
   /**
-   * 루나 walks toward 테오 (passing behind the pillar and the line) and is stopped at 테오's line once she reaches
-   * lunaStop; her walk never goes past lunaTowardTheo, so even a late stop leaves 데네브's treatment spot free.
+   * 루나 walks right toward 테오 (passing behind the line) at a slightly hurried pace; 테오's automatic line is shown
+   * once she passes lunaAutoLineAt, and she freezes where she is the moment it closes (lunaAutoLineClose). lunaTowardTheo is the
+   * farthest she can get (clear of 데네브's treatment spot); lunaStop is the nearest place clear of the guard.
    */
-  lunaStop: 4950,
-  lunaTowardTheo: 4985,
+  lunaStop: 4885,
+  lunaTowardTheo: 4955,
+  lunaSpeed: 250,
+  lunaAutoLineAt: 4440,
+  /** 테오's automatic line closes when 루나 reaches this (≈ 1.86 s after it showed); she freezes right there */
+  lunaAutoLineClose: 4905,
   /**
    * The treatment: 데네브 beside 아론's legs (right of 루나, left of the bed); the guard goes back near the
-   * entrance first, then 카프 and 카이든 take their own places; 루나 only steps a little.
+   * entrance (right of the pillar) first, then 카프 and 카이든 take their own places; 루나 stays.
    */
-  treatment: { deneb: 5165, luna: 4975, kaf: 4800, kaiden: 4620, guard: 4300 },
+  treatment: { deneb: 5135, kaf: 4640, kaiden: 4440, guard: 4010 },
   /** the end: everyone turns left and walks a short way toward the door */
   exitDistance: 360,
 } as const;

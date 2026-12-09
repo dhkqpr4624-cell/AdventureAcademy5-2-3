@@ -38,6 +38,11 @@ type StoryPlayerProps = {
   hiddenBaseCampNpcIds?: readonly string[];
   /** Chapter-specific stage renderers keyed by setStagePhase.stageId (rendered under the dialogue UI). */
   stageRenderers?: Readonly<Record<string, (phase: string, revision: number) => ReactNode>>;
+  /**
+   * Phase 7 Hotfix 1 (opt-in, default off): every dialogue / narration line advances by itself this many ms after
+   * it is shown, and the 「다음」 button is not shown (an automatic line in the same dialogue design).
+   */
+  autoAdvanceMs?: number;
 };
 
 const INITIAL_RENDER_STATE: StoryRenderState = {
@@ -205,6 +210,7 @@ export function StoryPlayer({
   playerName = "",
   hiddenBaseCampNpcIds,
   stageRenderers,
+  autoAdvanceMs,
 }: StoryPlayerProps) {
   const steps = useMemo(
     () => sequence.scenes.flatMap((scene) => scene.steps),
@@ -428,6 +434,15 @@ export function StoryPlayer({
     const target = nextId ? steps.findIndex((step) => step.id === nextId) : -1;
     setStepIndex((current) => target >= 0 ? target : current + 1);
   };
+
+  // Phase 7 Hotfix 1: automatic lines (only when autoAdvanceMs is given)
+  const advanceRef = useRef(advance);
+  advanceRef.current = advance;
+  useEffect(() => {
+    if (!autoAdvanceMs || !canAdvance) return;
+    const timer = window.setTimeout(() => advanceRef.current(), autoAdvanceMs);
+    return () => window.clearTimeout(timer);
+  }, [autoAdvanceMs, canAdvance, stepIndex]);
 
   const skip = () => {
     const target = sequence.skipTarget;
@@ -719,7 +734,7 @@ export function StoryPlayer({
               </p>
             </div>
           </div>
-          {currentStep?.type !== "choice" && <button
+          {currentStep?.type !== "choice" && !autoAdvanceMs && <button
             type="button"
             className="story-next-button"
             disabled={!canAdvance}
