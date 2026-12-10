@@ -200,7 +200,7 @@ export function runChapter3Phase4Checks(): void {
   assert([UNIT3_FLOOR3_START_STORY, UNIT3_FLOOR3_MID_STORY, ...UNIT3_FLOOR3_STORY_ROOM_STORIES, UNIT3_FLOOR3_POST_EVENTS_STORY].flatMap(kafSpeakers).every((id) => id === "kaf"), "floor 3 rooms: 개화기 portraits");
   assert(UNIT3_KAF_PERIOD_ACTOR.portraits.angry?.imageUrl?.endsWith("kaf-period/angry.png") && BARRIER_SPAWN_SFX_URL.endsWith("assets/audio/sfx/barrier-spawn.wav"), "hotfix 2 assets wired");
 
-  assert(UNIT3_DEBUG_FLOORS.map((floor) => floor.floorId).join(",") === "unit3-floor-1,unit3-floor-2,unit3-floor-3,unit3-floor-4,unit3-floor-5,unit3-floor-6", "debug floors = implemented floors");
+  assert(UNIT3_DEBUG_FLOORS.map((floor) => floor.floorId).join(",") === "unit3-floor-1,unit3-floor-2,unit3-floor-3,unit3-floor-4,unit3-floor-5,unit3-floor-6,unit3-floor-7", "debug floors = implemented floors");
   const early = createUnit3DebugStart(UNIT3_FLOOR3_ID, "early");
   assert(early.floorRun === null && getUnit3Floor3QuestPhase(early.state) === "notAccepted" && !isKafAtBaseCamp(early.state), "debug 3층 초반: quest offerable, 카프 not joined");
   assert(early.state.questState["quest-unit3-floor-1"] === "completed" && early.state.questState[UNIT3_FLOOR2_QUEST_ID] === "completed", "debug 초반: floors 1–2 completed");

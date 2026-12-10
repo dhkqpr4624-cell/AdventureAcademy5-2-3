@@ -43,6 +43,12 @@ export const DUNGEON_FLOOR_TITLES: DungeonFloorTitle[] = [
     subtitle: "3·1 운동 이후 통치 방식 변화와 달라진 사회 및 생활(2)",
   },
   {
+    floor: 7,
+    floorId: "unit3-floor-7",
+    title: "던전 7층",
+    subtitle: "8·15 광복과 달라진 생활",
+  },
+  {
     floor: 1,
     floorId: "floor-1",
     title: "던전 1층",

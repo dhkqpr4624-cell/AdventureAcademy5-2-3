@@ -13,6 +13,7 @@ import {
 import { UNIT3_FLOOR4_ACHIEVEMENT, UNIT3_FLOOR4_ID, UNIT3_FLOOR4_QUEST_ID, UNIT3_FLOOR4_SPECIAL_REWARD, UNIT3_FLOOR4_TITLE } from "./unit3Floor4";
 import { UNIT3_FLOOR5_ACHIEVEMENT, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_QUEST_ID, UNIT3_FLOOR5_SPECIAL_REWARD, UNIT3_FLOOR5_TITLE } from "./unit3Floor5";
 import { UNIT3_FLOOR6_ACHIEVEMENT, UNIT3_FLOOR6_ID, UNIT3_FLOOR6_QUEST_ID, UNIT3_FLOOR6_SPECIAL_REWARD, UNIT3_FLOOR6_TITLE } from "./unit3Floor6";
+import { UNIT3_FLOOR7_ACHIEVEMENT, UNIT3_FLOOR7_ID, UNIT3_FLOOR7_QUEST_ID, UNIT3_FLOOR7_SPECIAL_REWARD, UNIT3_FLOOR7_TITLE } from "./unit3Floor7";
 
 /**
  * Unit 3 achievements and special rewards (Phase 3 hotfix).
@@ -87,6 +88,13 @@ export const UNIT3_FLOOR_ACHIEVEMENTS: readonly Unit3FloorAchievementSpec[] = [
     floorId: UNIT3_FLOOR6_ID, floorLabel: "던전 6층", floorTitle: UNIT3_FLOOR6_TITLE, questId: UNIT3_FLOOR6_QUEST_ID,
     achievement: UNIT3_FLOOR6_ACHIEVEMENT, rewardItemId: UNIT3_FLOOR6_SPECIAL_REWARD.itemId,
     requiredCorrect: UNIT3_FLOOR6_SPECIAL_REWARD.requiredCorrect, legacyGrantFlag: "unit3-floor-6:no-legacy-grant",
+  },
+  {
+    // Phase 8. Never handed out before, so the legacy flag is never set. Floor 7 records correct answers only from
+    // a SUCCESSFUL escort attempt (a failed attempt adds nothing).
+    floorId: UNIT3_FLOOR7_ID, floorLabel: "던전 7층", floorTitle: UNIT3_FLOOR7_TITLE, questId: UNIT3_FLOOR7_QUEST_ID,
+    achievement: UNIT3_FLOOR7_ACHIEVEMENT, rewardItemId: UNIT3_FLOOR7_SPECIAL_REWARD.itemId,
+    requiredCorrect: UNIT3_FLOOR7_SPECIAL_REWARD.requiredCorrect, legacyGrantFlag: "unit3-floor-7:no-legacy-grant",
   },
 ];
 

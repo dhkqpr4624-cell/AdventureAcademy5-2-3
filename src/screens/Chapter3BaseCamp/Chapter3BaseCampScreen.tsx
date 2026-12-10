@@ -69,11 +69,19 @@ import {
   UNIT3_FLOOR6_DENEB_ACTIVE_STORY, UNIT3_FLOOR6_DENEB_AFTER_STORY, UNIT3_FLOOR6_KAIDEN_ACTIVE_STORY, UNIT3_FLOOR6_KAIDEN_AFTER_STORY,
   UNIT3_FLOOR6_QUEST_ACCEPTED_CHECKPOINT, UNIT3_FLOOR6_QUEST_COMPLETE_STORY, UNIT3_FLOOR6_QUEST_OFFER_STORY,
 } from "../../data/chapter3/floor6Stories";
+import {
+  UNIT3_FLOOR7_ACHIEVEMENT, UNIT3_FLOOR7_FLAGS, UNIT3_FLOOR7_ID, UNIT3_FLOOR7_QUEST_ID, UNIT3_FLOOR7_QUEST_TITLE, UNIT3_FLOOR7_REWARD, UNIT3_FLOOR7_TITLE,
+  acceptUnit3Floor7Quest, completeUnit3Floor7Quest, getUnit3Floor7QuestPhase, isAronTheoAtBaseCamp,
+} from "../../game/chapter3/unit3Floor7";
+import {
+  UNIT3_FLOOR7_DENEB_ACTIVE_STORY, UNIT3_FLOOR7_DENEB_AFTER_STORY, UNIT3_FLOOR7_KAIDEN_ACTIVE_STORY, UNIT3_FLOOR7_KAIDEN_AFTER_STORY,
+  UNIT3_FLOOR7_QUEST_ACCEPTED_CHECKPOINT, UNIT3_FLOOR7_QUEST_COMPLETE_STORY, UNIT3_FLOOR7_QUEST_OFFER_STORY,
+} from "../../data/chapter3/floor7Stories";
 import { HOPE_D2_INTRO_FLAG, getHopeShownTotal, markHopeShown, needsHopeD2Intro, planHopeArrival } from "../../game/hope/hopeSystem";
 import { HopeGauge, useHopeAbsorb } from "../../game/hope/HopeGauge";
 
-type Unit3CampFloorId = typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID | typeof UNIT3_FLOOR4_ID | typeof UNIT3_FLOOR5_ID | typeof UNIT3_FLOOR6_ID;
-const UNIT3_CAMP_FLOORS: readonly Unit3CampFloorId[] = [UNIT3_FLOOR1_ID, UNIT3_FLOOR2_ID, UNIT3_FLOOR3_ID, UNIT3_FLOOR4_ID, UNIT3_FLOOR5_ID, UNIT3_FLOOR6_ID];
+type Unit3CampFloorId = typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID | typeof UNIT3_FLOOR4_ID | typeof UNIT3_FLOOR5_ID | typeof UNIT3_FLOOR6_ID | typeof UNIT3_FLOOR7_ID;
+const UNIT3_CAMP_FLOORS: readonly Unit3CampFloorId[] = [UNIT3_FLOOR1_ID, UNIT3_FLOOR2_ID, UNIT3_FLOOR3_ID, UNIT3_FLOOR4_ID, UNIT3_FLOOR5_ID, UNIT3_FLOOR6_ID, UNIT3_FLOOR7_ID];
 const CAMP_FLOOR_INFO: Record<Unit3CampFloorId, { label: string; title: string; questId: string; finalFlag: string }> = {
   [UNIT3_FLOOR1_ID]: { label: "던전 1층", title: UNIT3_FLOOR1_TITLE, questId: UNIT3_FLOOR1_QUEST_ID, finalFlag: UNIT3_FLOOR1_FLAGS.finalStory },
   [UNIT3_FLOOR2_ID]: { label: "던전 2층", title: UNIT3_FLOOR2_TITLE, questId: UNIT3_FLOOR2_QUEST_ID, finalFlag: UNIT3_FLOOR2_FLAGS.finalStory },
@@ -81,6 +89,7 @@ const CAMP_FLOOR_INFO: Record<Unit3CampFloorId, { label: string; title: string; 
   [UNIT3_FLOOR4_ID]: { label: "던전 4층", title: UNIT3_FLOOR4_TITLE, questId: UNIT3_FLOOR4_QUEST_ID, finalFlag: UNIT3_FLOOR4_FLAGS.finalStory },
   [UNIT3_FLOOR5_ID]: { label: "던전 5층", title: UNIT3_FLOOR5_TITLE, questId: UNIT3_FLOOR5_QUEST_ID, finalFlag: UNIT3_FLOOR5_FLAGS.finalStory },
   [UNIT3_FLOOR6_ID]: { label: "던전 6층", title: UNIT3_FLOOR6_TITLE, questId: UNIT3_FLOOR6_QUEST_ID, finalFlag: UNIT3_FLOOR6_FLAGS.finalStory },
+  [UNIT3_FLOOR7_ID]: { label: "던전 7층", title: UNIT3_FLOOR7_TITLE, questId: UNIT3_FLOOR7_QUEST_ID, finalFlag: UNIT3_FLOOR7_FLAGS.finalStory },
 };
 const HEAL_SFX_URL = `${import.meta.env.BASE_URL}assets/audio/heal-sfx.mp3`;
 
@@ -106,7 +115,9 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   const kafAtCamp = isKafAtBaseCamp(game);
   // Phase 5: 루나 from the moment the Floor 4 story ends (saved there, before the report).
   const lunaAtCamp = isLunaAtBaseCamp(game);
-  const npcViews = useMemo(() => createChapter3BaseCampNpcs({ kaf: kafAtCamp, luna: lunaAtCamp }), [kafAtCamp, lunaAtCamp]);
+  // Phase 8: 아론 · 테오 from the moment a successful Floor 7 ends (saved there, before the report).
+  const aronTheoAtCamp = isAronTheoAtBaseCamp(game);
+  const npcViews = useMemo(() => createChapter3BaseCampNpcs({ kaf: kafAtCamp, luna: lunaAtCamp, aronTheo: aronTheoAtCamp }), [kafAtCamp, lunaAtCamp, aronTheoAtCamp]);
   const hitboxes = useMemo(() => createChapter3BaseCampHitboxes(npcViews), [npcViews]);
   const [hovered, setHovered] = useState<Chapter3CampTargetId | null>(null);
   const [story, setStory] = useState<ActiveStory | null>(null);
@@ -125,13 +136,16 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   const floor4Phase = getUnit3Floor4QuestPhase(game);
   const floor5Phase = getUnit3Floor5QuestPhase(game);
   const floor6Phase = getUnit3Floor6QuestPhase(game);
+  const floor7Phase = getUnit3Floor7QuestPhase(game);
   /** Deneb / Kaiden / tracker follow Floor 1 until its quest is completed, then Floor 2 (Phase 3), then Floor 3 (Phase 4). */
-  const campFloor: Unit3CampFloorId = floor5Phase === "completed" && floor6Phase !== "locked" ? UNIT3_FLOOR6_ID
+  const campFloor: Unit3CampFloorId = floor6Phase === "completed" && floor7Phase !== "locked" ? UNIT3_FLOOR7_ID
+    : floor5Phase === "completed" && floor6Phase !== "locked" ? UNIT3_FLOOR6_ID
     : floor4Phase === "completed" && floor5Phase !== "locked" ? UNIT3_FLOOR5_ID
     : floor3Phase === "completed" && floor4Phase !== "locked" ? UNIT3_FLOOR4_ID
     : floor2Phase === "completed" && floor3Phase !== "locked" ? UNIT3_FLOOR3_ID
     : floor1Phase === "completed" && floor2Phase !== "locked" ? UNIT3_FLOOR2_ID : UNIT3_FLOOR1_ID;
-  const questPhase = campFloor === UNIT3_FLOOR6_ID ? floor6Phase as Exclude<typeof floor6Phase, "locked">
+  const questPhase = campFloor === UNIT3_FLOOR7_ID ? floor7Phase as Exclude<typeof floor7Phase, "locked">
+    : campFloor === UNIT3_FLOOR6_ID ? floor6Phase as Exclude<typeof floor6Phase, "locked">
     : campFloor === UNIT3_FLOOR5_ID ? floor5Phase as Exclude<typeof floor5Phase, "locked">
     : campFloor === UNIT3_FLOOR4_ID ? floor4Phase as Exclude<typeof floor4Phase, "locked">
     : campFloor === UNIT3_FLOOR3_ID ? floor3Phase as Exclude<typeof floor3Phase, "locked">
@@ -171,6 +185,10 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
       if (getUnit3Floor6QuestPhase(state) === "readyToComplete" && !state.rewardClaimed[UNIT3_FLOOR6_QUEST_ID]) {
         queue.push({ sequence: UNIT3_FLOOR6_QUEST_COMPLETE_STORY, kind: "complete", floor: UNIT3_FLOOR6_ID });
       }
+      // Phase 8: back from a successful Floor 7 — the completion talk follows the 소망 absorb (until reported).
+      if (getUnit3Floor7QuestPhase(state) === "readyToComplete" && !state.rewardClaimed[UNIT3_FLOOR7_QUEST_ID]) {
+        queue.push({ sequence: UNIT3_FLOOR7_QUEST_COMPLETE_STORY, kind: "complete", floor: UNIT3_FLOOR7_ID });
+      }
       autoQueue.current = queue;
       playNextAuto();
     },
@@ -207,6 +225,18 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
     }
     if (target === "kaf") { setStory({ sequence: UNIT3_KAF_BASE_TALK_STORY, kind: "talk" }); return; }
     if (target === "luna") { setStory({ sequence: UNIT3_LUNA_BASE_TALK_STORY, kind: "talk" }); return; }
+    if (campFloor === UNIT3_FLOOR7_ID) {
+      // Phase 8: Floor 7 is offered and reported to 데네브 (script).
+      if (target === "deneb") {
+        if (questPhase === "notAccepted") setStory({ sequence: UNIT3_FLOOR7_QUEST_OFFER_STORY, kind: "offer", floor: campFloor });
+        else if (questPhase === "readyToComplete") setStory({ sequence: UNIT3_FLOOR7_QUEST_COMPLETE_STORY, kind: "complete", floor: campFloor });
+        else if (questPhase === "active") setStory({ sequence: UNIT3_FLOOR7_DENEB_ACTIVE_STORY, kind: "talk" });
+        else setStory({ sequence: UNIT3_FLOOR7_DENEB_AFTER_STORY, kind: "talk" });
+      } else {
+        setStory({ sequence: questPhase === "completed" ? UNIT3_FLOOR7_KAIDEN_AFTER_STORY : UNIT3_FLOOR7_KAIDEN_ACTIVE_STORY, kind: "talk" });
+      }
+      return;
+    }
     if (campFloor === UNIT3_FLOOR6_ID) {
       // Phase 7: Floor 6 is offered and reported to 데네브 (script).
       if (target === "deneb") {
@@ -324,7 +354,7 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   const claimReward = () => {
     // Phase 4: the special item comes with the quest reward when its correct-answer condition is already met.
     updateGame((state) => completeUnit3QuestWithSpecialReward(state, rewardFloor,
-      rewardFloor === UNIT3_FLOOR6_ID ? completeUnit3Floor6Quest : rewardFloor === UNIT3_FLOOR5_ID ? completeUnit3Floor5Quest : rewardFloor === UNIT3_FLOOR4_ID ? completeUnit3Floor4Quest : rewardFloor === UNIT3_FLOOR3_ID ? completeUnit3Floor3Quest : rewardFloor === UNIT3_FLOOR2_ID ? completeUnit3Floor2Quest : completeUnit3Floor1Quest));
+      rewardFloor === UNIT3_FLOOR7_ID ? completeUnit3Floor7Quest : rewardFloor === UNIT3_FLOOR6_ID ? completeUnit3Floor6Quest : rewardFloor === UNIT3_FLOOR5_ID ? completeUnit3Floor5Quest : rewardFloor === UNIT3_FLOOR4_ID ? completeUnit3Floor4Quest : rewardFloor === UNIT3_FLOOR3_ID ? completeUnit3Floor3Quest : rewardFloor === UNIT3_FLOOR2_ID ? completeUnit3Floor2Quest : completeUnit3Floor1Quest));
     requestSave("questCompleted", true);
   };
 
@@ -348,7 +378,9 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   };
 
   const marker = questPhase === "notAccepted" ? "available" : questPhase === "readyToComplete" ? "readyToComplete" : null;
-  const rewardSpec = rewardFloor === UNIT3_FLOOR6_ID
+  const rewardSpec = rewardFloor === UNIT3_FLOOR7_ID
+    ? { questId: UNIT3_FLOOR7_QUEST_ID, title: UNIT3_FLOOR7_QUEST_TITLE, reward: UNIT3_FLOOR7_REWARD, achievement: UNIT3_FLOOR7_ACHIEVEMENT }
+    : rewardFloor === UNIT3_FLOOR6_ID
     ? { questId: UNIT3_FLOOR6_QUEST_ID, title: UNIT3_FLOOR6_QUEST_TITLE, reward: UNIT3_FLOOR6_REWARD, achievement: UNIT3_FLOOR6_ACHIEVEMENT }
     : rewardFloor === UNIT3_FLOOR5_ID
     ? { questId: UNIT3_FLOOR5_QUEST_ID, title: UNIT3_FLOOR5_QUEST_TITLE, reward: UNIT3_FLOOR5_REWARD, achievement: UNIT3_FLOOR5_ACHIEVEMENT }
@@ -366,7 +398,7 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   /** granted with this report (condition met now) or already received */
   const rewardSpecialEarned = Boolean(rewardSpecial && (rewardSpecial.claimed || rewardSpecial.progress >= rewardSpecial.required));
   const smallPotion = getItemDefinition("potion-small")!;
-  const campQuestTitle = campFloor === UNIT3_FLOOR6_ID ? UNIT3_FLOOR6_QUEST_TITLE : campFloor === UNIT3_FLOOR5_ID ? UNIT3_FLOOR5_QUEST_TITLE : campFloor === UNIT3_FLOOR4_ID ? UNIT3_FLOOR4_QUEST_TITLE : campFloor === UNIT3_FLOOR3_ID ? UNIT3_FLOOR3_QUEST_TITLE : campFloor === UNIT3_FLOOR2_ID ? UNIT3_FLOOR2_QUEST_TITLE : UNIT3_FLOOR1_QUEST_TITLE;
+  const campQuestTitle = campFloor === UNIT3_FLOOR7_ID ? UNIT3_FLOOR7_QUEST_TITLE : campFloor === UNIT3_FLOOR6_ID ? UNIT3_FLOOR6_QUEST_TITLE : campFloor === UNIT3_FLOOR5_ID ? UNIT3_FLOOR5_QUEST_TITLE : campFloor === UNIT3_FLOOR4_ID ? UNIT3_FLOOR4_QUEST_TITLE : campFloor === UNIT3_FLOOR3_ID ? UNIT3_FLOOR3_QUEST_TITLE : campFloor === UNIT3_FLOOR2_ID ? UNIT3_FLOOR2_QUEST_TITLE : UNIT3_FLOOR1_QUEST_TITLE;
   const campFloorLabel = `${CAMP_FLOOR_INFO[campFloor].label} · ${CAMP_FLOOR_INFO[campFloor].title}`;
   const giverName = questGiver === "kaiden" ? "카이든" : "데네브";
 
@@ -447,6 +479,7 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
               else if (checkpointId === UNIT3_FLOOR4_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor4Quest(state));
               else if (checkpointId === UNIT3_FLOOR5_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor5Quest(state));
               else if (checkpointId === UNIT3_FLOOR6_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor6Quest(state));
+              else if (checkpointId === UNIT3_FLOOR7_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor7Quest(state));
               else return;
               requestSave("questAccepted", true);
             }}

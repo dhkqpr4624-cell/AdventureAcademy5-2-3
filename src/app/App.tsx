@@ -21,6 +21,7 @@ import { UNIT3_FLOOR3_FLAGS, UNIT3_FLOOR3_ID, UNIT3_FLOOR3_QUEST_ID, finishUnit3
 import { UNIT3_FLOOR4_FLAGS, UNIT3_FLOOR4_ID, UNIT3_FLOOR4_QUEST_ID, finishUnit3Floor4Run, markUnit3Floor4DefenseReady } from "../game/chapter3/unit3Floor4";
 import { UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_QUEST_ID, finishUnit3Floor5Run } from "../game/chapter3/unit3Floor5";
 import { UNIT3_FLOOR6_FLAGS, UNIT3_FLOOR6_ID, UNIT3_FLOOR6_QUEST_ID, finishUnit3Floor6Run } from "../game/chapter3/unit3Floor6";
+import { UNIT3_FLOOR7_FLAGS, UNIT3_FLOOR7_ID, UNIT3_FLOOR7_QUEST_ID, finishUnit3Floor7Run } from "../game/chapter3/unit3Floor7";
 import { recordUnit3HopeClear } from "../game/hope/hopeSystem";
 import { migrateUnit3SpecialRewards, recordUnit3CorrectAnswer } from "../game/chapter3/unit3Achievements";
 
@@ -40,12 +41,15 @@ const UNIT3_DUNGEON_FLOORS = {
   [UNIT3_FLOOR5_ID]: { questId: UNIT3_FLOOR5_QUEST_ID, finalFlag: UNIT3_FLOOR5_FLAGS.finalStory, finish: finishUnit3Floor5Run, bgm: "unit3-dungeon" },
   // Phase 7: Floor 6 — the same dungeon theme (its final 2D event map keeps it; no new BGM was supplied).
   [UNIT3_FLOOR6_ID]: { questId: UNIT3_FLOOR6_QUEST_ID, finalFlag: UNIT3_FLOOR6_FLAGS.finalStory, finish: finishUnit3Floor6Run, bgm: "unit3-dungeon" },
+  // Phase 8: Floor 7 is its own escort screen (no 3D dungeon); it drives its own BGM.
+  [UNIT3_FLOOR7_ID]: { questId: UNIT3_FLOOR7_QUEST_ID, finalFlag: UNIT3_FLOOR7_FLAGS.finalStory, finish: finishUnit3Floor7Run, bgm: "unit3-dungeon4" },
 } as const satisfies Record<string, { bgm: BgmTrackId } & Record<string, unknown>>;
 type Unit3DungeonFloorId = keyof typeof UNIT3_DUNGEON_FLOORS;
 
 const StoryScreen = lazy(() => import("../screens/StoryScreen/StoryScreen").then((module) => ({ default: module.StoryScreen })));
 const DungeonScreen = lazy(() => import("../screens/DungeonScreen/DungeonScreen").then((module) => ({ default: module.DungeonScreen })));
 const Unit3Floor4Screen = lazy(() => import("../game/chapter3/floor4/Unit3Floor4Screen").then((module) => ({ default: module.Unit3Floor4Screen })));
+const Unit3Floor7Screen = lazy(() => import("../game/chapter3/floor7/Unit3Floor7Screen").then((module) => ({ default: module.Unit3Floor7Screen })));
 const Chapter3BaseCampScreen = lazy(() => import("../screens/Chapter3BaseCamp/Chapter3BaseCampScreen").then((module) => ({ default: module.Chapter3BaseCampScreen })));
 
 const BUTTON_CLICK_SFX_URL = `${import.meta.env.BASE_URL}assets/audio/button-clicked-sfx.mp3`;
@@ -69,6 +73,8 @@ export function App() {
   const [saveMessage, setSaveMessage] = useState(loaded.current.success && loaded.current.source !== "main" ? "메인 세이브가 손상되어 최근 백업을 복구했습니다." : "");
   const startedAtRef = useRef(Date.now());
   const coordinatorRef = useRef<AutoSaveCoordinator | null>(null);
+  /** Phase 8 · Debug: where the next Floor 7 screen starts (dev scene access only — not a game checkpoint). */
+  const debugFloor7StartRef = useRef<"escort" | "liberation" | undefined>(undefined);
   /** Phase 4 hotfix · Debug 후반: the prepared run restored once by the next DungeonScreen mount. */
   const debugFloorRunRef = useRef<DungeonFloorRunState | null>(null);
   gameRef.current = game;
@@ -154,6 +160,11 @@ export function App() {
       }
       return;
     }
+    if (currentScreen === "dungeon" && dungeonFloorId === UNIT3_FLOOR7_ID) {
+      // Floor 7: the escort screen starts and crossfades its own tracks.
+      void fadeOutBgm(1200, "unit3-basecamp");
+      return;
+    }
     if (currentScreen === "dungeon" && dungeonFloorId === UNIT3_FLOOR4_ID) {
       // Floor 4: no BGM until the 탑골공원 declaration and 만세 end (the screen starts its track then).
       void fadeOutBgm(1200, "unit3-basecamp");
@@ -214,6 +225,26 @@ export function App() {
             onReturnToCamp={leave}
           />;
         }
+        if (floorId === UNIT3_FLOOR7_ID) {
+          const debugStart = debugFloor7StartRef.current;
+          debugFloor7StartRef.current = undefined;
+          return <Unit3Floor7Screen
+            key={floorId}
+            playerName={game.playerState.name ?? ""}
+            playerStatus={game.playerState}
+            debugStart={debugStart}
+            onNavigate={navigate}
+            // A successful escort: its distinct correct answers (special reward count + 소망), the rescue and the
+            // clear are saved together, before the camp. A failed / abandoned attempt saves nothing.
+            onCleared={(correctIds) => {
+              updateGame((current) => finishUnit3Floor7Run(recordUnit3HopeClear(
+                correctIds.reduce((state, questionId) => recordUnit3CorrectAnswer(state, floorId, questionId), current), floorId, correctIds.length)));
+              requestSave("floorCleared", true);
+              navigate("baseCamp");
+            }}
+            onReturnToCamp={() => { updateGame((current) => ({ ...current, currentFloorId: null, currentFloorRun: null })); navigate("baseCamp"); }}
+          />;
+        }
         const floor = UNIT3_DUNGEON_FLOORS[floorId];
         const applyState = <T,>(value: SetStateAction<T>, current: T): T => typeof value === "function" ? (value as (previous: T) => T)(current) : value;
         return <DungeonScreen
@@ -264,6 +295,7 @@ export function App() {
         debugFloors={UNIT3_DEBUG_FLOORS}
         onDebugStart={(floorId, phase) => {
           const start = createUnit3DebugStart(floorId as Unit3DungeonFloorId, phase);
+          debugFloor7StartRef.current = start.floor7Start;
           setSaveDebugSession(true); // from here every save goes to the debug session key only
           commitGame(start.state);
           startedAtRef.current = Date.now();

@@ -68,6 +68,13 @@ export const ITEM_DEFINITION_REGISTRY: Record<string, ItemDefinition> = {
     icon: `${import.meta.env.BASE_URL}assets/chapter3/floor6/items/independence-uniform.png`, stackable: false,
     equipmentStats: { maxHpBonus: getArmorMaxHpBonusForFloor(5) },
   },
+  // Phase 8: Unit 3 Floor 7 special reward — armor. Max HP by the same armor rule: getArmorMaxHpBonusForFloor(7) = +15.
+  "armor-liberation-taegeuk-cape": {
+    id: "armor-liberation-taegeuk-cape", name: "광복 태극기 망토", type: "armor", rarity: "rare",
+    description: `대한 독립 만세 (최대 체력 +${getArmorMaxHpBonusForFloor(7)})`,
+    icon: `${import.meta.env.BASE_URL}assets/chapter3/floor7/items/liberation-taegeuk-cape.png`, stackable: false,
+    equipmentStats: { maxHpBonus: getArmorMaxHpBonusForFloor(7) },
+  },
   // Phase 7: Unit 3 Floor 6 special reward — a weapon skin with NO stats (Unit 2 / Unit 3 weapons carry none; its
   // special effect is not decided yet); the existing hwando slash VFX is reused for now.
   "weapon-lunchbox-bomb": {

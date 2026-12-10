@@ -102,8 +102,24 @@ export function createChapter3BaseCampHitboxes(npcs: readonly BaseCampNpcView[])
 export const CHAPTER3_BASE_CAMP_KAF_X = 405;
 /** Phase 5: right of the supply crates (visible ≈1504–1625; crates end ≈1435), facing the camp centre. */
 export const CHAPTER3_BASE_CAMP_LUNA_X = 1565;
-export function createChapter3BaseCampNpcs(options: { kaf?: boolean; luna?: boolean } = {}): BaseCampNpcView[] {
+/**
+ * Phase 8: 아론 (still injured, resting in bed) and 테오 beside him — the supplied resting PNG (bed + chair, the same
+ * image the Floor 6 / 7 hideout shows), at the camp's body scale (STAGE_SPRITE_SCALE per source px, like every
+ * standing), feet row on the camp ground line, in the free space left of 카프 (visible bed ≈ 8–335, 카프 from ≈ 353).
+ * Not clickable (no camp dialogue was scripted for them).
+ */
+export const CHAPTER3_BASE_CAMP_RESTING = {
+  src: `${import.meta.env.BASE_URL}assets/chapter3/floor6/standing/theo-aron-resting.png`, w: 1200, h: 900, bottom: 845, left: -10,
+} as const;
+export function chapter3BaseCampRestingPlacement() {
+  const r = CHAPTER3_BASE_CAMP_RESTING;
+  const width = Math.round(r.w * STAGE_SPRITE_SCALE), height = Math.round(r.h * STAGE_SPRITE_SCALE);
+  return { x: r.left, y: Math.round(CHAPTER3_BASE_CAMP_FOOT_Y - r.bottom * STAGE_SPRITE_SCALE), width, height };
+}
+export function createChapter3BaseCampNpcs(options: { kaf?: boolean; luna?: boolean; aronTheo?: boolean } = {}): BaseCampNpcView[] {
   return [
+    ...(options.aronTheo ? [{ id: "aronTheo", displayName: "아론 · 테오", displayRole: "휴식 중", placement: chapter3BaseCampRestingPlacement(),
+      idle: idle(CHAPTER3_BASE_CAMP_RESTING.src) }] : []),
     // Phase 4: 카프 joins after the Floor 3 rescue — her original Adventure Academy outfit (Chapter 2 standing_R),
     // left of 데네브, facing the camp centre. No blink sheet exists for this standing, so she idles without one.
     ...(options.kaf ? [{ id: "kaf", displayName: "카프", displayRole: "부지휘관", placement: placement("kapp", CHAPTER3_BASE_CAMP_KAF_X),

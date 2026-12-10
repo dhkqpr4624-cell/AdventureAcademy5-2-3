@@ -43,6 +43,8 @@ export const FLOOR_DEFINITIONS: readonly FloorDefinition[] = [
   { id: "unit3-floor-4", order: 104, title: "3단원 4층", questId: "quest-unit3-floor-4", questionCount: 12 },
   { id: "unit3-floor-5", order: 105, title: "3단원 5층", questId: "quest-unit3-floor-5", questionCount: 10 },
   { id: "unit3-floor-6", order: 106, title: "3단원 6층", questId: "quest-unit3-floor-6", questionCount: 10 },
+  // Phase 8: Floor 7 is the 10-question escort (no 3D run; Unit3Floor7Screen).
+  { id: "unit3-floor-7", order: 107, title: "3단원 7층", questId: "quest-unit3-floor-7", questionCount: 10 },
 ];
 
 export const INITIAL_FLOOR_UNLOCK_STATE: FloorUnlockState = {

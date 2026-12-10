@@ -4,6 +4,7 @@ import { UNIT3_FLOOR3_QUESTIONS } from "./chapter3/floor3Questions";
 import { UNIT3_FLOOR4_QUESTIONS } from "./chapter3/floor4Questions";
 import { UNIT3_FLOOR5_QUESTIONS } from "./chapter3/floor5Questions";
 import { UNIT3_FLOOR6_QUESTIONS } from "./chapter3/floor6Questions";
+import { UNIT3_FLOOR7_QUESTIONS } from "./chapter3/floor7Questions";
 import {
   DUNGEON1_UNIT2_QUESTIONS,
   DUNGEON2_UNIT2_QUESTIONS,
@@ -49,6 +50,7 @@ export const FLOOR_QUESTION_POOLS: Readonly<Record<Exclude<FloorId, "floor-10">,
   "unit3-floor-4": UNIT3_FLOOR4_QUESTIONS, // Phase 5: separate module, INTERIM data (see chapter3/floor4Questions.ts)
   "unit3-floor-5": UNIT3_FLOOR5_QUESTIONS, // Phase 6: separate module, INTERIM data (see chapter3/floor5Questions.ts)
   "unit3-floor-6": UNIT3_FLOOR6_QUESTIONS, // Phase 7: separate module, INTERIM data (see chapter3/floor6Questions.ts)
+  "unit3-floor-7": UNIT3_FLOOR7_QUESTIONS, // Phase 8: separate module, INTERIM data (see chapter3/floor7Questions.ts)
 };
 
 export const DUNGEON_1_TO_9_QUESTION_POOL: readonly Question[] = [

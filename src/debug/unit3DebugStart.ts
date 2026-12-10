@@ -13,6 +13,7 @@ import { getUnit3StoryFloor } from "../game/chapter3/unit3StoryFloors";
 import { UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_STORY_ROOM_IDS, UNIT3_FLOOR5_TITLE, acceptUnit3Floor5Quest, completeUnit3Floor5Quest, finishUnit3Floor5Run } from "../game/chapter3/unit3Floor5";
 import { findCartRoomId } from "../game/chapter3/unit3Floor1";
 import { UNIT3_FLOOR6_ID, UNIT3_FLOOR6_TITLE, acceptUnit3Floor6Quest, completeUnit3Floor6Quest, finishUnit3Floor6Run } from "../game/chapter3/unit3Floor6";
+import { UNIT3_FLOOR7_ID, UNIT3_FLOOR7_TITLE, acceptUnit3Floor7Quest, completeUnit3Floor7Quest, finishUnit3Floor7Run } from "../game/chapter3/unit3Floor7";
 import { HOPE_INTRO_FLAG, getHopeTotal, markHopeShown, recordUnit3HopeClear } from "../game/hope/hopeSystem";
 import { createInitialGameSaveState, type GameSaveState } from "../save/saveStateAdapter";
 
@@ -23,7 +24,7 @@ import { createInitialGameSaveState, type GameSaveState } from "../save/saveStat
  */
 type Op = (state: GameSaveState) => GameSaveState;
 /** `afterRunFlags`: one-time camp scenes that normally play after the floor's run (seen when the floor is done). */
-export type Unit3DebugFloor = { floorId: FloorId; label: string; title: string; accept: Op; complete: Op; finish: Op; afterRunFlags?: readonly string[] };
+export type Unit3DebugFloor = { floorId: FloorId; label: string; title: string; accept: Op; complete: Op; finish: Op; afterRunFlags?: readonly string[]; extraPhase?: { id: string; label: string } };
 export const UNIT3_DEBUG_FLOORS: readonly Unit3DebugFloor[] = [
   { floorId: UNIT3_FLOOR1_ID, label: "던전 1층", title: UNIT3_FLOOR1_TITLE, accept: acceptUnit3Floor1Quest, complete: completeUnit3Floor1Quest, finish: finishUnit3Floor1Run, afterRunFlags: [UNIT3_FLOOR1_FLAGS.baseCampReturn, HOPE_INTRO_FLAG] },
   { floorId: UNIT3_FLOOR2_ID, label: "던전 2층", title: UNIT3_FLOOR2_TITLE, accept: acceptUnit3Floor2Quest, complete: completeUnit3Floor2Quest, finish: finishUnit3Floor2Run },
@@ -35,8 +36,11 @@ export const UNIT3_DEBUG_FLOORS: readonly Unit3DebugFloor[] = [
   // Phase 7: Floor 6 — 초반 = from the quest offer; 후반 = every room explored and every fight / event done, one room
   // before the final room (its door illustrations and the whole 2D event map can be tested).
   { floorId: UNIT3_FLOOR6_ID, label: "던전 6층", title: UNIT3_FLOOR6_TITLE, accept: acceptUnit3Floor6Quest, complete: completeUnit3Floor6Quest, finish: finishUnit3Floor6Run },
+  // Phase 8: Floor 7 (escort screen) — 초반 = Floors 1–6 done, right before the quest offer; 후반 = right after a
+  // successful escort, before 광복 거리 (both memories back, NOT rescued yet); 호위 = the escort start (dev only).
+  { floorId: UNIT3_FLOOR7_ID, label: "던전 7층", title: UNIT3_FLOOR7_TITLE, accept: acceptUnit3Floor7Quest, complete: completeUnit3Floor7Quest, finish: finishUnit3Floor7Run, extraPhase: { id: "escort", label: "호위 시작" } },
 ];
-export type Unit3DebugPhase = "early" | "late";
+export type Unit3DebugPhase = "early" | "late" | "escort";
 
 /** Every in-dungeon story flag of a floor except the final room's (start, main event, 3 rooms, post-event talk). */
 function markDungeonStoriesBeforeFinal(state: GameSaveState, floorId: FloorId): GameSaveState {
@@ -62,7 +66,7 @@ function completeFloor(state: GameSaveState, floor: Unit3DebugFloor): GameSaveSt
   return markHopeShown(next, getHopeTotal(next));
 }
 
-export function createUnit3DebugStart(floorId: FloorId, phase: Unit3DebugPhase): { state: GameSaveState; floorRun: DungeonFloorRunState | null; enterDungeon?: boolean } {
+export function createUnit3DebugStart(floorId: FloorId, phase: Unit3DebugPhase): { state: GameSaveState; floorRun: DungeonFloorRunState | null; enterDungeon?: boolean; floor7Start?: "escort" | "liberation" } {
   const index = UNIT3_DEBUG_FLOORS.findIndex((floor) => floor.floorId === floorId);
   if (index < 0) throw new Error(`[debug] not a Unit 3 floor: ${floorId}`);
   const initial = createInitialGameSaveState();
@@ -73,6 +77,10 @@ export function createUnit3DebugStart(floorId: FloorId, phase: Unit3DebugPhase):
   if (potions < 5) state = { ...state, inventoryState: changeItemQuantity(state.inventoryState, "potion-small", 5 - potions) };
   state = { ...state, playerState: { ...state.playerState, currentHp: state.playerState.maxHp }, currentFloorId: null, currentFloorRun: null };
   if (phase === "early") return { state, floorRun: null };
+  if (floorId === UNIT3_FLOOR7_ID) {
+    // 후반 / 호위: quest accepted; the screen starts at the scene (no rescue, no reward, nothing saved for the run).
+    return { state: acceptUnit3Floor7Quest(state), floorRun: null, enterDungeon: true, floor7Start: phase === "escort" ? "escort" : "liberation" };
+  }
   if (floorId === UNIT3_FLOOR4_ID) {
     // shield 60 · processed 0 come from the screen's fresh defense; 루나 not joined, no reward.
     return { state: markUnit3Floor4DefenseReady(acceptUnit3Floor4Quest(state)), floorRun: null, enterDungeon: true };

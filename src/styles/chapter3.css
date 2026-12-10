@@ -576,3 +576,62 @@
 .u3f6em-overlay { position: absolute; inset: 0; z-index: 46; background: rgba(4, 5, 9, 0.38); opacity: 0; transition: opacity 700ms ease; pointer-events: none; }
 .u3f6em-overlay.is-on { opacity: 1; }
 .u3f6em-door { z-index: 50; }
+
+/* ---------------------------------------------------------------- Phase 8 · Floor 7 (escort, opt-in parallax) */
+.u3f7-root { overflow: clip; }
+.u3f7-shake { position: absolute; inset: 0; overflow: hidden; }
+.u3f7-shake.is-quaking { animation: u3f7-quake 700ms ease-out; }
+@keyframes u3f7-quake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-6px, 2px); } 35% { transform: translate(5px, -2px); } 55% { transform: translate(-4px, 1px); } 75% { transform: translate(2px, -1px); } }
+.u3f7-parallax { position: absolute; inset: 0; overflow: hidden; }
+.u3f7-layer { position: absolute; left: 0; top: 0; pointer-events: none; user-select: none; image-rendering: pixelated; will-change: transform; transform-origin: 0 0; }
+.u3f7-layer.is-tiled { width: 100%; background-repeat: repeat-x; will-change: background-position; }
+.u3f7-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.u3f7-world .u3em-actor { opacity: 0; }
+.u3f7-world .u3em-actor.is-shown { opacity: 1; }
+/* the doorway (the pillar object only — the hideout's pillar layer holds nothing else): edges soften, then it fades */
+.u3f7-shake.is-pillar-gone .u3f7-pillar { -webkit-mask-image: linear-gradient(90deg, transparent 65.2%, #000 66.3%, #000 66.9%, transparent 68.1%); mask-image: linear-gradient(90deg, transparent 65.2%, #000 66.3%, #000 66.9%, transparent 68.1%); opacity: 0; transition: opacity 2600ms ease 300ms; }
+.u3f7-resting { position: absolute; z-index: 9; pointer-events: none; image-rendering: pixelated; opacity: 0; transition: opacity 350ms ease; }
+.u3f7-resting.is-on { opacity: 1; }
+.u3f7-ceiling { position: absolute; top: 0; height: 0; z-index: 28; pointer-events: none; background: linear-gradient(180deg, rgba(14, 8, 20, .92) 0%, rgba(30, 12, 40, .55) 55%, rgba(30, 12, 40, 0) 100%); transition: height 2600ms ease-in; }
+.u3f7-ceiling.is-on { height: 470px; }
+.u3f7-fog { position: absolute; z-index: 30; pointer-events: none; transition: left 700ms ease-out, opacity 700ms ease; }
+.u3f7-fog .u3em-sprite { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.u3f7-fog.is-entrance { z-index: 41; animation: u3f7-fade-in 1400ms ease both; }
+.u3f7-fog.is-rear, .u3f7-fog.is-exit { animation: u3f7-fade-in 1600ms ease both; }
+.u3f7-threat .u3f7-fog { animation: u3f7-fade-in 700ms ease both; }
+.u3f7-threat.is-pushed .u3f7-fog { opacity: .35; }
+@keyframes u3f7-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.u3f7-alarm { position: absolute; z-index: 46; image-rendering: pixelated; pointer-events: none; }
+.u3f7-vfx, .u3f7-vfx-slot { position: absolute; z-index: 35; pointer-events: none; image-rendering: pixelated; }
+.u3f7-shield { position: absolute; z-index: 32; pointer-events: none; image-rendering: pixelated; }
+.u3f7-shield .u3em-sprite { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.u3f7-shield.is-shaking { animation: u3f7-shield-shake 420ms ease-out; }
+@keyframes u3f7-shield-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+.u3f7-shield-glow.is-bright { animation: u3f7-shield-bright 900ms ease-out; }
+@keyframes u3f7-shield-bright { 0% { filter: brightness(1); } 30% { filter: brightness(1.9) drop-shadow(0 0 6px rgba(160, 255, 230, .9)); } 100% { filter: brightness(1); } }
+.u3f7-formation { position: absolute; left: 0; top: 0; width: 0; height: 1080px; will-change: transform; }
+.u3f7-legs-dark { position: absolute; z-index: 9; width: 140px; height: 80px; pointer-events: none; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(22, 10, 28, .95) 0%, rgba(34, 16, 42, .6) 45%, rgba(34, 16, 42, 0) 72%); transition: opacity 700ms ease; }
+.u3f7-legs-dark.is-shaking { animation: u3f7-shield-shake 300ms ease-in-out 4; }
+.u3f7-intrusion { z-index: 33; }
+.u3f7-heal { position: absolute; left: 0; top: 0; z-index: 34; transition: opacity 650ms ease; }
+.u3f7-heal .u3em-sprite { position: absolute; image-rendering: pixelated; }
+.u3f7-heal.is-fading { opacity: 0; }
+.u3f7-memory { z-index: 36; }
+.u3f7-drop { position: absolute; z-index: 36; width: 72px; height: 72px; image-rendering: pixelated; pointer-events: none; animation: u3f7-drop 1700ms ease-in forwards; }
+@keyframes u3f7-drop { 0% { transform: translateY(0) rotate(0); opacity: 1; } 32% { transform: translateY(122px) rotate(80deg); opacity: 1; } 40% { transform: translateY(110px) rotate(95deg); } 48% { transform: translateY(122px) rotate(100deg); } 80% { transform: translateY(122px) rotate(100deg); opacity: 1; } 100% { transform: translateY(60px) rotate(100deg); opacity: 0; } }
+.u3f7-chain { position: absolute; z-index: 26; image-rendering: pixelated; pointer-events: none; }
+.u3f7-light-exit { position: absolute; z-index: 8; width: 320px; height: 400px; pointer-events: none; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255, 255, 250, .95) 0%, rgba(230, 240, 255, .6) 35%, rgba(220, 235, 255, 0) 70%); animation: u3f7-glow 2400ms ease-in-out infinite alternate; }
+@keyframes u3f7-glow { from { opacity: .75; } to { opacity: 1; } }
+.u3f7-haze { position: absolute; inset: 0; z-index: 20; pointer-events: none; background: linear-gradient(90deg, rgba(40, 32, 52, .1) 0%, rgba(220, 222, 232, .5) 45%, rgba(236, 238, 245, .92) 100%); opacity: 0; transition: opacity 3000ms ease; }
+.u3f7-haze.is-on { opacity: 1; }
+.u3f7-hq { overflow: hidden; }
+.u3f7-hq > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.u3f7-illust { z-index: 47; }
+.u3f7-illust .u3f1-stage-illust { transition-duration: 1000ms; }
+.u3f7-hud { top: auto; bottom: 3%; }
+.u3f7-gauge > span { background: linear-gradient(90deg, #6fd3c4, #d9fff4); }
+.u3f7-guide-text, .u3f7-fail-text { white-space: pre-line; }
+.u3em-dialogue.is-inner .story-dialogue-box p:not(.story-speaker-name) { font-style: italic; color: #cfc8dc; }
+@media (prefers-reduced-motion: reduce) { .u3f7-shake.is-quaking, .u3f7-shield.is-shaking, .u3f7-legs-dark.is-shaking { animation: none; } }
+.u3f7-lib-rear { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 4200ms ease; }
+.u3f7-lib-rear.is-on { opacity: .9; transition-duration: 0ms; }
