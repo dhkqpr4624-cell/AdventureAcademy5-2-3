@@ -580,7 +580,9 @@
 /* ---------------------------------------------------------------- Phase 8 · Floor 7 (escort, opt-in parallax) */
 .u3f7-root { overflow: clip; }
 .u3f7-shake { position: absolute; inset: 0; overflow: hidden; }
-.u3f7-shake.is-quaking { animation: u3f7-quake 700ms ease-out; }
+.u3f7-shake.is-quaking-0 { animation: u3f7-quake 700ms ease-out; }
+.u3f7-shake.is-quaking-1 { animation: u3f7-quake-b 700ms ease-out; }
+@keyframes u3f7-quake-b { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-6px, 2px); } 35% { transform: translate(5px, -2px); } 55% { transform: translate(-4px, 1px); } 75% { transform: translate(2px, -1px); } }
 @keyframes u3f7-quake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-6px, 2px); } 35% { transform: translate(5px, -2px); } 55% { transform: translate(-4px, 1px); } 75% { transform: translate(2px, -1px); } }
 .u3f7-parallax { position: absolute; inset: 0; overflow: hidden; }
 .u3f7-layer { position: absolute; left: 0; top: 0; pointer-events: none; user-select: none; image-rendering: pixelated; will-change: transform; transform-origin: 0 0; }
@@ -609,7 +611,7 @@
 @keyframes u3f7-shield-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
 .u3f7-shield-glow.is-bright { animation: u3f7-shield-bright 900ms ease-out; }
 @keyframes u3f7-shield-bright { 0% { filter: brightness(1); } 30% { filter: brightness(1.9) drop-shadow(0 0 6px rgba(160, 255, 230, .9)); } 100% { filter: brightness(1); } }
-.u3f7-formation { position: absolute; left: 0; top: 0; width: 0; height: 1080px; will-change: transform; }
+.u3f7-formation { position: absolute; left: 0; top: 0; z-index: 20; width: 0; height: 1080px; will-change: transform; }
 .u3f7-legs-dark { position: absolute; z-index: 9; width: 140px; height: 80px; pointer-events: none; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(22, 10, 28, .95) 0%, rgba(34, 16, 42, .6) 45%, rgba(34, 16, 42, 0) 72%); transition: opacity 700ms ease; }
 .u3f7-legs-dark.is-shaking { animation: u3f7-shield-shake 300ms ease-in-out 4; }
 .u3f7-intrusion { z-index: 33; }
@@ -628,10 +630,26 @@
 .u3f7-hq > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 .u3f7-illust { z-index: 47; }
 .u3f7-illust .u3f1-stage-illust { transition-duration: 1000ms; }
-.u3f7-hud { top: auto; bottom: 3%; }
+.u3f7-root.u4-root .u3f7-hud { top: auto; bottom: 3%; }
 .u3f7-gauge > span { background: linear-gradient(90deg, #6fd3c4, #d9fff4); }
 .u3f7-guide-text, .u3f7-fail-text { white-space: pre-line; }
 .u3em-dialogue.is-inner .story-dialogue-box p:not(.story-speaker-name) { font-style: italic; color: #cfc8dc; }
 @media (prefers-reduced-motion: reduce) { .u3f7-shake.is-quaking, .u3f7-shield.is-shaking, .u3f7-legs-dark.is-shaking { animation: none; } }
 .u3f7-lib-rear { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 4200ms ease; }
 .u3f7-lib-rear.is-on { opacity: .9; transition-duration: 0ms; }
+/* Hotfix 1 · escort fogs fixed to the screen edges (map px inside a viewScale-scaled 1920 × 1080 box) */
+.u3f7-edge-fogs { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; z-index: 30; }
+.u3f7-edge-fog { position: absolute; top: 476px; width: 1228.8px; height: 409.6px; transform-origin: 0 100%; transition: transform 1500ms ease; }
+.u3f7-edge-fog.is-right { transform-origin: 100% 100%; }
+.u3f7-edge-fog-move, .u3f7-edge-flip { position: absolute; inset: 0; }
+.u3f7-edge-flip { transform: scaleX(-1); }
+.u3f7-edge-fog .u3em-sprite { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+/* a fog-coloured band continuing behind the sheet's cut end (always off-screen in the normal escort) */
+.u3f7-edge-fill { position: absolute; top: 0; bottom: 0; left: -2400px; width: 2440px; background: linear-gradient(180deg, rgba(21, 18, 25, 0) 0%, rgba(21, 18, 25, .9) 34%, #151219 62%); }
+.u3f7-edge-fog-move.is-lunge { animation: u3f7-fog-lunge 1300ms ease-in-out; }
+@keyframes u3f7-fog-lunge { 0%, 100% { transform: translateX(0); } 40% { transform: translateX(70px); } }
+.u3f7-edge-fog-move.is-pushed { animation: u3f7-fog-push 1500ms ease-out; }
+@keyframes u3f7-fog-push { 0%, 100% { transform: translateX(0); opacity: 1; } 35% { transform: translateX(200px); opacity: .55; } }
+/* the last escape: the fog ahead grows, the fog behind slowly closes in (its fill keeps the back continuous) */
+.u3f7-edge-fogs.is-final .u3f7-edge-fog.is-right { transform: scale(1.35); transition-duration: 2200ms; }
+.u3f7-edge-fogs.is-final .u3f7-edge-fog.is-left { transform: translateX(820px) scale(1.25); transition: transform 6500ms ease-in; }

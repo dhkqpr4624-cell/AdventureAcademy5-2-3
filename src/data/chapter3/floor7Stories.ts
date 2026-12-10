@@ -110,6 +110,17 @@ export const UNIT3_FLOOR7_KAIDEN_AFTER_STORY = camp("unit3-floor7-kaiden-after",
   d("kaiden", "default", "우리에게도 해야 할 일이 있지. 이제야 원점이군."),
 ], { replayable: true });
 
+/**
+ * Hotfix 1 · camp talk with 아론 / 테오 after the rescue (no camp lines were scripted): their own quest-completion
+ * lines about recovering and checking the supplies, reused verbatim. No shop, no quest.
+ */
+export const UNIT3_FLOOR7_ARON_CAMP_STORY = camp("unit3-floor7-aron-camp", "아론", [
+  d("aronAcademy", "default", "회복하는 동안 기록과 경로를 정리하겠습니다."),
+], { replayable: true });
+export const UNIT3_FLOOR7_THEO_CAMP_STORY = camp("unit3-floor7-theo-camp", "테오", [
+  d("theoAcademy", "default", "저도 보급품을 확인하겠습니다."),
+], { replayable: true });
+
 /* ---------------------------------------------------------------- 퀘스트 완료 (데네브) */
 export const UNIT3_FLOOR7_QUEST_COMPLETE_STORY = camp("unit3-floor7-quest-complete", "퀘스트 완료: 함께 돌아갈 곳", [
   d("deneb", "default", "수고했어요, (플레이어 이름). 끝까지 길을 지켜 준 덕분에 아론과 테오를 데려올 수 있었어요."),

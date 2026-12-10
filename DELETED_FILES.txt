@@ -1,1 +1,1 @@
-# Phase 4 deleted files: none
+public/assets/chapter3/floor7/standing/silent-figure.png

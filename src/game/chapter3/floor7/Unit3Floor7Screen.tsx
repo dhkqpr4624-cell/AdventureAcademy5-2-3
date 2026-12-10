@@ -6,8 +6,8 @@ import { PlayerDefeatedOverlay } from "../../../components/PlayerDefeatedOverlay
 import type { PlayerState } from "../../player/playerState";
 import type { Question } from "../../../types/question";
 import type { StorySequence } from "../../../types/story";
-import { fadeOutBgm, playBgm, setBgmLevel, type BgmTrackId } from "../../audioBgm";
-import { playBarrierImpact, playUnit3SfxFile, preloadUnit3SfxFile, startWarpCharge, type Chapter3SfxHandle, type WarpHandle } from "../../audio/chapter3ProceduralSfx";
+import { fadeOutBgm, getActiveBgmId, playBgm, setBgmLevel, type BgmTrackId } from "../../audioBgm";
+import { playBarrierImpact, playUnit3SfxFile, preloadUnit3SfxFile, type Chapter3SfxHandle, type WarpHandle } from "../../audio/chapter3ProceduralSfx";
 import { GridSprite } from "../eventMap/GridSprite";
 import { U3EM_IMAGES, U3EM_MEMORY_VFX as M } from "../eventMap/Unit3Floor3EventMap";
 import { UNIT3_FLOOR6_HEAL_VFX } from "../eventMap/Unit3Floor6EventMap";
@@ -23,10 +23,10 @@ import {
   UNIT3_FLOOR7_ESCORT, applyFloor7Answer, createFloor7Escort, finishFloor7MemoryStory, processFloor7Question, type Floor7EscortState,
 } from "../unit3Floor7";
 import { ParallaxScene, type ParallaxSceneHandle } from "./ParallaxScene";
-import { ESCAPE_MAP, HIDEOUT_PARALLAX_MAP, LIBERATION_MAP, clampCamera, type ParallaxMapConfig } from "./parallaxConfig";
+import { ESCAPE_MAP, HIDEOUT_PARALLAX_MAP, LIBERATION_MAP, type ParallaxMapConfig } from "./parallaxConfig";
 import {
-  U3F7_ESCORT, U3F7_FORMATION, U3F7_HIDEOUT, U3F7_ILLUST, U3F7_LEGS, U3F7_LIBERATION, U3F7_POSES, U3F7_SUPPORT_SPLIT, U3F7_VFX,
-  u3f7FigureCameraX, u3f7FollowCamera, type U3F7PoseId,
+  U3F7_ESCORT, U3F7_FORMATION, U3F7_HIDEOUT, U3F7_ILLUST, U3F7_LEGS, U3F7_LIBERATION, U3F7_LIB_SCALE, U3F7_POSES, U3F7_SUPPORT_APART, U3F7_SUPPORT_HEADS,
+  U3F7_SUPPORT_SPLIT, U3F7_VFX, u3f7FigureCameraX, u3f7FollowCamera, u3f7ShieldSpec, type U3F7PoseId,
 } from "./unit3Floor7Scene";
 
 /**
@@ -49,12 +49,14 @@ import {
  */
 const BASE = import.meta.env.BASE_URL;
 const HEAL_SFX_URL = `${BASE}assets/audio/sfx/unit3-f6/heal.mp3`;
-const SFX = { rumble: U4_SFX.rumble, impact: U4_SFX.impact, murmur: U4_SFX.murmur, manse: U4_SFX.manse, heal: HEAL_SFX_URL } as const;
-const SFX_LEVEL: Record<keyof typeof SFX, number> = { rumble: 0.34, impact: 0.3, murmur: 0.3, manse: 0.55, heal: 0.55 };
-/** BGM: no Dungeon7_BGM_* file was supplied → existing tracks (start: tension · escape: Floor 4 strong · memory:
- *  reminiscence · liberation: the Unit 2 village theme). One at a time; levels via setBgmLevel. */
+const SFX = { rumble: U4_SFX.rumble, crack: U4_SFX.crack, murmur: U4_SFX.murmur, manse: U4_SFX.manse, heal: HEAL_SFX_URL } as const;
+/** Hotfix 1: the rumbles a bit louder (0.34 → 0.46); the Floor 4 barrier crack SFX for the wall cracks */
+const SFX_LEVEL: Record<keyof typeof SFX, number> = { rumble: 0.46, crack: 0.42, murmur: 0.3, manse: 0.55, heal: 0.55 };
+/** BGM (Hotfix 1): entry = the usual Unit 3 dungeon BGM · escape = the supplied Dungeon7_Escape_BGM (from 카이든's
+ *  "물러서라!" through the escort until the memory scene) · memory = reminiscence (until the escort succeeds) ·
+ *  liberation = the Unit 2 village theme. One at a time; the same track is never restarted. */
 export const U3F7_BGM: Record<"start" | "escape" | "memory" | "liberation", BgmTrackId> = {
-  start: "unit3-tension", escape: "unit3-dungeon4", memory: "reminiscence", liberation: "village",
+  start: "unit3-dungeon", escape: "unit3-dungeon7-escape", memory: "reminiscence", liberation: "village",
 };
 const POTION_ICON = getItemDefinition("potion-small")?.icon ?? "";
 const HQ_LAYERS = [CHAPTER3_ASSETS.sky, CHAPTER3_ASSETS.hq.backgroundOutside, CHAPTER3_ASSETS.hq.background, CHAPTER3_ASSETS.hq.foreground, CHAPTER3_ASSETS.hq.ground];
@@ -95,9 +97,10 @@ type Scene = {
   intrusion: number;
   heal: Heal | null;
   memory: number;
-  threatFog: { shown: boolean; x: number; pushed: boolean };
-  rearFog: boolean;
-  exitFog: boolean;
+  /** Hotfix 1: the escort's two black fogs, anchored to the screen edges (left = chasing, right = blocking) */
+  edgeFog: "off" | "on" | "final";
+  fogPush: number;
+  fogLunge: number;
   chain: "none" | "closed" | "push" | "release";
   chainN: number;
   drop: number;
@@ -119,24 +122,36 @@ class Cancelled extends Error {}
 const person = (pose: U3F7PoseId, x: number, facing: "L" | "R", z: number, shown = true): Actor =>
   ({ pose, x, facing, shown, moveMs: 0, fadeMs: 400, z, walking: false, pace: "walk" });
 const H = U3F7_HIDEOUT;
+/** Hotfix 1: the party starts outside the left of the room view and walks in (see runStart) */
 const hideoutFree = (): Record<string, Actor> => ({
-  deneb: person("deneb", H.party.deneb, "R", 1), kaiden: person("kaiden", H.party.kaiden, "R", 2),
-  kaf: person("kaf", H.party.kaf, "R", 3), luna: person("luna", H.party.luna, "R", 4),
+  deneb: person("deneb", H.party.deneb - H.entryOffset, "R", 1), kaiden: person("kaiden", H.party.kaiden - H.entryOffset, "R", 2),
+  kaf: person("kaf", H.party.kaf - H.entryOffset, "R", 3), luna: person("luna", H.party.luna - H.entryOffset, "R", 4),
   theo: person("theoPeriod", H.theo, "R", 6, false), support: person("support", H.support, "R", 7, false),
 });
-const team = (): Record<string, Actor> => ({
-  deneb: person("deneb", U3F7_FORMATION.deneb, "R", 1), theo: person("theoPeriod", U3F7_FORMATION.theo, "R", 2),
-  support: person("support", U3F7_FORMATION.support, "R", 3), luna: person("luna", U3F7_FORMATION.luna, "R", 4),
-  kaiden: person("kaiden", U3F7_SUPPORT_SPLIT.kaiden, "R", 5, false), aron: person("aronPeriod", U3F7_SUPPORT_SPLIT.aron, "R", 3, false),
-  kaf: person("kaf", U3F7_SUPPORT_SPLIT.kaf, "R", 4, false),
+/** formation members; `k` = the map's standing scale (1, or U3F7_LIB_SCALE on the street) — offsets scale with it */
+const team = (k = 1): Record<string, Actor> => ({
+  deneb: person("deneb", U3F7_FORMATION.deneb * k, "R", 1), theo: person("theoPeriod", U3F7_FORMATION.theo * k, "R", 2),
+  support: person("support", U3F7_FORMATION.support * k, "R", 3), luna: person("luna", U3F7_FORMATION.luna * k, "R", 4),
+  kaiden: person("kaiden", U3F7_SUPPORT_SPLIT.kaiden * k, "R", 5, false), aron: person("aronPeriod", U3F7_SUPPORT_SPLIT.aron * k, "R", 3, false),
+  kaf: person("kaf", U3F7_SUPPORT_SPLIT.kaf * k, "R", 4, false),
 });
 const initialScene = (): Scene => ({
   part: "hideout", free: hideoutFree(), team: team(), formation: false, resting: "resting", alarms: {},
   ceiling: false, entranceFog: false, pillarGone: false, collapse: 0, trail: { n: 0, x: 0 },
   shield: "none", shieldShake: 0, shieldBright: 0, shieldWide: false, legsDark: 0, intrusion: 0, heal: null, memory: 0,
-  threatFog: { shown: false, x: 0, pushed: false }, rearFog: false, exitFog: false, chain: "none", chainN: 0, drop: 0,
+  edgeFog: "off", fogPush: 0, fogLunge: 0, chain: "none", chainN: 0, drop: 0,
   illust: null, curtain: true, curtainMs: 0, quake: 0, figure: "hidden", citizens: false, haze: false, libRearFog: false, libExit: false,
 });
+/** standing scale on the street (Hotfix 1) */
+const K = U3F7_LIB_SCALE;
+/**
+ * The escort fogs' screen geometry (map px of the 1920 × 1080 screen): the black fog sheet (384 × 128, front at
+ * x ≈ 350) × 2.6; the left fog's front ends ≈ 150 px into the screen (데네브 starts ≈ 212), the right fog's front
+ * ≈ 1450 (루나 ends ≈ 1209); both sheets' cut ends lie ≥ 700 px outside the screen, a fog-coloured fill continues
+ * beyond them.
+ */
+/** 검은 안개 시트의 짙은 몸통은 프레임 x 0~150, 오른쪽은 가는 꼬리. 몸통 끝을 화면 가장자리 안쪽에 두고 잘린 면은 화면 밖에 둔다. */
+const EDGE_FOG = { scale: 3.2, leftMass: -30, rightMass: 1950, massW: 150, frameW: 384 } as const;
 const MAPS: Record<Part, ParallaxMapConfig> = { hideout: HIDEOUT_PARALLAX_MAP, escape: ESCAPE_MAP, liberation: LIBERATION_MAP };
 
 export type Unit3Floor7ScreenProps = {
@@ -249,6 +264,7 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
   }, []);
   /** one BGM at a time: the current one fades, then the next starts (unless something newer was asked meanwhile) */
   const bgm = useCallback((id: BgmTrackId | null, fadeMs = 900, level = 1) => {
+    if (id && getActiveBgmId() === id) { bgmToken.current += 1; setBgmLevel(level, 600, id); return; } // keep it playing
     const token = (bgmToken.current += 1);
     void fadeOutBgm(fadeMs).then(() => {
       if (unmounted.current || token !== bgmToken.current || !id) return;
@@ -262,7 +278,7 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
   const patchFree = (id: string, value: Partial<Actor>) => set((current) => ({ ...current, free: { ...current.free, [id]: { ...current.free[id], ...value } } }));
   const patchTeam = (id: string, value: Partial<Actor>) => set((current) => ({ ...current, team: { ...current.team, [id]: { ...current.team[id], ...value } } }));
   const teamWalking = (walking: boolean) => set((current) => ({
-    ...current, team: Object.fromEntries(Object.entries(current.team).map(([id, a]) => [id, { ...a, walking: walking && a.shown && a.pose !== "supportDown" }])),
+    ...current, team: Object.fromEntries(Object.entries(current.team).map(([id, a]) => [id, { ...a, walking: walking && a.shown && a.pose !== "supportDown", ...(walking ? { facing: "R" as const } : {}) }])),
   }));
 
   /* ------------------------------------------------------------ sections (skip / cancel) */
@@ -321,8 +337,6 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     if (distance < 1) return;
     const ms = Math.round((distance / speed) * 1000);
     p.from = p.x; p.to = x; p.start = performance.now(); p.ms = ms; p.moving = true;
-    // the threat ahead is pushed back with the party (always ahead of the leader, never on anyone)
-    set((current) => current.threatFog.shown ? { ...current, threatFog: { shown: true, x: x + U3F7_FORMATION.luna + U3F7_ESCORT.fogAhead, pushed: false } } : current);
     camera.current.mode = "follow";
     teamWalking(true);
     try { await wait(ms + 40); } finally { teamWalking(false); }
@@ -364,12 +378,15 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
 
   /* ------------------------------------------------------------ A · start → 이상한 흐름 → 탈출 준비 */
   const runStart = () => section(async () => {
-    bgm(U3F7_BGM.start, 600, 0.8);
+    bgm(U3F7_BGM.start, 600, 1);
     await decodeImages(U3F7_IMAGE_URLS.slice(0, 40), 4000);
     cameraFix(H.camera - 960);
     await wait(300);
     curtain(false, 900);
-    await wait(1000);
+    await wait(700);
+    // the four walk in from the left (same pace, same distance: spacing kept) and stop at their places
+    await Promise.all((["deneb", "kaiden", "kaf", "luna"] as const).map((id) => walkFree(id, H.party[id])));
+    await wait(300);
     await say("greet");
     await wait(1100); // 잠시 정적
     await say("who");
@@ -377,8 +394,10 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     await say("forgot");
     await wait(400); // 테오 turns to 아론 (he is drawn in the resting PNG: a short beat)
     await say("suspicious");
-    // 이상한 흐름
+    // 이상한 흐름: the first (louder) rumble with a short shake; the dungeon BGM stops
     shortRumble(1400);
+    quake();
+    void fadeOutBgm(350);
     await wait(250);
     alarm(["deneb", "kaiden", "luna", "kaf", "restTheo", "restAron"]);
     set((current) => ({ ...current, ceiling: true }));
@@ -390,13 +409,15 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     set((current) => ({ ...current, entranceFog: true, pillarGone: true }));
     await wait(1800);
     await say("back");
-    sfx("impact"); shortRumble(2200);
+    // right after "물러서라!": the escape BGM (kept through the escort), the big rumble, the wall cracks (+ crack SFX)
+    bgm(U3F7_BGM.escape, 0, 1);
+    shortRumble(2200);
+    sfx("crack");
     set((current) => ({ ...current, collapse: current.collapse + 1 }));
     quake();
     await wait(1100);
     await say("wall");
-    set((current) => ({ ...current, shield: "room" }));
-    await wait(900);
+    await wait(600);
     await say("collapse");
     // 탈출 준비 (dialogue hidden): 카이든 · 카프 to 아론's sides → the support composite; 테오 stands up
     patchFree("luna", { facing: "R" });
@@ -422,8 +443,7 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     cameraFix(u3f7FollowCamera(U3F7_ESCORT.start, ESCAPE_MAP.width));
     set((current) => ({
       ...initialScene(), part: "escape", formation: true, curtain: true, curtainMs: 0, shield: "escort",
-      legsDark: legsDarkFor(escortRef.current.value), team: team(),
-      threatFog: { shown: true, x: U3F7_ESCORT.start + U3F7_FORMATION.luna + U3F7_ESCORT.fogAhead, pushed: false },
+      legsDark: legsDarkFor(escortRef.current.value), team: team(), edgeFog: "on",
       chain: "closed", chainN: current.chainN,
     }));
   };
@@ -441,8 +461,6 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     cancelSection();
     const state = escortRef.current;
     if (state.processed >= UNIT3_FLOOR7_ESCORT.total || state.failed) return;
-    const p = party.current.x;
-    set((current) => ({ ...current, threatFog: { shown: true, x: p + U3F7_FORMATION.luna + U3F7_ESCORT.fogAhead, pushed: false } }));
     setUi("question");
   };
   const sectionEnd = (processed: number) => U3F7_ESCORT.sectionEnds[processed <= 3 ? 0 : processed <= 6 ? 1 : 2];
@@ -457,10 +475,10 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     lastCorrect.current = correct;
     if (correct) {
       // the protection brightens, the fog (and in 7–10 the chains) is pushed back
-      set((current) => ({ ...current, shieldBright: current.shieldBright + 1, threatFog: { ...current.threatFog, pushed: true },
+      set((current) => ({ ...current, shieldBright: current.shieldBright + 1, fogPush: current.fogPush + 1,
         chain: next.processed >= 6 && current.chain !== "none" ? "push" : current.chain, chainN: current.chainN + 1 }));
     } else {
-      set((current) => ({ ...current, shieldShake: current.shieldShake + 1, intrusion: current.intrusion + 1, legsDark: legsDarkFor(next.value) }));
+      set((current) => ({ ...current, shieldShake: current.shieldShake + 1, intrusion: current.intrusion + 1, fogLunge: current.fogLunge + 1, legsDark: legsDarkFor(next.value) }));
       setVignette((value) => value + 1);
       playBarrierImpact(0.16);
     }
@@ -507,8 +525,8 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     escortRef.current = next;
     setEscort(next);
     toSectionEnd(6);
-    set((current) => ({ ...current, legsDark: 0.15, rearFog: true, exitFog: true, team: { ...team(), theo: { ...team().theo, pose: "theoPeriod" } } }));
-    bgm(U3F7_BGM.escape, 600, 1);
+    set((current) => ({ ...current, legsDark: 0.15, team: team() }));
+    bgm(U3F7_BGM.memory, 600, 0.9); // the memory BGM stays until the escort succeeds
   };
 
   const runTalk3Body = async () => {
@@ -525,16 +543,17 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     playBarrierImpact(0.07);
     await wait(900);
     await say("dropped");
-    await wait(1200); // 잠시 정적
+    // (dialogue hidden) "!" over 데네브 · 카이든 · 카프 · 루나 at once (카이든 / 카프 at their heads in the composite);
+    // the escape BGM ends and the memory BGM begins; a short silence
+    alarm(["deneb", "supportKaiden", "supportKaf", "luna"]);
+    bgm(U3F7_BGM.memory, 700, 0.9);
+    await wait(2000);
     await say("name");
-    // 함께 돌아오는 기억: HQ still → portal entry (dissolves, no flashing)
-    bgm(U3F7_BGM.memory, 900, 0.9);
+    // 함께 돌아오는 기억: HQ still → portal entry (dissolves, no flashing, no portal SFX)
     set((current) => ({ ...current, illust: "hq" }));
     await wait(1200);
     await say("hq");
-    warp.current = startWarpCharge(1100);
-    await wait(900);
-    warp.current?.distort();
+    await wait(600);
     set((current) => ({ ...current, illust: "portal" }));
     await wait(1300);
     await say("academy");
@@ -555,8 +574,11 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     set((current) => ({ ...current, heal: { n: (current.heal?.n ?? 0) + 1, kind: "start", fading: false } }));
     await wait(Math.round((12 / 15) * 1000) + 900);
     await say("healed");
+    // (dialogue hidden) the rumble (a bit louder) with a short shake; 카이든 speaks after it settled. The memory BGM goes on.
+    await wait(250);
     shortRumble(1500);
-    await wait(600);
+    quake();
+    await wait(1300);
     await say("moveOn");
     set((current) => current.heal ? { ...current, heal: { ...current.heal, fading: true } } : current);
     await wait(700);
@@ -565,9 +587,9 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     escortRef.current = done;
     setEscort(done);
     await walkTeam("theo", U3F7_FORMATION.theo);
-    // 7~10: fog fills the space behind, fog at the exit ahead
-    bgm(U3F7_BGM.escape, 900, 1);
-    set((current) => ({ ...current, rearFog: true, exitFog: true }));
+    patchTeam("theo", { facing: "R" }); // back in line, facing the way they go
+    // 7~10 (the memory BGM continues): the two fogs close in a little
+    set((current) => ({ ...current, fogLunge: current.fogLunge + 1 }));
     await wait(900);
     await say("finalStretch");
   };
@@ -576,18 +598,23 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
   const runSuccessBody = async () => {
     // the value is fixed from here: no more damage or failure checks
     await showUi("success", 2300);
-    set((current) => ({ ...current, chain: "release", chainN: current.chainN + 1, threatFog: { ...current.threatFog, shown: false } }));
+    // the last chain goes; the fog ahead grows, the fog behind slowly closes in; they walk into the fog ahead and
+    // the screen dissolves into it (story only: nothing can fail any more)
+    set((current) => ({ ...current, chain: "release", chainN: current.chainN + 1, edgeFog: "final" }));
     await wait(400);
-    await moveParty(U3F7_ESCORT.walkOut);
+    const walk = moveParty(U3F7_ESCORT.walkOut);
+    await wait(Math.max(0, Math.round(((U3F7_ESCORT.walkOut - party.current.x) / U3F7_ESCORT.speed) * 1000) - 1300));
     void fadeOutBgm(1800);
-    curtain(true, 1000);
-    await wait(1100);
+    curtain(true, 1300);
+    await walk;
+    await wait(300);
     await runLiberationBody();
   };
   const toLiberationStart = () => {
     placeParty(U3F7_LIBERATION.start);
     cameraFix(0);
-    set(() => ({ ...initialScene(), part: "liberation", formation: true, curtain: true, curtainMs: 0, haze: true, libRearFog: true, team: team(), legsDark: 0.15 }));
+    // the citizens stand in the street from the start (off the first screen): the camera reveals them
+    set(() => ({ ...initialScene(), part: "liberation", formation: true, curtain: true, curtainMs: 0, haze: true, libRearFog: true, team: team(K), legsDark: 0.15, citizens: true }));
   };
   const runLiberationBody = async () => {
     stopSounds(600);
@@ -608,9 +635,8 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     murmur.stop(1500);
     const manse = sfx("manse", { level: 0.3, fadeInMs: 1500 });
     bgm(U3F7_BGM.liberation, 400, 0.55);
-    set((current) => ({ ...current, haze: false, citizens: true }));
+    set((current) => ({ ...current, haze: false }));
     await moveParty(U3F7_LIBERATION.stop, U3F7_ESCORT.speed);
-    cameraPan(clampCamera(U3F7_LIBERATION.stop - 520, LIBERATION_MAP.width), 900);
     setCaption(UNIT3_FLOOR7_TEXTS.liberationCaption);
     await wait(2600);
     await say("liberationNews");
@@ -623,29 +649,48 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     await wait(900);
     // 침묵하는 검은 인영
     await say("strange");
-    // 카이든 steps forward; 카프 · 테오 stay with 아론 (the composite splits into its three people for this)
+    // 카이든 checks ahead; 카프 · 테오 stay with 아론: the composite splits into its three people exactly where it drew
+    // them (instant swap, no jump), 카이든 walks forward, 아론 and 카프 step apart so nobody covers anybody
     set((current) => ({ ...current, team: { ...current.team,
-      support: { ...current.team.support, shown: false, fadeMs: 250 },
-      kaiden: { ...current.team.kaiden, shown: true, fadeMs: 250 }, aron: { ...current.team.aron, shown: true, fadeMs: 250 }, kaf: { ...current.team.kaf, shown: true, fadeMs: 250 } } }));
-    await wait(350);
-    await walkTeam("kaiden", U3F7_LIBERATION.kaidenForward - U3F7_LIBERATION.stop);
-    patchTeam("deneb", { facing: "L" });
-    await wait(500);
-    set((current) => ({ ...current, figure: "in" }));
+      support: { ...current.team.support, shown: false, fadeMs: 0 },
+      kaiden: { ...current.team.kaiden, shown: true, fadeMs: 0 }, aron: { ...current.team.aron, shown: true, fadeMs: 0 }, kaf: { ...current.team.kaf, shown: true, fadeMs: 0 } } }));
+    await wait(200);
+    await Promise.all([
+      walkTeam("kaiden", U3F7_LIBERATION.kaidenForward - U3F7_LIBERATION.stop),
+      walkTeam("aron", U3F7_SUPPORT_APART.aron * K, 120).then(() => patchTeam("aron", { facing: "R" })),
+      walkTeam("kaf", U3F7_SUPPORT_APART.kaf * K, 120),
+    ]);
+    // the camera turns to the back, 데네브 looks back (left); only then the figure slowly appears, then her "!"
     cameraPan(u3f7FigureCameraX(), 1800);
-    await wait(2400);
+    await wait(600);
+    patchTeam("deneb", { facing: "L" });
+    await wait(1400);
+    set((current) => ({ ...current, figure: "in" }));
+    await wait(2700);
+    alarm(["deneb"]);
+    await wait(1900);
     await say("figureSilence");
     sfx("manse", { level: 0.12 }); // a small 만세 once more, far away
     await wait(2000);
     set((current) => ({ ...current, figure: "out" }));
-    await wait(1600);
+    await wait(2300);
     await say("figureThought", true);
-    cameraPan(clampCamera(U3F7_LIBERATION.stop - 200, LIBERATION_MAP.width), 1500);
+    cameraPan(u3f7FollowCamera(U3F7_LIBERATION.stop, LIBERATION_MAP.width), 1500);
     await wait(1600);
     await say("notice");
     patchTeam("deneb", { facing: "R" });
     await wait(400);
     await say("nothing");
+    // 카이든 comes back, 카이든 · 카프 support 아론 again: everyone walks to the composite's slots, then the swap (no jump)
+    await Promise.all([
+      walkTeam("kaiden", U3F7_SUPPORT_SPLIT.kaiden * K).then(() => patchTeam("kaiden", { facing: "R" })),
+      walkTeam("aron", U3F7_SUPPORT_SPLIT.aron * K, 120),
+      walkTeam("kaf", U3F7_SUPPORT_SPLIT.kaf * K, 120).then(() => patchTeam("kaf", { facing: "R" })),
+    ]);
+    set((current) => ({ ...current, team: { ...current.team,
+      support: { ...current.team.support, shown: true, fadeMs: 0 },
+      kaiden: { ...current.team.kaiden, shown: false, fadeMs: 0 }, aron: { ...current.team.aron, shown: false, fadeMs: 0 }, kaf: { ...current.team.kaf, shown: false, fadeMs: 0 } } }));
+    await wait(300);
     // 광복 이후
     set((current) => ({ ...current, illust: "relief" }));
     await wait(1100);
@@ -657,8 +702,8 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     await wait(1100);
     await say("classroom");
     // 전원 귀환: in front of the exit (light fog), 카이든 · 카프 support 아론 again (behind the illustration)
-    set((current) => ({ ...current, figure: "hidden", libExit: true, team: team() }));
-    cameraFix(clampCamera(U3F7_LIBERATION.stop + 200, LIBERATION_MAP.width));
+    set((current) => ({ ...current, figure: "hidden", libExit: true, team: team(K) }));
+    cameraFix(u3f7FollowCamera(U3F7_LIBERATION.stop, LIBERATION_MAP.width));
     await wait(300);
     set((current) => ({ ...current, illust: null }));
     await wait(1100);
@@ -685,7 +730,7 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     set((current) => ({ ...current, team: { ...current.team, support: { ...current.team.support, pose: "supportDown" } }, heal: null }));
     await wait(700);
     await say(remembered ? "failRemembered" : "fail");
-    set((current) => ({ ...current, shieldWide: true }));
+    set((current) => ({ ...current, shieldBright: current.shieldBright + 1 })); // the protection (already round everyone) holds
     await wait(900);
     await say("failHold");
     void fadeOutBgm(1200);
@@ -730,14 +775,18 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
   /* ------------------------------------------------------------ render */
   const map = MAPS[scene.part];
   const feetY = map.feetY;
-  const P = U3F7_POSES;
+  // Hotfix 1: on the street every standing is drawn at one smaller scale (aspect and feet kept)
+  const k = scene.part === "liberation" ? K : 1;
+  const P = useMemo(() => k === 1 ? U3F7_POSES
+    : Object.fromEntries(Object.entries(U3F7_POSES).map(([id, pose]) => [id, { ...pose, visibleH: pose.visibleH * k }])) as typeof U3F7_POSES, [k]);
   const actorsOf = (record: Record<string, Actor>) => Object.entries(record);
   const free = useMemo(() => actorsOf(scene.free), [scene.free]);
   const members = useMemo(() => actorsOf(scene.team), [scene.team]);
   // the panel stays until the answer / explanation is confirmed — also after the answer that ends the attempt
   const showQuestion = ui === "question" && questionIndex < UNIT3_FLOOR7_ESCORT.total;
   const supportPose = scene.team.support.pose;
-  const legs = supportPose === "supportDown" ? U3F7_LEGS.supportDown : U3F7_LEGS.support;
+  const legs0 = supportPose === "supportDown" ? U3F7_LEGS.supportDown : U3F7_LEGS.support;
+  const legs = { dx: legs0.dx * k, dy: legs0.dy * k };
   const PV = U3F7_VFX.protection;
 
   const exclamation = (key: string, x: number, top: number) => scene.alarms[key] ? (
@@ -782,9 +831,10 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     </>
   );
 
-  // failure: the protection grows round the whole party (데네브 … 루나)
-  const shieldScale = scene.shield === "room" ? H.shield.scale : scene.shieldWide ? 6.2 : U3F7_ESCORT.shieldScale;
-  const shield = (x: number) => scene.shield !== "none" && (
+  // Hotfix 1: the v2 dome round everyone (데네브 … 루나) from their visible bounds; it moves with the formation
+  const SH = u3f7ShieldSpec();
+  const shieldScale = SH.scale;
+  const shield = (x: number) => scene.shield === "escort" && (
     <div key={`shake-${scene.shieldShake}`} className={`u3f7-shield ${scene.shieldShake ? "is-shaking" : ""}`}
       style={{ left: x - PV.ax * shieldScale, top: feetY - PV.ay * shieldScale, width: PV.w * shieldScale, height: PV.h * shieldScale }} data-testid="u3f7-shield">
       <div key={`bright-${scene.shieldBright}`} className={`u3f7-shield-glow ${scene.shieldBright ? "is-bright" : ""}`}>
@@ -799,7 +849,12 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
       <div className={`u3f7-legs-dark ${scene.memory ? "is-shaking" : ""}`} key={`legs-${scene.memory}`}
         style={{ left: legs.dx - 70, top: feetY - legs.dy - 40, opacity: scene.team.support.shown ? scene.legsDark : 0 }} />
       {members.map(([id, a]) => <EventMapActor key={id} id={id} actor={a} pose={P[a.pose]} groundY={feetY} phaseMs={(a.z * 137 + id.length * 53) % 560} />)}
-      {shield(scene.shieldWide ? -50 : 0)}
+      {shield(SH.x)}
+      {/* "!" over the heads (formation coordinates); 카이든 / 카프 inside the composite at their own heads */}
+      {exclamation("deneb", scene.team.deneb.x, feetY - P.deneb.visibleH - 96)}
+      {exclamation("luna", scene.team.luna.x, feetY - P.luna.visibleH - 96)}
+      {exclamation("supportKaiden", U3F7_SUPPORT_HEADS.kaiden.dx * k, feetY - U3F7_SUPPORT_HEADS.kaiden.h * k - 96)}
+      {exclamation("supportKaf", U3F7_SUPPORT_HEADS.kaf.dx * k, feetY - U3F7_SUPPORT_HEADS.kaf.h * k - 96)}
       {scene.intrusion > 0 && (
         <GridSprite key={`intrusion-${scene.intrusion}`} className="u3f7-vfx u3f7-intrusion" src={U3F7_VFX.intrusion.src} cols={4} rows={3} frames={12} fps={16} frameW={40} frameH={32} scale={3} loop={false}
           style={{ left: legs.dx - 20 * 3, top: feetY - legs.dy - 18 * 3 }} />
@@ -840,13 +895,6 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
             style={{ left: scene.trail.x + 140 - 16 * 3, top: 380 }} />
         </>
       )}
-      {scene.rearFog && fogSprite("rear", party.current.x + U3F7_ESCORT.fogBehind, false, "is-rear")}
-      {scene.threatFog.shown && (
-        <div className={`u3f7-threat ${scene.threatFog.pushed ? "is-pushed" : ""}`} data-testid="u3f7-threat-fog">
-          {fogSprite("threat", scene.threatFog.x + (scene.threatFog.pushed ? 260 : 0), true, "is-threat")}
-        </div>
-      )}
-      {scene.exitFog && fogSprite("exit", U3F7_ESCORT.exitX - 140, true, "is-exit", 1.8)}
       {scene.chain !== "none" && (() => {
         const C = U3F7_VFX.chain;
         const style = { left: U3F7_ESCORT.exitX - C.ax * C.scale, top: feetY - 180 - C.ay * C.scale };
@@ -860,8 +908,9 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
 
   const liberationWorld = scene.part === "liberation" && (
     <>
-      <EventMapActor id="citizens" actor={person("citizens", U3F7_LIBERATION.citizens, "R", 0, scene.citizens)} pose={P.citizens} groundY={feetY - 10} phaseMs={0} />
-      <EventMapActor id="figure" actor={{ ...person("figure", U3F7_LIBERATION.figure, "R", 0, scene.figure === "in"), fadeMs: scene.figure === "in" ? 2600 : 2200 }} pose={P.figure} groundY={feetY - 16} phaseMs={0} />
+      {/* the citizens are simply there (no fade): the camera brings them into view; the party walks in front of them */}
+      <EventMapActor id="citizens" actor={{ ...person("citizens", U3F7_LIBERATION.citizens, "R", 0, scene.citizens), fadeMs: 0 }} pose={P.citizens} groundY={feetY - 6} phaseMs={0} />
+      <EventMapActor id="figure" actor={{ ...person("figure", U3F7_LIBERATION.figure, "R", 0, scene.figure === "in"), fadeMs: scene.figure === "in" ? 2600 : 2200 }} pose={P.figure} groundY={feetY - 12} phaseMs={0} />
       <div className={`u3f7-lib-rear ${scene.libRearFog ? "is-on" : ""}`}>{fogSprite("lib-rear", -560, false, "", 2.4)}</div>
       {scene.libExit && <div className="u3f7-light-exit" style={{ left: U3F7_LIBERATION.exitX - 160, top: feetY - 380 }} />}
     </>
@@ -873,7 +922,7 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
         data-value={escort.value} data-processed={escort.processed} data-memory={escort.memoryRestored ? "1" : "0"} data-healed={escort.healed ? "1" : "0"}
         data-story={story?.key ?? ""} data-attempt={attempt} data-figure={scene.figure}
         style={{ left: (frame.w - vw) / 2, top: (frame.h - vh) / 2, width: vw, height: vh, background: map.underColor }}>
-        <div key={`quake-${scene.quake}`} className={`u3f7-shake ${scene.quake ? "is-quaking" : ""} ${scene.pillarGone ? "is-pillar-gone" : ""}`}>
+        <div className={`u3f7-shake ${scene.quake ? `is-quaking-${scene.quake % 2}` : ""} ${scene.pillarGone ? "is-pillar-gone" : ""}`}>
           <ParallaxScene key={scene.part} ref={sceneHandle} map={map} viewScale={viewScale}
             overlay={<>
               {collapseVfx}
@@ -889,6 +938,26 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
             {escapeWorld}
             {formation}
           </ParallaxScene>
+          {/* Hotfix 1 · the escort's two black fogs, fixed to the screen edges (map px × viewScale, no camera lag); their
+              cut outer ends and a solid fog-coloured fill stay outside the screen (overscan) */}
+          {scene.part === "escape" && scene.edgeFog !== "off" && (
+            <div className={`u3f7-edge-fogs is-${scene.edgeFog}`} style={{ transform: `scale(${viewScale})` }} data-testid="u3f7-edge-fogs">
+              <div className="u3f7-edge-fog is-left" style={{ left: EDGE_FOG.leftMass - EDGE_FOG.massW * EDGE_FOG.scale }}>
+                <div key={`l-${scene.fogLunge}`} className={`u3f7-edge-fog-move ${scene.fogLunge ? "is-lunge" : ""}`}>
+                  <div className="u3f7-edge-fill" />
+                  <GridSprite src={U3EM_IMAGES.fog} cols={4} rows={4} frames={16} fps={10} frameW={384} frameH={128} scale={EDGE_FOG.scale} loop paused={ui === "question"} />
+                </div>
+              </div>
+              <div className="u3f7-edge-fog is-right" style={{ left: EDGE_FOG.rightMass - (EDGE_FOG.frameW - EDGE_FOG.massW) * EDGE_FOG.scale }}>
+                <div key={`r-${scene.fogPush}`} className={`u3f7-edge-fog-move ${scene.fogPush ? "is-pushed" : ""}`}>
+                  <div className="u3f7-edge-flip">
+                    <div className="u3f7-edge-fill" />
+                    <GridSprite src={U3EM_IMAGES.fog} cols={4} rows={4} frames={16} fps={10} frameW={384} frameH={128} scale={EDGE_FOG.scale} loop paused={ui === "question"} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
         {/* 함께 돌아오는 기억 (HQ still / portal entry) and 광복 이후 illustrations: centred, dissolving */}
         <div className={`u3f6em-overlay u3f7-illust ${scene.illust ? "is-on" : ""}`} aria-hidden={!scene.illust} data-illust={scene.illust ?? ""}>
@@ -904,7 +973,7 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
         <Unit3Floor4Caption text={caption} holdMs={0} />
         {vignette > 0 && <div key={`vignette-${vignette}`} className="u4-vignette" aria-hidden="true" />}
 
-        {(ui === "question" || ui === "title" || ui === "guide") && (
+        {scene.part === "escape" && (ui === "question" || (ui === "none" && !story && escort.processed > 0 && escort.processed < UNIT3_FLOOR7_ESCORT.total && !escort.failed)) && (
           <div className="u4-hud u3f7-hud" role="status" aria-label={UNIT3_FLOOR7_TEXTS.gaugeLabel} data-testid="u3f7-hud">
             <span className="u4-hud-label">{UNIT3_FLOOR7_TEXTS.gaugeLabel}</span>
             <span className="u4-hud-gauge u3f7-gauge" aria-hidden="true"><span style={{ width: `${escort.value}%` }} /></span>

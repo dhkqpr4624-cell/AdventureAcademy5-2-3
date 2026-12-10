@@ -28,8 +28,8 @@ export const U3F7_POSES = {
   /** 카이든 · 아론 · 카프 (front facing: never mirrored) */
   support: pose(`${F7}standing/support-group.png`, 900, 700, SUPPORT_BOX, (SUPPORT_BOX[3] - SUPPORT_BOX[1]) * KAIDEN_RATIO),
   supportDown: pose(`${F7}standing/support-group-down.png`, 900, 700, SUPPORT_DOWN_BOX, (SUPPORT_DOWN_BOX[3] - SUPPORT_DOWN_BOX[1]) * KAIDEN_RATIO),
-  /** 침묵하는 검은 인영: a plain human shape about as tall as the people */
-  figure: pose(`${F7}standing/silent-figure.png`, 1073, 1466, [240, 173, 811, 1325], 300),
+  /** 침묵하는 검은 인영 (Hotfix 1: the supplied Silent_Shadow_Standing, about as tall as the people) */
+  figure: pose(`${F7}standing/silent-shadow-standing.png`, 400, 700, [55, 120, 347, 681], 290),
   /** 광복을 맞은 시민들 (one supplied group PNG) */
   citizens: pose(`${F7}standing/liberation-citizens.png`, 1641, 700, [27, 46, 1628, 674], (674 - 46) * PARTY_RATIO),
 } satisfies Record<string, EventMapPose>;
@@ -43,12 +43,21 @@ export const U3F7_LEGS = {
   support: legOffset(SUPPORT_BOX, { x: 487, y: 600 }),
   supportDown: legOffset(SUPPORT_DOWN_BOX, { x: 440, y: 573 }),
 } as const;
-/** where 카이든 / 아론 / 카프 stand inside the support composite (source px x) → offsets for the split */
+/** where 카이든 / 아론 / 카프 stand inside the support composite (source px x) → offsets for the split (the swap
+ *  itself shows them exactly where the composite drew them: no jump) */
 export const U3F7_SUPPORT_SPLIT = {
   kaiden: (230 - (SUPPORT_BOX[0] + SUPPORT_BOX[2]) / 2) * KAIDEN_RATIO,
   aron: (487 - (SUPPORT_BOX[0] + SUPPORT_BOX[2]) / 2) * KAIDEN_RATIO,
   kaf: (650 - (SUPPORT_BOX[0] + SUPPORT_BOX[2]) / 2) * KAIDEN_RATIO,
 } as const;
+/**
+ * Hotfix 1: after 카이든 has stepped away, 아론 and 카프 step apart so neither covers the other (visible bounds:
+ * 아론 ≈ −114…34, 카프 ≈ 41…209; 테오 ends at −200, 루나 starts at 271). Formation units (× the map scale).
+ */
+export const U3F7_SUPPORT_APART = { aron: -40, kaf: 125 } as const;
+/** 카이든's / 카프's heads inside the support composite (source px) → x offset and height above the feet (map px) */
+const headOffset = (x: number, y: number) => ({ dx: (x - (SUPPORT_BOX[0] + SUPPORT_BOX[2]) / 2) * KAIDEN_RATIO, h: (SUPPORT_BOX[3] - y) * KAIDEN_RATIO });
+export const U3F7_SUPPORT_HEADS = { kaiden: headOffset(227, 30), kaf: headOffset(655, 90) } as const;
 
 /* ------------------------------------------------------------------ A · the Floor 6 hideout (camera fixed on the room) */
 const rest = hideoutRestingBox();
@@ -56,6 +65,8 @@ export const U3F7_HIDEOUT = {
   camera: 4800,
   /** the party at the start, left of the bed (bed from ≈ 5228), right of the pillar (≤ 3891) */
   party: { deneb: 4430, kaiden: 4620, kaf: 4800, luna: 4985 },
+  /** Hotfix 1: they walk in from outside the left of the screen (room view 3840…5760), all the same distance */
+  entryOffset: 1300,
   /** 카이든 · 카프 walk to 아론's sides, then the composite replaces them */
   supportSides: { kaiden: 5470, kaf: 5660 },
   support: 5560,
@@ -97,24 +108,39 @@ export const U3F7_ESCORT = {
   fogBehind: -1150,
 } as const;
 
+/**
+ * Hotfix 1 · the escort protection (Escort_Protection_Loop v2, 184 × 114, dome floor 4…180, anchor 92,112) round
+ * EVERYONE from 데네브 to 루나: centre and size from their visible bounds plus a margin, the sheet's own ratio.
+ */
+export function u3f7ShieldSpec(margin = 28) {
+  const left = U3F7_FORMATION.deneb - u3f7Width("deneb") / 2;
+  const right = U3F7_FORMATION.luna + u3f7Width("luna") / 2;
+  return { x: (left + right) / 2, scale: (right - left + margin * 2) / 176, left, right };
+}
+
 /* ------------------------------------------------------------------ C · 광복을 맞은 거리 (parallax) */
+/** Hotfix 1: every standing on the street is drawn at this share of its usual size (one ratio for everyone). */
+export const U3F7_LIB_SCALE = 0.78;
+/**
+ * Hotfix 1 layout (all × U3F7_LIB_SCALE sizes): the party starts at the street's far left (camera 0); the citizens
+ * stand right of the middle — off the first screen — and come into view as the camera follows the walk; the party
+ * stops left of them; 카이든 steps forward; for the figure shot 데네브 is at the screen's right edge and everyone else
+ * beyond it; at the end everyone walks right past the citizens (in front of them) to the exit.
+ */
 export const U3F7_LIBERATION = {
-  start: 560,
-  /** the party stops here (the street's right half), the citizens cheer in the middle of the street */
-  stop: 2450,
-  citizens: 1350,
-  /** the silent figure in the alley between the station and the trees, facing the citizens (right) */
+  start: 460,
+  stop: 2200,
+  citizens: 2960,
+  /** the silent figure in the alley left of the cherry tree, facing the citizens (right) */
   figure: 700,
-  /** 카이든 steps forward (front of 루나); 데네브 stays the rear and turns back */
-  kaidenForward: 2450 + 560,
-  /** the exit (light fog) at the street's end; everyone walks out past it */
+  kaidenForward: 2625,
   exitX: 3140,
-  walkOut: 3240 + 900,
+  walkOut: 3240 + 600,
 } as const;
-/** Camera for the figure shot: 데네브 at the right edge of the screen, the figure and the citizens in view, everyone
- *  else (테오 first) beyond the right edge. */
+/** Camera for the figure shot: 데네브 at the right edge of the screen, the figure in view, everyone else beyond. */
 export function u3f7FigureCameraX(): number {
-  const denebRight = U3F7_LIBERATION.stop + U3F7_FORMATION.deneb + u3f7Width("deneb") / 2;
+  const k = U3F7_LIB_SCALE;
+  const denebRight = U3F7_LIBERATION.stop + U3F7_FORMATION.deneb * k + (u3f7Width("deneb") * k) / 2;
   return Math.max(0, denebRight + 12 - 1920);
 }
 export const u3f7FollowCamera = (partyX: number, mapWidth: number) => clampCamera(partyX + U3F7_ESCORT.lead, mapWidth);

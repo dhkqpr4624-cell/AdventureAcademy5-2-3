@@ -12,7 +12,9 @@ export type BgmTrackId =
   | "unit3-tension"
   | "unit3-basecamp"
   | "unit3-dungeon"
-  | "unit3-dungeon4";
+  | "unit3-dungeon4"
+  /** Phase 8 Hotfix 1: supplied Dungeon7_Escape_BGM (collapse → escort) */
+  | "unit3-dungeon7-escape";
 
 export type BgmOptions = {
   loop?: boolean;
@@ -44,6 +46,7 @@ export const BGM_URLS: Readonly<Record<BgmTrackId, string>> = {
   // Phase 5: Floor 4 (3·1 운동 방어전) — the supplied Strong BGM, one instance whose volume is ramped between the
   // story level and the defense level (never paused / restarted for it).
   "unit3-dungeon4": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-dungeon4.wav`,
+  "unit3-dungeon7-escape": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-dungeon7-escape.wav`,
 };
 
 /**
@@ -54,12 +57,14 @@ export const BGM_URLS: Readonly<Record<BgmTrackId, string>> = {
  *   unit3-basecamp.wav          -19.0 LUFS  ->  10^((-25.5 + 19.0) / 20) = 0.473
  *   unit3-dungeon.wav           -15.8 LUFS  ->  10^((-25.5 + 15.8) / 20) = 0.327   (Phase 3 hotfix)
  *   unit3-dungeon4.wav          -25.3 LUFS  ->  10^((-25.5 + 25.3) / 20) = 0.977   (Phase 5)
+ *   unit3-dungeon7-escape.wav   -13.6 LUFS  ->  10^((-25.5 + 13.6) / 20) = 0.254   (Phase 8 Hotfix 1)
  */
 export const BGM_LOUDNESS_TRIM: Readonly<Partial<Record<BgmTrackId, number>>> = {
   "unit3-hq": 0.216,
   "unit3-basecamp": 0.473,
   "unit3-dungeon": 0.327,
   "unit3-dungeon4": 0.977,
+  "unit3-dungeon7-escape": 0.254,
 };
 
 /**
@@ -70,6 +75,8 @@ export const BGM_LOUDNESS_TRIM: Readonly<Partial<Record<BgmTrackId, number>>> = 
  */
 export const BGM_LOOP_REGIONS: Readonly<Partial<Record<BgmTrackId, readonly [number, number]>>> = {
   "unit3-dungeon": [1.4, 118.2],
+  // Dungeon7_Escape_BGM: 1.18 s of silence before the first note (file 119.74 s)
+  "unit3-dungeon7-escape": [1.15, 119.7],
 };
 
 /** When another track replaces one of these, the outgoing track fades out over this many ms instead of cutting. */

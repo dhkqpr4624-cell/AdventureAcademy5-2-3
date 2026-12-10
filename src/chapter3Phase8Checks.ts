@@ -16,10 +16,10 @@ import {
   ESCAPE_MAP, HIDEOUT_PARALLAX_MAP, LIBERATION_MAP, PARALLAX_FACTORS, clampCamera, layerCoversCameraRange, layerScreenX, layerTileWidth, visibleTileRange,
 } from "./game/chapter3/floor7/parallaxConfig";
 import {
-  U3F7_ESCORT, U3F7_FORMATION, U3F7_HIDEOUT, U3F7_LIBERATION, U3F7_POSES, KAIDEN_RATIO, PARTY_RATIO, u3f7FigureCameraX, u3f7Width,
+  U3F7_ESCORT, U3F7_FORMATION, U3F7_HIDEOUT, U3F7_LIBERATION, U3F7_LIB_SCALE, U3F7_POSES, U3F7_SUPPORT_APART, KAIDEN_RATIO, PARTY_RATIO, u3f7FigureCameraX, u3f7ShieldSpec, u3f7Width,
 } from "./game/chapter3/floor7/unit3Floor7Scene";
 import { HIDEOUT_LAYOUT, HIDEOUT_MAP, HIDEOUT_PILLAR_SHIFT_X, HIDEOUT_PILLAR_SPAN, HIDEOUT_POSES, HIDEOUT_RESTING } from "./game/chapter3/eventMap/provisionalGovernmentHideout";
-import { createChapter3BaseCampNpcs, chapter3BaseCampRestingPlacement } from "./data/chapter3/chapter3BaseCamp";
+import { createChapter3BaseCampHitboxes, createChapter3BaseCampNpcs } from "./data/chapter3/chapter3BaseCamp";
 import { createUnit3DebugStart, UNIT3_DEBUG_FLOORS } from "./debug/unit3DebugStart";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -96,10 +96,10 @@ function questAndRewards() {
   assert(again === cleared, "lower replay → no change");
   // camp NPCs: 아론 · 테오 only after the rescue; the others unchanged
   const ids = (state: GameSaveState) => createChapter3BaseCampNpcs({ kaf: true, luna: true, aronTheo: isAronTheoAtBaseCamp(state) }).map((n) => n.id).join(",");
-  assert(ids(accepted) === "kaf,deneb,kaiden,luna,supply" && ids(cleared) === "aronTheo,kaf,deneb,kaiden,luna,supply", "camp NPCs after the rescue");
-  const rest = chapter3BaseCampRestingPlacement();
-  const kafLeft = 405 - (347 / 400) * 120 / 2; // 카프 visible left (standing 400 px × 0.3, visible 347)
-  assert(rest.x + (1150 / 1200) * rest.width < kafLeft, "resting 아론 · 테오 clear of 카프");
+  assert(ids(accepted) === "kaf,deneb,kaiden,luna,supply" && ids(cleared) === "aron,theo,kaf,deneb,kaiden,luna,supply", "camp NPCs after the rescue");
+  // Hotfix 1: two clickable standings, clear of each other and of 카프 (visible boxes = hitboxes)
+  const hit = createChapter3BaseCampHitboxes(createChapter3BaseCampNpcs({ kaf: true, luna: true, aronTheo: true }));
+  assert(hit.aron && hit.theo && hit.kaf && hit.aron.x + hit.aron.width < hit.theo.x && hit.theo.x + hit.theo.width < hit.kaf.x && hit.aron.x >= 0, "아론 · 테오 hitboxes apart, left of 카프");
   // report: gold + potions + achievement + armor (condition met) once
   const done = completeUnit3QuestWithSpecialReward(cleared, UNIT3_FLOOR7_ID, completeUnit3Floor7Quest);
   assert(done.playerState.gold === cleared.playerState.gold + 10 && (done.inventoryState.items["potion-small"] ?? 0) === (cleared.inventoryState.items["potion-small"] ?? 0) + 2
@@ -187,12 +187,23 @@ function layoutChecks() {
   assert(U3F7_ESCORT.sectionEnds.every((end, i) => end - (i === 0 ? U3F7_ESCORT.start : U3F7_ESCORT.sectionEnds[i - 1]) === U3F7_ESCORT.step * (i === 2 ? 4 : 3)), "sections = steps (positions never drift)");
   assert(U3F7_ESCORT.sectionEnds[2] + F.luna + w("luna") / 2 < U3F7_ESCORT.exitX - 64 * 2 && U3F7_ESCORT.walkOut + F.deneb > U3F7_ESCORT.exitX, "exit chains ahead, walk-out passes them");
   assert(ESCAPE_MAP.width - 1920 >= U3F7_ESCORT.sectionEnds[2] + U3F7_ESCORT.lead - 960, "camera follows to the last section");
-  // liberation: citizens clear of the party, figure shot shows 데네브 + figure but not the others
+  // Hotfix 1 · liberation (all standings × one scale): start at the far left (camera 0), citizens off the first screen,
+  // party stops left of them; figure shot = 데네브 + figure only; 아론 / 카프 apart after the split
+  const k = U3F7_LIB_SCALE;
   const L = U3F7_LIBERATION;
-  assert(L.citizens + w("citizens") / 2 < L.stop + F.deneb - w("deneb") / 2 && L.stop + F.luna + w("luna") / 2 < LIBERATION_MAP.width, "liberation stop clear of the citizens");
+  const lw = (id: Parameters<typeof w>[0]) => w(id) * k;
+  assert(L.start + F.deneb * k - lw("deneb") / 2 >= 0 && L.start + F.luna * k + lw("luna") / 2 < 1920, "street start: everyone at the far left, on the first screen");
+  assert(L.citizens - lw("citizens") / 2 > 1920, "citizens not on the first screen");
+  assert(L.stop + F.luna * k + lw("luna") / 2 < L.citizens - lw("citizens") / 2, "the party stops left of the citizens");
   const cam = u3f7FigureCameraX();
-  assert(cam >= 0 && L.figure - w("figure") / 2 > cam && L.stop + F.deneb + w("deneb") / 2 <= cam + 1920 && L.stop + F.theo - w("theoPeriod") / 2 > cam + 1920, "figure camera: 데네브 + figure only");
-  assert(L.kaidenForward + w("kaiden") / 2 < LIBERATION_MAP.width, "카이든 forward inside the street");
+  assert(cam >= 0 && L.figure - lw("figure") / 2 > cam && L.stop + F.deneb * k + lw("deneb") / 2 <= cam + 1920 && L.stop + F.theo * k - lw("theoPeriod") / 2 > cam + 1920, "figure camera: 데네브 + figure only");
+  assert(L.kaidenForward - lw("kaiden") / 2 > L.stop + F.luna * k + lw("luna") / 2 && L.walkOut + F.deneb * k - lw("deneb") / 2 > LIBERATION_MAP.width, "카이든 ahead of 루나; everyone walks out");
+  const A = U3F7_SUPPORT_APART;
+  assert(A.aron + w("aronPeriod") / 2 < A.kaf - w("kaf") / 2 && F.theo + w("theoPeriod") / 2 < A.aron - w("aronPeriod") / 2 && A.kaf + w("kaf") / 2 < F.luna - w("luna") / 2, "split: 아론 / 카프 apart, clear of 테오 / 루나");
+  // Hotfix 1 · the v2 protection dome round everyone (visible bounds + margin), the sheet's ratio
+  const sh = u3f7ShieldSpec();
+  assert(sh.x - 88 * sh.scale < sh.left && sh.x + 88 * sh.scale > sh.right && Math.abs(sh.left - (F.deneb - w("deneb") / 2)) < 1e-9, "shield covers 데네브 … 루나");
+  assert(U3F7_HIDEOUT.entryOffset > 0 && (["deneb", "kaiden", "kaf", "luna"] as const).every((id) => U3F7_HIDEOUT.party[id] - U3F7_HIDEOUT.entryOffset + w(id) / 2 < U3F7_HIDEOUT.camera - 960), "entry: all start outside the room view");
 }
 
 export function runChapter3Phase8Checks() {

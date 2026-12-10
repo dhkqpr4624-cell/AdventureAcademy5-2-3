@@ -75,7 +75,7 @@ import {
 } from "../../game/chapter3/unit3Floor7";
 import {
   UNIT3_FLOOR7_DENEB_ACTIVE_STORY, UNIT3_FLOOR7_DENEB_AFTER_STORY, UNIT3_FLOOR7_KAIDEN_ACTIVE_STORY, UNIT3_FLOOR7_KAIDEN_AFTER_STORY,
-  UNIT3_FLOOR7_QUEST_ACCEPTED_CHECKPOINT, UNIT3_FLOOR7_QUEST_COMPLETE_STORY, UNIT3_FLOOR7_QUEST_OFFER_STORY,
+  UNIT3_FLOOR7_QUEST_ACCEPTED_CHECKPOINT, UNIT3_FLOOR7_QUEST_COMPLETE_STORY, UNIT3_FLOOR7_QUEST_OFFER_STORY, UNIT3_FLOOR7_ARON_CAMP_STORY, UNIT3_FLOOR7_THEO_CAMP_STORY,
 } from "../../data/chapter3/floor7Stories";
 import { HOPE_D2_INTRO_FLAG, getHopeShownTotal, markHopeShown, needsHopeD2Intro, planHopeArrival } from "../../game/hope/hopeSystem";
 import { HopeGauge, useHopeAbsorb } from "../../game/hope/HopeGauge";
@@ -225,6 +225,8 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
     }
     if (target === "kaf") { setStory({ sequence: UNIT3_KAF_BASE_TALK_STORY, kind: "talk" }); return; }
     if (target === "luna") { setStory({ sequence: UNIT3_LUNA_BASE_TALK_STORY, kind: "talk" }); return; }
+    if (target === "aron") { setStory({ sequence: UNIT3_FLOOR7_ARON_CAMP_STORY, kind: "talk" }); return; }
+    if (target === "theo") { setStory({ sequence: UNIT3_FLOOR7_THEO_CAMP_STORY, kind: "talk" }); return; }
     if (campFloor === UNIT3_FLOOR7_ID) {
       // Phase 8: Floor 7 is offered and reported to 데네브 (script).
       if (target === "deneb") {
@@ -407,7 +409,7 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
       {(Object.keys(hitboxes) as Chapter3CampTargetId[]).map((target) => {
         const box = hitboxes[target as keyof typeof hitboxes];
         if (!box) return null;
-        const label = target === "deneb" ? "데네브와 대화하기" : target === "kaiden" ? "카이든과 대화하기" : target === "kaf" ? "카프와 대화하기" : target === "luna" ? "루나와 대화하기" : target === "supply" ? "보급물품 상점 열기" : "던전 입구로 들어가기";
+        const label = target === "deneb" ? "데네브와 대화하기" : target === "kaiden" ? "카이든과 대화하기" : target === "kaf" ? "카프와 대화하기" : target === "luna" ? "루나와 대화하기" : target === "aron" ? "아론과 대화하기" : target === "theo" ? "테오와 대화하기" : target === "supply" ? "보급물품 상점 열기" : "던전 입구로 들어가기";
         return (
           <button
             key={target}
