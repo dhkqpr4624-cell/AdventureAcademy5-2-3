@@ -1,12 +1,3 @@
-public/assets/audio/bgm/unit3-dungeon7-escape.wav
-public/assets/chapter3/floor7/standing/silent-shadow-standing.png
-public/assets/chapter3/floor7/vfx/escort-protection-loop-24f.png
-src/bgmFollowupChecks.ts
-src/chapter3Phase8Checks.ts
-src/data/chapter3/chapter3BaseCamp.ts
-src/data/chapter3/floor7Stories.ts
-src/game/audioBgm.ts
-src/game/chapter3/floor7/Unit3Floor7Screen.tsx
-src/game/chapter3/floor7/unit3Floor7Scene.ts
-src/screens/Chapter3BaseCamp/Chapter3BaseCampScreen.tsx
+public/assets/chapter3/floor7/eventmap/liberation-cloud.png
+public/assets/chapter3/floor7/eventmap/liberation-ground.png
 src/styles/chapter3.css

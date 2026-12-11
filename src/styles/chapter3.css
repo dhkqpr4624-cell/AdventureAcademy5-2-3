@@ -652,4 +652,4 @@
 @keyframes u3f7-fog-push { 0%, 100% { transform: translateX(0); opacity: 1; } 35% { transform: translateX(200px); opacity: .55; } }
 /* the last escape: the fog ahead grows, the fog behind slowly closes in (its fill keeps the back continuous) */
 .u3f7-edge-fogs.is-final .u3f7-edge-fog.is-right { transform: scale(1.35); transition-duration: 2200ms; }
-.u3f7-edge-fogs.is-final .u3f7-edge-fog.is-left { transform: translateX(820px) scale(1.25); transition: transform 6500ms ease-in; }
+/* Hotfix 2: the left fog stays fixed to the screen edge after success (no final advance / growth). */
