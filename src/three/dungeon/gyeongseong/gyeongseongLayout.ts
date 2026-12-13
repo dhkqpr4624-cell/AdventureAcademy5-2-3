@@ -148,10 +148,11 @@ function mainRouteRoomPairs(map: DungeonMapDefinition): Set<string> {
   return pairs;
 }
 
-/** `map` must be the visual map (toGyeongseongVisualMap). */
-export function planGyeongseongLayout(map: DungeonMapDefinition, seed: string, profile: GyeongseongProfile = "floor1"): GyeongseongLayout {
-  const random = createSeededRandom(profile === "floor1" ? `${seed}::gyeongseong-layout-v2` : `${seed}::gyeongseong-layout-${profile}`);
-  const weights = PROFILE_WEIGHTS[profile];
+/**
+ * Open (walkable) cells of a visual map: every room's plaza and every connection's street. Phase 9 Hotfix 1: shared by
+ * the planner (unchanged result) and the Dungeon Editor data streets (buildings never cover these cells).
+ */
+export function computeGyeongseongOpenCells(map: DungeonMapDefinition): Map<string, OpenCell> {
   const open = new Map<string, OpenCell>();
   // room centres sit on cell corners: plaza cells [c-PLAZA_HALF, c+PLAZA_HALF-1]
   const roomCorner = new Map(map.rooms.map((room) => [room.id, { i: Math.round(room.position.x / CELL), j: Math.round(room.position.z / CELL) }]));
@@ -176,6 +177,14 @@ export function planGyeongseongLayout(map: DungeonMapDefinition, seed: string, p
       }
     }
   }
+  return open;
+}
+
+/** `map` must be the visual map (toGyeongseongVisualMap). */
+export function planGyeongseongLayout(map: DungeonMapDefinition, seed: string, profile: GyeongseongProfile = "floor1"): GyeongseongLayout {
+  const random = createSeededRandom(profile === "floor1" ? `${seed}::gyeongseong-layout-v2` : `${seed}::gyeongseong-layout-${profile}`);
+  const weights = PROFILE_WEIGHTS[profile];
+  const open = computeGyeongseongOpenCells(map);
   const cells = [...open.values()];
   const bounds = {
     minI: Math.min(...cells.map((c) => c.i)) - BOUNDS_MARGIN_CELLS,

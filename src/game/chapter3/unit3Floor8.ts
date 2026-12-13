@@ -6,7 +6,7 @@ import { UNIT3_FLOOR1_STORY_ROOM_IDS, findCartRoomId, hasFlag, type Unit3Flags, 
 import { UNIT3_FLOOR7_QUEST_ID } from "./unit3Floor7";
 
 /**
- * Unit 3 · Floor 8 — 대한민국 정부 수립 과정 (Phase 9). Quest: 다시 세우는 나라 (offered by 아론, reported to 데네브).
+ * Unit 3 · Floor 8 — 대한민국 정부 수립 과정 (Phase 9). Quest: 다시 세우는 나라 (offered by 아론, reported to 아론).
  *
  * The Floors 1 / 5 dungeon flow on the same 3D street (no new map, no 2D map, no parallax): start room (광복 이후
  * 한반도 지도) → main-route room right after the start: 주민 rescue (story → normal fight with 신탁통치의 손길 →
@@ -174,7 +174,7 @@ export function acceptUnit3Floor8Quest(state: GameSaveState): GameSaveState {
   }, UNIT3_FLOOR8_FLAGS.questAccepted);
 }
 
-/** 데네브 (speaker 테오): gold + potions + achievement exactly once (the weapon via completeUnit3QuestWithSpecialReward). */
+/** 아론 (speaker 테오): gold + potions + achievement exactly once (the weapon via completeUnit3QuestWithSpecialReward). */
 export function completeUnit3Floor8Quest(state: GameSaveState): GameSaveState {
   if (getUnit3Floor8QuestPhase(state) !== "readyToComplete" || state.rewardClaimed[UNIT3_FLOOR8_QUEST_ID]) return state;
   return withFlags({

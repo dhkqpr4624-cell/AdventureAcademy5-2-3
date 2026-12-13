@@ -10,7 +10,7 @@ import { UNIT3_FLOOR5_STAGE_ID } from "./floor5Stories";
  * the saved name. Request additions (kept verbatim): 미소 공동 위원회 (event 1, 아론 · 카이든), 남북 협상 (event 2,
  * 데네브 · 카프) and the 검은 인영 lines after the purple VFX (데네브 · 카이든 · 카프).
  * The whole expedition (데네브 · 카이든 · 카프 · 루나 · 아론 · 테오) goes in with the player on this floor.
- * 이승만 · 김구's lines are creative lines explaining their positions (the stage shows a short notice); the 주민 are
+ * 이승만 · 김구's lines explain their positions (no on-screen creative-line notice); the 주민 are
  * fictional people.
  */
 export const UNIT3_FLOOR8_STAGE_ID = "unit3-floor8-stage";
@@ -68,7 +68,7 @@ export const UNIT3_FLOOR8_ACTORS: Record<string, StoryActor> = {
   crowdNext: voiceActor("crowdNext", "다른 주민"),
   crowd1: voiceActor("crowd1", "주민 1"),
   crowd2: voiceActor("crowd2", "주민 2"),
-  // supplied historical portraits — creative lines explaining their positions (stage notice while shown)
+  // supplied historical portraits — lines explaining their positions
   rhee: portraitActor("rhee", "이승만", asset("floor8/portraits/rhee-syng-man.png")),
   kimGu: portraitActor("kimGu", "김구", asset("floor8/portraits/kim-gu.png")),
   unknown: voiceActor("unknown", "알 수 없는 목소리"),
@@ -206,7 +206,7 @@ export const UNIT3_FLOOR8_RESCUE_INTRO_STORY = sequence("unit3-floor8-rescue-int
   wait(1000),
   d("resident", "default", "안 돼! 다가오지 마…!"),
   d("kaf", "serious", "던전의 몬스터가 주민을 위협하고 있어요!"),
-  d("theo", "angry", "던전의 기운이 강해진 탓입니다! 이제는 던전 속 주민들까지 위협하다니!"),
+  d("theo", "angry", "큭, 확실히 던전의 기운이 강해졌군요...! 엄청난 기운입니다! 던전 속 주민이 위험합니다!"),
   d("kaiden", "angry", "어서 막아야 한다!"),
   d("kaiden", "angry", "(플레이어 이름), 전투 준비!"),
   stage("none", 700),
@@ -271,10 +271,8 @@ const STORY_2 = sequence("unit3-floor8-story-2", "정부 수립 방안과 제주
   d("kaf", "serious", "그러면 남쪽에서만 선거를 하게 되는 건가요?"),
   d("kaiden", "angry", "...그렇다."),
   d("kaiden", "angry", "신문을 보니, 이 결정을 두고도 의견이 여럿으로 갈렸나보군."),
-  stage("government-notice", 300), // 창작 대사 안내 (초상화가 보이는 동안)
   d("rhee", "default", "남북이 함께하는 정부를 기다리기만 할 수는 없소. 우선 남쪽에서 정부를 세워야 하오."),
   d("kimGu", "default", "남과 북이 따로 정부를 세우면 분단이 굳어질 것이오...! 하나의 나라를 세울 길을 더 찾아야 하오."),
-  stage("government", 300),
   // 보완 (남북 협상)
   d("deneb", "default", "김구와 김규식 등은 남과 북이 하나의 정부를 세울 방법을 찾기 위해 북한으로 가서 남북 협상에 참여했어요."),
   d("kaf", "serious", "하지만 하나의 정부를 세우지는 못했군요…"),
@@ -390,13 +388,6 @@ export const UNIT3_FLOOR8_FINAL_STORY = sequence("unit3-floor8-final", "마지�
   d("kaiden", "serious", "데네브님...?"),
   d("deneb", "serious", "..."),
   stage("alley-distort", 1400), // 가장자리 일그러짐 + 역사포식자의 보랏빛 기운 (희미하게)
-  // 보완 (보랏빛 VFX 직후)
-  d("deneb", "serious", "…이 기운은…"),
-  d("deneb", "serious", "제가 던전의 기운에 잠식되었을 때와 비슷해요."),
-  d("kaiden", "serious", "그렇다면 저것도 던전의 기운에 잠식된 존재라는 말씀이십니까?"),
-  d("deneb", "serious", "아직은 모르겠어요. 하지만… 그저 우리를 공격하려는 기운처럼 느껴지지는 않아요."),
-  d("deneb", "serious", "무언가… 슬픈 감정이 남아 있는 것 같아요."),
-  d("kaf", "serious", "그렇다면 무조건 공격하는 것만이 해결 방법은 아닐 수도 있겠군요."),
   // 다음 층으로 이어지는 흔적
   stage("alley-wisp", 1800), // 인영이 천천히 흐려지고, 가느다란 검은 기운이 골목 안쪽(다음 층 방향)으로
   d("luna", "serious", "자, 잠깐 잠깐!"),
@@ -423,7 +414,7 @@ export const UNIT3_FLOOR8_FINAL_STORY = sequence("unit3-floor8-final", "마지�
 /** No post-event talk on Floor 8 (its post-event flag is the event-3 flag, so it is never due). */
 export const UNIT3_FLOOR8_POST_EVENTS_STORY = sequence("unit3-floor8-post-events", "던전 8층", [wait(0)]);
 
-/* ---------------------------------------------------------------- 퀘스트 완료 (데네브 클릭, 화자 테오) */
+/* ---------------------------------------------------------------- 퀘스트 완료 (아론 클릭, 화자 테오) */
 export const UNIT3_FLOOR8_QUEST_COMPLETE_STORY = camp("unit3-floor8-quest-complete", "퀘스트 완료: 다시 세우는 나라", [
   d("theo", "default", "수고했습니다, (플레이어 이름). 대한민국 정부가 세워지는 과정과 그 속에서 사람들이 겪은 일을 함께 확인했네요."),
   d("theo", "default", "정부 수립은 분명 의미 있는 일이지만, 그 과정에서 생긴 갈등과 희생, 그리고 분단의 아픔까지... 함께 기억해야 하겠습니다."),

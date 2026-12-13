@@ -3,16 +3,20 @@ import { createDungeonRun } from "../../game/dungeon/generation/floor1DungeonRun
 import type { FloorId } from "../../game/floor/floorTypes";
 import { getUnit3StoryFloor } from "../../game/chapter3/unit3StoryFloors";
 import { toGyeongseongVisualMap, BUILDING_MODELS, BUILDING_MODEL_IDS, CELL, type BuildingModelId } from "../../three/dungeon/gyeongseong/gyeongseongLayout";
+import { DUNGEON_LAYOUT_PRESETS, isLayoutPresetFloor, layoutSeedSuffix } from "../../game/dungeon/generation/dungeonLayoutPresets";
+import { createSeededRandom } from "../../game/dungeon/generation/seededRandom";
 import { GYEONGSEONG_DEFAULT_ENVIRONMENT } from "../../three/dungeon/gyeongseong/GyeongseongEnvironment";
 import {
-  DUNGEON_EDITOR_TARGETS, DUNGEON_PRESET_IDS, DUNGEON_PRESET_LABELS, EDITOR_CATEGORIES, TEXTURE_SLOTS, createDefaultOverride, toDegrees, toRadians,
-  type DungeonEditorAsset, type DungeonEditorObject, type DungeonEditorTarget, type DungeonPresetId, type DungeonVisualOverride, type EditorCategory, type Vec3,
+  BUILTIN_TILE_IDS, DUNGEON_EDITOR_TARGETS, DUNGEON_PRESET_IDS, DUNGEON_PRESET_LABELS, EDITOR_CATEGORIES, ROOM_CORNERS, ROOM_SIDES, TEXTURE_SLOTS, corridorKey, createDefaultOverride, toDegrees, toRadians,
+  type BuiltinTileId, type DungeonEditorAsset, type DungeonEditorObject, type DungeonEditorTarget, type DungeonPresetId, type DungeonVisualOverride, type EditorCategory,
+  type ObjectOverride, type PlacementRule, type RoomCorner, type RoomSide, type Vec3,
 } from "../../three/dungeon/editor/dungeonEditorData";
-import { createBuiltinBuilding, loadAssetModel, loadDeployedDungeonVisual, type VisualSource } from "../../three/dungeon/editor/dungeonVisualRuntime";
+import { createBuiltinBuilding, createBuiltinTile, createSizeOf, loadAssetModel, loadDeployedDungeonVisual, type VisualSource } from "../../three/dungeon/editor/dungeonVisualRuntime";
 import { clearModelCache, instantiateModel } from "../../three/dungeon/editor/modelLoader";
 import { IMAGE_EXTENSIONS, MODEL_EXTENSIONS, buildExportZip, createAssetsFromImport, readExportedProject, readZip, stageFiles, stripCommonRoot, type StagedFile } from "./editorFiles";
 import { loadEditorProject, saveEditorProject } from "./editorStorage";
 import { DungeonEditorViewport, type AccessWarning, type GizmoMode, type PickResult, type TransformCommit, type ViewMode } from "./editorViewport";
+import { convertProceduralStreet } from "./editorConvert";
 import "./dungeonEditor.css";
 
 /**
@@ -25,6 +29,7 @@ type Selection =
   | { kind: "objects"; ids: string[] }
   | { kind: "building"; model: BuildingModelId }
   | { kind: "environment" }
+  | { kind: "layout" }
   | { kind: "marker"; name: string }
   | { kind: "asset"; id: string }
   | null;
@@ -32,7 +37,9 @@ type AssetInfo = { thumbnail?: string; warnings: string[]; error?: string; loadi
 type ImportDialog = { staged: StagedFile[]; models: string[]; selected: Set<string>; category: EditorCategory };
 
 const CATEGORY_LABELS: Record<EditorCategory, string> = { building: "Buildings", ground: "Ground", road: "Roads", prop: "Props", environment: "Environment" };
-const BUILTIN_NAMES: Record<BuildingModelId, string> = { "gs-timber-shop": "목조 상점", "gs-brick-corner": "벽돌 모퉁이 상점", "gs-hanok": "한옥", "gs-station": "역사(驛舍)", "gs-mansion": "양관" };
+const BUILTIN_NAMES: Record<BuildingModelId | BuiltinTileId, string> = { "gs-timber-shop": "목조 상점", "gs-brick-corner": "벽돌 모퉁이 상점", "gs-hanok": "한옥", "gs-station": "역사(驛舍)", "gs-mansion": "양관", "road-paving": "기존 포석 타일", "road-tram": "기존 전차 선로 타일", "road-curb": "기존 연석 타일" };
+const SIDE_LABELS: Record<RoomSide, string> = { n: "북(앞)", e: "동(오른쪽)", s: "남(뒤)", w: "서(왼쪽)" };
+const RULE_LABELS: Record<PlacementRule, string> = { always: "항상", closed: "이 변이 막혀 있을 때 (건물 정면)", open: "이 변에 길이 있을 때 (입구 소품)", corner: "모서리 양쪽 변이 모두 막혀 있을 때" };
 const GRID_OPTIONS = [0, 0.25, 0.5, 1, 3] as const;
 const ROTATION_OPTIONS = [0, 15, 45, 90] as const;
 const newId = (base: string) => `${base.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "object"}-${Math.random().toString(36).slice(2, 7)}`;
@@ -70,7 +77,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return <section className="de-section"><h3>{title}</h3>{children}</section>;
 }
 
-export type DungeonEditorTestPlay = (source: VisualSource) => void;
+export type DungeonEditorTestPlay = (source: VisualSource, seed: string) => void;
 
 export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void; onTestPlay: DungeonEditorTestPlay }) {
   const [target, setTarget] = useState<DungeonEditorTarget>(DUNGEON_EDITOR_TARGETS[0]);
@@ -83,6 +90,11 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
   const [dirty, setDirty] = useState(false);
   const [presetId, setPresetId] = useState<DungeonPresetId>("start");
   const [focusIndex, setFocusIndex] = useState(0);
+  /** Phase 9 Hotfix 1: "preset" = edit every place of the preset · "instance" = only this room / corridor */
+  const [editScope, setEditScope] = useState<"preset" | "instance">("preset");
+  /** preview run: layout preset (−1 = from the seed, −2 = original templates) and seed text */
+  const [layoutChoice, setLayoutChoice] = useState<number>(0);
+  const [seedText, setSeedText] = useState("preview");
   const [selection, setSelection] = useState<Selection>(null);
   const [gizmo, setGizmo] = useState<GizmoMode>("translate");
   const [grid, setGrid] = useState<number>(0.5);
@@ -116,15 +128,23 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
   const say = useCallback((line: string) => setLog((current) => [`${new Date().toLocaleTimeString("ko-KR")}  ${line}`, ...current].slice(0, 80)), []);
 
   /* ------------------------------------------------------------------ preview map (a fixed generated run) */
+  // the SAME generator as the game (layout presets included): the run seed carries the chosen preset
   const preview = useMemo(() => {
     const floor = getUnit3StoryFloor(target.floorId);
-    const run = createDungeonRun(target.floorId as FloorId, "dungeon-editor-preview");
+    const base = `dungeon-editor-${seedText || "preview"}`;
+    const presetIndex = layoutChoice >= 0 ? layoutChoice : Math.floor(createSeededRandom(`${base}::editor-pick`).next() * DUNGEON_LAYOUT_PRESETS.length);
+    const runSeed = layoutChoice === -2 || !isLayoutPresetFloor(target.floorId) ? base : `${base}${layoutSeedSuffix(presetIndex)}`;
+    const run = createDungeonRun(target.floorId as FloorId, runSeed);
     const logical = floor ? floor.prepareMap(run.map, run.seed) : run.map;
     const map = toGyeongseongVisualMap(logical);
-    return { map, seed: `${target.floorId}:${run.seed}` };
-  }, [target]);
-  const presetRooms = useMemo(() => preview.map.rooms.filter((room) => target.presetOfRoom(preview.map, room.id) === presetId), [preview, target, presetId]);
-  const focusRoom = presetRooms[Math.min(focusIndex, Math.max(0, presetRooms.length - 1))] ?? null;
+    return { map, seed: `${target.floorId}:${run.seed}`, runSeed: run.seed, layout: run.layout ?? null };
+  }, [target, layoutChoice, seedText]);
+  const presetRooms = useMemo(() => presetId === "street" ? [] : preview.map.rooms.filter((room) => target.presetOfRoom(preview.map, room.id) === presetId), [preview, target, presetId]);
+  const streetKeys = useMemo(() => preview.map.connections.map((connection) => corridorKey(connection.fromRoomId, connection.toRoomId)), [preview]);
+  const focusRoom = presetId === "street" ? null : presetRooms[Math.min(focusIndex, Math.max(0, presetRooms.length - 1))] ?? null;
+  const focusStreet = presetId === "street" ? streetKeys[Math.min(focusIndex, Math.max(0, streetKeys.length - 1))] ?? null : null;
+  /** the place being edited: a room id or a corridor key */
+  const focusKey = focusRoom?.id ?? focusStreet ?? "";
 
   /* ------------------------------------------------------------------ files / source */
   const urlOf = useCallback((_asset: DungeonEditorAsset | null, path: string) => {
@@ -220,6 +240,7 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
       onPick: (pick: PickResult, additive: boolean) => {
         if (!pick) { if (!additive) setSelection(null); return; }
         if (pick.kind === "building") { setSelection({ kind: "building", model: pick.model }); return; }
+        if (pick.scopeKey !== focusKeyRef.current) { focusPlaceRef.current(pick.scopeKey); setSelection({ kind: "objects", ids: [pick.id] }); return; }
         setSelection((current) => {
           if (additive && current?.kind === "objects") {
             const ids = current.ids.includes(pick.id) ? current.ids.filter((id) => id !== pick.id) : [...current.ids, pick.id];
@@ -229,27 +250,41 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
         });
       },
       onTransformCommit: (changes: TransformCommit[]) => {
-        mutateRef.current((draft) => {
-          for (const change of changes) {
-            const object = Object.values(draft.presets).flat().find((candidate) => candidate.id === change.id);
-            if (object) { object.position = change.position; object.rotation = change.rotation; object.scale = change.scale; }
-          }
-        });
+        editObjectsRef.current(changes.map((change) => [change.id, { position: change.position, rotation: change.rotation, scale: change.scale }]), "이동 / 회전 / 크기");
       },
       onWalkEnd: () => setWalking(false),
     });
     viewportRef.current = viewport;
     (window as unknown as { __dungeonEditor?: unknown }).__dungeonEditor = {
       viewport, getData: () => dataRef.current, getSelection: () => selectionRef.current, getFiles: () => [...filesRef.current.keys()],
+      focusPlace: (key: string) => focusPlaceRef.current(key), getPreview: () => previewRef.current,
     };
     return () => { viewport.dispose(); viewportRef.current = null; };
   }, []);
   const mutateRef = useRef(mutate);
   mutateRef.current = mutate;
+  const previewRef = useRef(preview);
+  previewRef.current = preview;
+  const focusKeyRef = useRef(focusKey);
+  focusKeyRef.current = focusKey;
+  /** focuses a room id / corridor key of the preview (viewport clicks on another place) */
+  const focusPlaceRef = useRef((key: string) => {
+    void key;
+  });
+  focusPlaceRef.current = (key: string) => {
+    if (key.includes("|")) { const index = streetKeys.indexOf(key); if (index >= 0) { setPresetId("street"); setFocusIndex(index); } return; }
+    const preset = target.presetOfRoom(preview.map, key);
+    const rooms = preview.map.rooms.filter((room) => target.presetOfRoom(preview.map, room.id) === preset);
+    setPresetId(preset); setFocusIndex(Math.max(0, rooms.findIndex((room) => room.id === key)));
+  };
 
   useEffect(() => { viewportRef.current?.setMap(preview.map, preview.seed, target, sourceRef.current); }, [preview, target, revision]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { viewportRef.current?.syncObjects(source); }, [source]);
-  useEffect(() => { if (focusRoom) viewportRef.current?.setFocusRoom(focusRoom.id); }, [focusRoom, revision]);
+  useEffect(() => {
+    if (focusRoom) viewportRef.current?.setFocus({ kind: "room", roomId: focusRoom.id });
+    else if (focusStreet) viewportRef.current?.setFocus({ kind: "street", key: focusStreet });
+  }, [focusRoom, focusStreet, revision, preview]);
+  useEffect(() => { viewportRef.current?.setEditScope(editScope); }, [editScope]);
   useEffect(() => { viewportRef.current?.setSelection(selection?.kind === "objects" ? selection.ids : []); }, [selection, data]);
   useEffect(() => { viewportRef.current?.setGizmoMode(gizmo); }, [gizmo, selection]);
   useEffect(() => { viewportRef.current?.setSnap(grid || null, rotationSnap || null); }, [grid, rotationSnap]);
@@ -287,9 +322,9 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      for (const model of BUILDING_MODEL_IDS) {
+      for (const model of [...BUILDING_MODEL_IDS, ...BUILTIN_TILE_IDS]) {
         try {
-          const group = await createBuiltinBuilding(model);
+          const group = (BUILTIN_TILE_IDS as readonly string[]).includes(model) ? await createBuiltinTile(model as BuiltinTileId) : await createBuiltinBuilding(model as BuildingModelId);
           if (cancelled) return;
           const thumb = viewportRef.current?.renderThumbnail(group);
           if (thumb) setBuiltinThumbs((current) => ({ ...current, [model]: thumb }));
@@ -299,10 +334,75 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
     return () => { cancelled = true; };
   }, []);
 
-  /* ------------------------------------------------------------------ object commands */
-  const objects = data.presets[presetId];
-  const selectedObjects = selection?.kind === "objects" ? objects.filter((object) => selection.ids.includes(object.id)) : [];
+  /* ------------------------------------------------------------------ object commands (scope-aware) */
+  const presetObjects = data.presets[presetId];
+  const extras = focusKey ? data.instanceOverrides[focusKey]?.extra ?? [] : [];
+  const overrideOf = (id: string): ObjectOverride | undefined => focusKey ? data.instanceOverrides[focusKey]?.objects[id] : undefined;
+  /** the object as shown in the focus place (preset object + this place's override, or a place-only object) */
+  const effective = (object: DungeonEditorObject): DungeonEditorObject => {
+    const change = overrideOf(object.id);
+    return change ? { ...object, position: change.position ?? object.position, rotation: change.rotation ?? object.rotation, scale: change.scale ?? object.scale, asset: change.asset ?? object.asset, visible: object.visible && !change.hidden } : object;
+  };
+  const objects = [...presetObjects, ...extras];
+  const isExtra = (id: string) => extras.some((object) => object.id === id);
+  const selectedObjects = selection?.kind === "objects" ? objects.filter((object) => selection.ids.includes(object.id)).map(effective) : [];
   const assetName = (ref: string) => ref.startsWith("builtin:") ? `기존: ${BUILTIN_NAMES[ref.slice(8) as BuildingModelId] ?? ref}` : data.assets.find((asset) => asset.id === ref)?.name ?? ref;
+
+  /** finds an object of the current preset / focus place inside a draft (preset list or the place's extras) */
+  const draftObject = (draft: DungeonVisualOverride, id: string, key = focusKeyRef.current): { object: DungeonEditorObject; extra: boolean } | null => {
+    const extra = draft.instanceOverrides[key]?.extra.find((candidate) => candidate.id === id);
+    if (extra) return { object: extra, extra: true };
+    const object = Object.values(draft.presets).flat().find((candidate) => candidate.id === id);
+    return object ? { object, extra: false } : null;
+  };
+  const ensureOverride = (draft: DungeonVisualOverride, key: string) => (draft.instanceOverrides[key] ??= { objects: {}, extra: [] });
+  const TRANSFORM_KEYS = ["position", "rotation", "scale", "asset"] as const;
+  /**
+   * Edits objects of the focus place. Place-only objects change directly. Preset objects: in "이 곳만" scope the
+   * transform / model / visibility go to this place's override (other fields to the preset); in preset scope the
+   * preset changes — except transform fields this place already overrides (those stay this place's override).
+   */
+  const editObjects = useCallback((changes: [string, Partial<DungeonEditorObject>][], label?: string) => {
+    mutate((draft) => {
+      const key = focusKeyRef.current;
+      for (const [id, patch] of changes) {
+        const found = draftObject(draft, id, key);
+        if (!found) continue;
+        if (found.extra || !key) { Object.assign(found.object, patch); continue; }
+        const existing = draft.instanceOverrides[key]?.objects[id];
+        const rest: Partial<DungeonEditorObject> = { ...patch };
+        for (const field of TRANSFORM_KEYS) {
+          if (!(field in patch)) continue;
+          if (editScopeRef.current === "instance" || existing?.[field] !== undefined) {
+            (ensureOverride(draft, key).objects[id] ??= {})[field] = patch[field] as never;
+            delete rest[field];
+          }
+        }
+        if ("visible" in patch && editScopeRef.current === "instance") {
+          const override = (ensureOverride(draft, key).objects[id] ??= {});
+          if (patch.visible) delete override.hidden; else override.hidden = true;
+          delete rest.visible;
+        }
+        Object.assign(found.object, rest);
+      }
+      // drop empty overrides
+      for (const [placeKey, place] of Object.entries(draft.instanceOverrides)) {
+        for (const [objectId, change] of Object.entries(place.objects)) if (!Object.keys(change).length) delete place.objects[objectId];
+        if (!Object.keys(place.objects).length && !place.extra.length) delete draft.instanceOverrides[placeKey];
+      }
+    }, label);
+  }, [mutate]); // eslint-disable-line react-hooks/exhaustive-deps
+  const editScopeRef = useRef(editScope);
+  editScopeRef.current = editScope;
+  const editObjectsRef = useRef(editObjects);
+  editObjectsRef.current = editObjects;
+  const updateObject = (id: string, patch: Partial<DungeonEditorObject>, label?: string) => editObjects([[id, patch]], label);
+  const resetOverride = (id: string) => mutate((draft) => {
+    const place = draft.instanceOverrides[focusKey];
+    if (!place) return;
+    delete place.objects[id];
+    if (!Object.keys(place.objects).length && !place.extra.length) delete draft.instanceOverrides[focusKey];
+  }, "이 곳의 변경을 되돌림 (프리셋 값 사용)");
 
   const autoCollider = useCallback((id: string, attempts = 30) => {
     const measured = viewportRef.current?.measureLocal(id);
@@ -310,43 +410,69 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
     // merged into the current state (part of the placement step, not a separate undo)
     setData((current) => {
       const next = clone(current);
-      const object = Object.values(next.presets).flat().find((candidate) => candidate.id === id);
-      if (object) object.collider = { ...object.collider, center: measured.center, size: measured.size.map((v) => Math.max(0.05, v)) as Vec3 };
+      const found = draftObject(next, id);
+      if (found) found.object.collider = { ...found.object.collider, center: measured.center, size: measured.size.map((v) => Math.max(0.05, v)) as Vec3 };
       dataRef.current = next;
       return next;
     });
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** adds objects to the preset (preset scope) or to this place only ("이 곳만") */
+  const addObjects = (added: DungeonEditorObject[], label: string) => mutate((draft) => {
+    if (editScope === "instance" && focusKey) ensureOverride(draft, focusKey).extra.push(...added);
+    else draft.presets[presetId].push(...added);
+  }, `${label} → ${editScope === "instance" && focusKey ? `${focusKey} 전용` : DUNGEON_PRESET_LABELS[presetId]}`);
   const placeAsset = (ref: string) => {
     const builtin = ref.startsWith("builtin:");
+    const tile = builtin && (BUILTIN_TILE_IDS as readonly string[]).includes(ref.slice(8));
     const asset = builtin ? null : data.assets.find((candidate) => candidate.id === ref);
-    const category: EditorCategory = builtin ? "building" : asset?.category ?? "prop";
-    const height = builtin ? BUILDING_MODELS[ref.slice(8) as BuildingModelId].height * 0.6 : 1;
+    const category: EditorCategory = tile ? "road" : builtin ? "building" : asset?.category ?? "prop";
+    const height = builtin && !tile ? BUILDING_MODELS[ref.slice(8) as BuildingModelId].height * 0.6 : 1;
     const id = newId(builtin ? ref.slice(8) : asset?.id ?? "object");
     const object: DungeonEditorObject = {
       id, name: `${builtin ? BUILTIN_NAMES[ref.slice(8) as BuildingModelId] : asset?.name ?? "object"}`, category, asset: ref,
       position: viewportRef.current?.getDropPoint() ?? [0, 0, 0], rotation: [0, 0, 0], scale: [height, height, height], visible: true, locked: false,
       collider: { enabled: category === "building" || category === "prop", center: [0, 0.5, 0], size: [1, 1, 1] },
     };
-    mutate((draft) => { draft.presets[presetId].push(object); }, `배치: ${object.name} → ${DUNGEON_PRESET_LABELS[presetId]}`);
+    addObjects([object], `배치: ${object.name}`);
     setSelection({ kind: "objects", ids: [id] });
     autoCollider(id);
   };
   const duplicateSelected = () => {
     if (!selectedObjects.length) return;
-    const copies = selectedObjects.map((object) => ({ ...clone(object), id: newId(object.name), name: `${object.name} 복제`, position: [object.position[0] + grid * 2 || object.position[0] + 1, object.position[1], object.position[2] + (grid * 2 || 1)] as Vec3, locked: false }));
-    mutate((draft) => { draft.presets[presetId].push(...copies); }, `복제 ${copies.length}개`);
+    const copies = selectedObjects.map((object) => ({ ...clone(object), id: newId(object.name), name: `${object.name} 복제`, position: [object.position[0] + grid * 2 || object.position[0] + 1, object.position[1], object.position[2] + (grid * 2 || 1)] as Vec3, locked: false, visible: true }));
+    addObjects(copies, `복제 ${copies.length}개`);
     setSelection({ kind: "objects", ids: copies.map((copy) => copy.id) });
   };
+  /**
+   * Delete: a place-only object is removed; a preset object is removed from the preset (every place) in preset
+   * scope, or only HIDDEN at this place ("이 곳만": a suppression override — the model file and the other places stay).
+   */
   const deleteSelected = () => {
     if (!selectedObjects.length) return;
     const ids = new Set(selectedObjects.filter((object) => !object.locked).map((object) => object.id));
     if (!ids.size) { say("잠긴 오브젝트는 삭제할 수 없습니다."); return; }
-    mutate((draft) => { draft.presets[presetId] = draft.presets[presetId].filter((object) => !ids.has(object.id)); }, `삭제 ${ids.size}개`);
+    mutate((draft) => {
+      const place = focusKey ? draft.instanceOverrides[focusKey] : undefined;
+      for (const id of ids) {
+        if (place?.extra.some((object) => object.id === id)) { place.extra = place.extra.filter((object) => object.id !== id); continue; }
+        if (editScope === "instance" && focusKey) { (ensureOverride(draft, focusKey).objects[id] ??= {}).hidden = true; continue; }
+        draft.presets[presetId] = draft.presets[presetId].filter((object) => object.id !== id);
+        for (const other of Object.values(draft.instanceOverrides)) delete other.objects[id];
+      }
+      for (const [placeKey, other] of Object.entries(draft.instanceOverrides)) if (!Object.keys(other.objects).length && !other.extra.length) delete draft.instanceOverrides[placeKey];
+    }, editScope === "instance" ? `이 곳에서 숨김/삭제 ${ids.size}개 (${focusKey})` : `삭제 ${ids.size}개`);
     setSelection(null);
   };
-  const updateObject = (id: string, patch: Partial<DungeonEditorObject>, label?: string) =>
-    mutate((draft) => { const object = draft.presets[presetId].find((candidate) => candidate.id === id); if (object) Object.assign(object, patch); }, label);
+
+  /** Converts the planner's street of the preview run into editable data (once; Undo restores). */
+  const convertStreet = () => {
+    const layout = viewportRef.current?.getProceduralLayout();
+    if (!layout) { say("미리보기 거리가 아직 준비되지 않았습니다."); return; }
+    if (!window.confirm("기존 자동 배치(Tripo 건물·도로)를 이 던전의 편집 데이터로 변환할까요?\n변환 후에는 모든 건물을 선택·이동·삭제·교체할 수 있습니다. (Undo로 되돌릴 수 있음)")) return;
+    const result = convertProceduralStreet(dataRef.current, preview.map, layout);
+    commit(result.data, `기존 자동 배치 변환: 건물 ${result.buildings}개 → 방별 배치, 바닥 프리셋 ${result.floors}개 (streetMode = data)`);
+  };
 
   /* ------------------------------------------------------------------ keyboard */
   useEffect(() => {
@@ -459,12 +585,12 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
     finally { setBusy(""); }
   };
   const testPlayGame = () => {
-    onTestPlay({ data: clone(dataRef.current), urlOf: (asset, path) => urlOf(asset, path), cacheTag: sessionRef.current });
+    onTestPlay({ data: clone(dataRef.current), urlOf: (asset, path) => urlOf(asset, path), cacheTag: sessionRef.current }, preview.runSeed);
   };
   const startWalk = () => { setSelection(null); setWalking(true); viewportRef.current?.startWalk(); };
 
   /* ------------------------------------------------------------------ hierarchy */
-  const hierarchy = EDITOR_CATEGORIES.map((category) => ({ category, items: objects.filter((object) => object.category === category) }));
+  const hierarchy = EDITOR_CATEGORIES.map((category) => ({ category, items: objects.filter((object) => object.category === category).map(effective) }));
   const selectObject = (id: string, additive: boolean) => setSelection((current) => {
     if (additive && current?.kind === "objects") return { kind: "objects", ids: current.ids.includes(id) ? current.ids.filter((other) => other !== id) : [...current.ids, id] };
     return { kind: "objects", ids: [id] };
@@ -472,6 +598,7 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
 
   const assetsShown = data.assets.filter((asset) => (libraryCategory === "all" || asset.category === libraryCategory) && asset.name.toLowerCase().includes(search.toLowerCase()));
   const builtinShown = BUILDING_MODEL_IDS.filter((id) => (libraryCategory === "all" || libraryCategory === "building") && BUILTIN_NAMES[id].includes(search));
+  const builtinTilesShown = BUILTIN_TILE_IDS.filter((id) => (libraryCategory === "all" || libraryCategory === "road" || libraryCategory === "ground") && BUILTIN_NAMES[id].includes(search));
 
   /* ------------------------------------------------------------------ inspector */
   const single = selectedObjects.length === 1 ? selectedObjects[0] : null;
@@ -489,9 +616,16 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
       );
       return (
         <Section title={`Environment · ${target.label}`}>
+          <p className="de-hint">Editor · Test Play · 실제 던전이 같은 값을 씁니다.</p>
           <p className="de-hint">이 던전에만 적용됩니다 (다른 층의 조명·안개는 그대로).</p>
-          <label className="de-row"><span>하늘</span><select value={env.sky} onChange={(event) => setEnv({ sky: event.target.value as "gyeongseong" | "none" })}><option value="gyeongseong">기존 경성 하늘 (그라데이션)</option><option value="none">하늘 없음 (배경색)</option></select></label>
-          {color("skyTop", "하늘 위")}{color("skyHorizon", "하늘 지평선 / 배경")}
+          <label className="de-row"><span>하늘</span><select value={env.sky} onChange={(event) => setEnv({ sky: event.target.value as "gyeongseong" | "sunset" | "none" })} data-testid="de-sky"><option value="gyeongseong">기존 경성 하늘 (그라데이션)</option><option value="sunset">노을 하늘 (3단 그라데이션 + 해)</option><option value="none">하늘 없음 (배경색)</option></select></label>
+          {color("skyTop", "하늘 위")}
+          {env.sky === "sunset" && <label className="de-color"><span>하늘 중간 (노을)</span><input type="color" value={env.skyMid ?? env.skyTop} onChange={(event) => setEnv({ skyMid: event.target.value })} /></label>}
+          {color("skyHorizon", "하늘 지평선")}
+          {env.sky === "sunset" && <label className="de-color"><span>해 빛무리</span><input type="color" value={env.sunGlow ?? "#ffd38a"} onChange={(event) => setEnv({ sunGlow: event.target.value })} /></label>}
+          <NumberField label="해 방위각 (°, 0=북 90=동)" value={env.sunAzimuth ?? 250} step={5} onCommit={(value) => setEnv({ sunAzimuth: value })} />
+          <NumberField label="해 높이 (°)" value={env.sunElevation ?? 60} step={2} onCommit={(value) => setEnv({ sunElevation: value })} />
+          <label className="de-color"><span>바닥면 색</span><input type="color" value={env.groundColor ?? "#5d5560"} onChange={(event) => setEnv({ groundColor: event.target.value })} /></label>
           {color("ambientColor", "Ambient 색")}{color("ambientGroundColor", "Ambient 지면색")}
           <NumberField label="Ambient 세기" value={env.ambientIntensity} step={0.1} onCommit={(value) => setEnv({ ambientIntensity: value })} />
           {color("sunColor", "Directional 색")}
@@ -500,6 +634,21 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
           <NumberField label="안개 near" value={env.fogNear} step={5} onCommit={(value) => setEnv({ fogNear: value })} />
           <NumberField label="안개 far" value={env.fogFar} step={5} onCommit={(value) => setEnv({ fogFar: value })} />
           <button type="button" onClick={() => mutate((draft) => { draft.environment = defaultData(target).environment; }, "Environment 기본값")}>기본값으로</button>
+        </Section>
+      );
+    }
+    if (selection.kind === "layout") {
+      const scene = viewportRef.current?.getResolvedScene();
+      const suppressed = scene?.placements.filter((placement) => placement.suppressed === "open-area" || placement.suppressed === "overlap").length ?? 0;
+      return (
+        <Section title="Street · Layout">
+          <label className="de-row"><span>거리 구성</span><select value={data.streetMode} onChange={(event) => mutate((draft) => { draft.streetMode = event.target.value as "procedural" | "data"; }, `거리 구성: ${event.target.value}`)} data-testid="de-street-mode">
+            <option value="procedural">기존 자동 배치 (생성기 건물·도로)</option><option value="data">편집 데이터 (프리셋으로 전부 구성)</option></select></label>
+          <p className="de-hint">편집 데이터: 방 프리셋 + 통로 프리셋 + 방/통로별 변경이 거리 전체를 만듭니다. 시드·레이아웃이 바뀌어도 같은 프리셋이 적용되고, 길·방을 가리는 건물은 그 배치에서만 자동으로 빠집니다 (빨간 점선).</p>
+          {data.streetMode === "procedural" && <button type="button" onClick={convertStreet} data-testid="de-convert">기존 자동 배치를 편집 데이터로 변환</button>}
+          <dl className="de-dl"><dt>미리보기 시드</dt><dd>{preview.runSeed}</dd><dt>Layout</dt><dd>{preview.layout ? `${preview.layout.presetId} · ${preview.layout.variant}${preview.layout.fallback !== "none" ? ` · fallback ${preview.layout.fallback}` : ""}` : "기존 템플릿"}</dd>
+            <dt>방 / 통로</dt><dd>{preview.map.rooms.length} / {streetKeys.length}</dd><dt>배치 / 제외</dt><dd>{scene ? `${scene.placements.length} / ${suppressed}` : "-"}</dd></dl>
+          <p className="de-hint">🔒 방 연결·전투·이벤트·마지막 방 조건은 생성기가 정합니다 (레이아웃은 모양만 바꿉니다).</p>
         </Section>
       );
     }
@@ -577,9 +726,10 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
           ))}
           {info?.error && <p className="de-warn">❌ 불러오기 실패: {info.error}</p>}
           {info?.warnings.map((warning) => <p key={warning} className="de-warn">⚠ {warning}</p>)}
-          <div className="de-buttons"><button type="button" onClick={() => placeAsset(asset.id)}>현재 프리셋에 배치</button>
+          <div className="de-buttons"><button type="button" onClick={() => placeAsset(asset.id)}>{editScope === "instance" ? "이 곳에 배치" : "현재 프리셋에 배치"}</button>
             <button type="button" className="is-danger" onClick={() => {
-              const used = Object.values(data.presets).flat().some((object) => object.asset === asset.id) || Object.values(data.modelReplacements).some((replacement) => replacement?.asset === asset.id);
+              const used = Object.values(data.presets).flat().some((object) => object.asset === asset.id) || Object.values(data.modelReplacements).some((replacement) => replacement?.asset === asset.id)
+                || Object.values(data.instanceOverrides).some((place) => place.extra.some((object) => object.asset === asset.id) || Object.values(place.objects).some((change) => change.asset === asset.id));
               if (used) { say("사용 중인 에셋은 삭제할 수 없습니다 (배치·교체를 먼저 해제)."); return; }
               mutate((draft) => { draft.assets = draft.assets.filter((candidate) => candidate.id !== asset.id); }, `에셋 삭제: ${asset.name}`);
               setSelection(null);
@@ -587,7 +737,7 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
         </Section>
       );
     }
-    if (!selectedObjects.length) return <p className="de-hint">선택한 오브젝트가 이 프리셋에 없습니다.</p>;
+    if (!selectedObjects.length) return <p className="de-hint">선택한 오브젝트가 이 프리셋 / 이 곳에 없습니다.</p>;
     if (!single) {
       return (
         <Section title={`${selectedObjects.length}개 선택`}>
@@ -603,15 +753,38 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
         <label className="de-row"><span>Name</span><input value={o.name} onChange={(event) => updateObject(o.id, { name: event.target.value })} /></label>
         <label className="de-row"><span>분류</span><select value={o.category} onChange={(event) => updateObject(o.id, { category: event.target.value as EditorCategory }, "분류 변경")}>{EDITOR_CATEGORIES.map((category) => <option key={category} value={category}>{CATEGORY_LABELS[category]}</option>)}</select></label>
         <dl className="de-dl"><dt>Model</dt><dd>{assetName(o.asset)}</dd><dt>ID</dt><dd>{o.id}</dd>
-          <dt>World (현재 방)</dt><dd>{worldOf(o.position).map(fmt).join(", ")}</dd>
+          <dt>World (이 곳)</dt><dd>{(viewportRef.current?.worldPositionOf(o.id) ?? worldOf(o.position)).map(fmt).join(", ")}</dd>
           {worldSize && <><dt>Bounding Box</dt><dd>{worldSize.map(fmt).join(" × ")}</dd></>}</dl>
         {o.locked && <p className="de-hint">🔒 잠김 — 수정하려면 잠금을 해제하세요.</p>}
-        <Vec3Field label="Position (프리셋 좌표)" value={o.position} step={grid || 0.1} disabled={o.locked} onCommit={(value) => updateObject(o.id, { position: value }, "위치 변경")} />
+        <p className={`de-scope-note ${isExtra(o.id) ? "is-extra" : editScope === "instance" ? "is-instance" : ""}`}>
+          {isExtra(o.id) ? `◆ ${focusKey} 전용 오브젝트 (이 곳에만 있음)` : editScope === "instance" ? `이 곳만 편집: 위치·회전·크기·모델·표시가 ${focusKey}에만 적용됩니다.` : `프리셋 편집: ${DUNGEON_PRESET_LABELS[presetId]}의 모든 곳에 적용됩니다.`}
+          {!isExtra(o.id) && overrideOf(o.id) && <> · ✎ 이 곳에서 바뀐 값: {Object.keys(overrideOf(o.id)!).join(", ")} <button type="button" onClick={() => resetOverride(o.id)}>이 곳 변경 되돌리기</button></>}
+        </p>
+        <Vec3Field label={presetId === "street" ? "Position (통로 좌표)" : "Position (방 좌표)"} value={o.position} step={grid || 0.1} disabled={o.locked} onCommit={(value) => updateObject(o.id, { position: value }, "위치 변경")} />
         <Vec3Field label="Rotation (°)" value={o.rotation.map(toDegrees) as Vec3} step={rotationSnap || 1} disabled={o.locked} onCommit={(value) => updateObject(o.id, { rotation: value.map(toRadians) as Vec3 }, "회전 변경")} />
         <Vec3Field label="Scale" value={o.scale} step={0.05} disabled={o.locked} onCommit={(value) => updateObject(o.id, { scale: value.map((v) => v === 0 ? 0.001 : v) as Vec3 }, "크기 변경")} />
         <NumberField label="Uniform scale" value={uniform ? o.scale[0] : o.scale[1]} step={0.05} disabled={o.locked} onCommit={(value) => value !== 0 && updateObject(o.id, { scale: [value, value, value] }, "균일 크기")} />
-        <label className="de-check"><input type="checkbox" checked={o.visible} onChange={(event) => updateObject(o.id, { visible: event.target.checked }, "표시 변경")} /> Visible</label>
+        <label className="de-check"><input type="checkbox" checked={o.visible} onChange={(event) => updateObject(o.id, { visible: event.target.checked }, "표시 변경")} /> Visible{editScope === "instance" && !isExtra(o.id) ? " (이 곳만)" : ""}</label>
         <label className="de-check"><input type="checkbox" checked={o.locked} onChange={(event) => updateObject(o.id, { locked: event.target.checked }, "잠금 변경")} /> Locked</label>
+        {presetId !== "street" && !isExtra(o.id) && <>
+          <h4>표시 조건 (방 프리셋)</h4>
+          <label className="de-row"><span>조건</span><select value={o.when ?? "always"} onChange={(event) => { const when = event.target.value as PlacementRule; updateObject(o.id, { when, side: when === "closed" || when === "open" ? o.side ?? "n" : undefined, corner: when === "corner" ? o.corner ?? "ne" : undefined }, "표시 조건"); }}>
+            {(Object.keys(RULE_LABELS) as PlacementRule[]).map((rule) => <option key={rule} value={rule}>{RULE_LABELS[rule]}</option>)}</select></label>
+          {(o.when === "closed" || o.when === "open") && <label className="de-row"><span>변</span><select value={o.side ?? "n"} onChange={(event) => updateObject(o.id, { side: event.target.value as RoomSide }, "표시 조건 변")}>{ROOM_SIDES.map((side) => <option key={side} value={side}>{SIDE_LABELS[side]}</option>)}</select></label>}
+          {o.when === "corner" && <label className="de-row"><span>모서리</span><select value={o.corner ?? "ne"} onChange={(event) => updateObject(o.id, { corner: event.target.value as RoomCorner }, "표시 조건 모서리")}>{ROOM_CORNERS.map((corner) => <option key={corner} value={corner}>{corner.toUpperCase()}</option>)}</select></label>}
+        </>}
+        {presetId === "street" && !isExtra(o.id) && <>
+          <h4>통로 배치</h4>
+          <NumberField label="반복 간격 (0 = 한 번)" value={o.repeat ?? 0} step={1} onCommit={(value) => updateObject(o.id, { repeat: value > 0.5 ? value : undefined }, "반복 간격")} />
+          <label className="de-check"><input type="checkbox" checked={Boolean(o.stretch)} onChange={(event) => updateObject(o.id, { stretch: event.target.checked || undefined }, "통로 길이에 맞춤")} /> 통로 길이에 맞춰 늘이기 (바닥 타일)</label>
+        </>}
+        <h4>타일 (바닥 · 보도)</h4>
+        <label className="de-check"><input type="checkbox" checked={Boolean(o.tiling)} onChange={(event) => updateObject(o.id, { tiling: event.target.checked ? { size: [12, 12], step: [3, 3] } : undefined }, "타일 배치")} /> 모델을 격자로 깔기</label>
+        {o.tiling && <div className="de-vec"><strong>영역 / 간격</strong>
+          <NumberField label="W" value={o.tiling.size[0]} step={1} onCommit={(value) => value > 0 && updateObject(o.id, { tiling: { ...o.tiling!, size: [value, o.tiling!.size[1]] } }, "타일 영역")} />
+          <NumberField label="D" value={o.tiling.size[1]} step={1} onCommit={(value) => value > 0 && updateObject(o.id, { tiling: { ...o.tiling!, size: [o.tiling!.size[0], value] } }, "타일 영역")} />
+          <NumberField label="step" value={o.tiling.step[0]} step={0.5} onCommit={(value) => value > 0 && updateObject(o.id, { tiling: { ...o.tiling!, step: [value, value] } }, "타일 간격")} />
+        </div>}
         <h4>Collision</h4>
         <label className="de-check"><input type="checkbox" checked={o.collider.enabled} onChange={(event) => updateObject(o.id, { collider: { ...o.collider, enabled: event.target.checked } }, "Collision 변경")} /> Collision enabled (Box)</label>
         {o.collider.enabled && <>
@@ -621,23 +794,39 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
         </>}
         <h4>Replace Model</h4>
         <label className="de-row"><span>새 모델</span><select value={replaceTarget.asset} onChange={(event) => setReplaceTarget((current) => ({ ...current, asset: event.target.value }))}>
-          <option value="">선택…</option>{BUILDING_MODEL_IDS.map((id) => <option key={id} value={`builtin:${id}`}>기존: {BUILTIN_NAMES[id]}</option>)}{data.assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></label>
-        <label className="de-check"><input type="checkbox" checked={replaceTarget.all} onChange={(event) => setReplaceTarget((current) => ({ ...current, all: event.target.checked }))} /> 같은 모델을 쓰는 오브젝트 모두 (이 던전 전체 프리셋)</label>
+          <option value="">선택…</option>{[...BUILDING_MODEL_IDS, ...BUILTIN_TILE_IDS].map((id) => <option key={id} value={`builtin:${id}`}>기존: {BUILTIN_NAMES[id]}</option>)}{data.assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.name}</option>)}</select></label>
+        <label className="de-check"><input type="checkbox" checked={replaceTarget.all} onChange={(event) => setReplaceTarget((current) => ({ ...current, all: event.target.checked }))} /> 같은 모델을 쓰는 오브젝트 모두 (이 던전 전체 — 프리셋·방별 배치 포함)</label>
         <label className="de-row"><span>Collider</span><select value={replaceTarget.collider} onChange={(event) => setReplaceTarget((current) => ({ ...current, collider: event.target.value as "keep" | "regenerate" }))}><option value="keep">기존 유지</option><option value="regenerate">새 모델에 맞게 재생성</option></select></label>
         <button type="button" disabled={!replaceTarget.asset || replaceTarget.asset === o.asset} onClick={() => {
           const from = o.asset, to = replaceTarget.asset;
           const before = viewportRef.current?.measureWorld(o.id);
           const changed: string[] = [];
-          mutate((draft) => {
-            for (const object of Object.values(draft.presets).flat()) {
-              if (object.id === o.id || (replaceTarget.all && object.asset === from)) { object.asset = to; changed.push(object.id); }
-            }
-          }, `모델 교체: ${assetName(from)} → ${assetName(to)} (${replaceTarget.all ? "전체" : "1개"}, ID·위치·회전·크기 유지)`);
+          // keep the placed size: the new model's scale is fitted to the old model's world height (builtin Tripo
+          // buildings are height-1 models scaled up, the new assets are in metres)
+          const sizeOf = createSizeOf(data);
+          const fitScale = (scale: Vec3): Vec3 => {
+            const a = sizeOf(from), b = sizeOf(to);
+            if (!a || !b || b[1] <= 0) return scale;
+            const k = a[1] / b[1];
+            return scale.map((v) => Math.round(v * k * 10000) / 10000) as Vec3;
+          };
+          if (replaceTarget.all) {
+            mutate((draft) => {
+              for (const object of [...Object.values(draft.presets).flat(), ...Object.values(draft.instanceOverrides).flatMap((place) => place.extra)]) {
+                if (object.id === o.id || object.asset === from) { object.asset = to; object.scale = fitScale(object.scale); changed.push(object.id); }
+              }
+              for (const place of Object.values(draft.instanceOverrides)) for (const change of Object.values(place.objects)) if (change.asset === from) { change.asset = to; if (change.scale) change.scale = fitScale(change.scale); }
+            }, `모델 교체: ${assetName(from)} → ${assetName(to)} (전체, ID·위치·회전 유지, 높이 맞춤)`);
+          } else {
+            // one object: preset (every place) or this place only, by the edit scope; the old model is never left behind
+            updateObject(o.id, { asset: to, scale: fitScale(o.scale) }, `모델 교체: ${assetName(from)} → ${assetName(to)} (${editScope === "instance" && !isExtra(o.id) ? `${focusKey}만` : "1개"}, ID·위치·회전 유지, 높이 맞춤)`);
+            changed.push(o.id);
+          }
           window.setTimeout(() => {
             const after = viewportRef.current?.measureWorld(o.id);
             if (before && after) {
               const ratio = Math.max(...after.map((v, i) => v / Math.max(0.01, before[i])));
-              if (ratio > 1.25 || ratio < 0.8) say(`⚠ 교체 후 크기가 ${Math.round(ratio * 100)}% 입니다 — Scale을 수동으로 조정하세요.`);
+              if (ratio > 1.25 || ratio < 0.8) say(`⚠ 교체 후 가로·세로 크기가 ${Math.round(ratio * 100)}% 입니다 (높이는 맞춤) — 길을 가리면 그 배치에서 자동으로 빠집니다. 필요하면 Scale을 조정하세요.`);
             }
             if (replaceTarget.collider === "regenerate") changed.forEach((id) => autoCollider(id));
           }, 1500);
@@ -659,8 +848,23 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
           {DUNGEON_PRESET_IDS.map((id) => <option key={id} value={id}>{DUNGEON_PRESET_LABELS[id]} ({data.presets[id].length})</option>)}
         </select>
         <select aria-label="미리보기 방" value={focusIndex} onChange={(event) => setFocusIndex(Number(event.target.value))}>
-          {presetRooms.map((room, index) => <option key={room.id} value={index}>미리보기 방 {index + 1}/{presetRooms.length}</option>)}
+          {presetId === "street"
+            ? streetKeys.map((key, index) => <option key={key} value={index}>통로 {index + 1}/{streetKeys.length} · {key.replace(/room-/g, "")}</option>)
+            : presetRooms.map((room, index) => <option key={room.id} value={index}>방 {index + 1}/{presetRooms.length} · {room.id.replace(/^room-/, "")}</option>)}
         </select>
+        <div className="de-scope" role="radiogroup" aria-label="편집 범위">
+          <button type="button" className={editScope === "preset" ? "is-on" : ""} onClick={() => setEditScope("preset")} title="같은 유형의 모든 방 / 모든 통로에 적용" data-testid="de-scope-preset">프리셋 전체</button>
+          <button type="button" className={editScope === "instance" ? "is-on" : ""} onClick={() => setEditScope("instance")} title="지금 보고 있는 방(방 ID) 또는 통로 하나에만 적용" data-testid="de-scope-instance">이 곳만</button>
+        </div>
+        <span className="de-sep" />
+        <select aria-label="Layout Preset" value={layoutChoice} onChange={(event) => { setLayoutChoice(Number(event.target.value)); setFocusIndex(0); }} data-testid="de-layout">
+          <option value={-1}>Layout: 시드로 선택</option>
+          {DUNGEON_LAYOUT_PRESETS.map((preset, index) => <option key={preset.id} value={index}>Layout {preset.label}</option>)}
+          <option value={-2}>Layout: 기존 템플릿</option>
+        </select>
+        <input className="de-seed" aria-label="Seed" value={seedText} onChange={(event) => setSeedText(event.target.value.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24))} data-testid="de-seed" />
+        <button type="button" onClick={() => setSeedText(Math.random().toString(36).slice(2, 8))} data-testid="de-random-seed">Random Seed</button>
+        <button type="button" onClick={() => viewportRef.current?.frameAll()} data-testid="de-frame-all">전체 경로 보기</button>
         <span className="de-sep" />
         <label className="de-file">Import Model<input type="file" multiple accept=".fbx,.glb,.gltf,.bin,.png,.jpg,.jpeg,.webp,.tga" onChange={onPickFiles} data-testid="de-import-model" /></label>
         <label className="de-file">폴더<input type="file" multiple onChange={onPickFiles} {...{ webkitdirectory: "" }} /></label>
@@ -689,22 +893,26 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
 
       <aside className="de-hierarchy">
         <h2>Hierarchy · {DUNGEON_PRESET_LABELS[presetId]}</h2>
+        <p className="de-hint">◆ = {focusKey || "이 곳"} 전용 오브젝트 · ✎ = 이 곳에서만 바뀐 프리셋 오브젝트</p>
         {hierarchy.map(({ category, items }) => (
           <div key={category} className="de-group">
             <h3>{CATEGORY_LABELS[category]} <small>{items.length}</small></h3>
-            {category === "building" && BUILDING_MODEL_IDS.map((model) => (
+            {category === "building" && data.streetMode === "procedural" && BUILDING_MODEL_IDS.map((model) => (
               <button key={model} type="button" className={`de-item is-generated ${selection?.kind === "building" && selection.model === model ? "is-selected" : ""}`} onClick={() => setSelection({ kind: "building", model })}>
                 🏠 생성: {BUILTIN_NAMES[model]}{data.modelReplacements[model] ? ` → ${assetName(data.modelReplacements[model]!.asset)}` : ""}
               </button>
             ))}
-            {category === "environment" && <button type="button" className={`de-item ${selection?.kind === "environment" ? "is-selected" : ""}`} onClick={() => setSelection({ kind: "environment" })}>☀ Sky · Light · Fog</button>}
+            {category === "environment" && <button type="button" className={`de-item ${selection?.kind === "environment" ? "is-selected" : ""}`} onClick={() => setSelection({ kind: "environment" })} data-testid="de-environment">☀ Sky · Light · Fog</button>}
+            {category === "environment" && <button type="button" className={`de-item ${selection?.kind === "layout" ? "is-selected" : ""}`} onClick={() => setSelection({ kind: "layout" })} data-testid="de-layout-panel">🗺 Street · Layout ({data.streetMode === "data" ? "편집 데이터" : "기존 자동 배치"})</button>}
             {items.map((object) => (
-              <div key={object.id} className={`de-item ${selection?.kind === "objects" && selection.ids.includes(object.id) ? "is-selected" : ""} ${object.visible ? "" : "is-hidden"}`}>
+              <div key={object.id} className={`de-item ${selection?.kind === "objects" && selection.ids.includes(object.id) ? "is-selected" : ""} ${object.visible ? "" : "is-hidden"}`} data-object-id={object.id}>
                 <button type="button" className="de-icon" title="표시/숨김" onClick={() => updateObject(object.id, { visible: !object.visible }, "표시 변경")}>{object.visible ? "👁" : "◌"}</button>
                 <button type="button" className="de-icon" title="잠금" onClick={() => updateObject(object.id, { locked: !object.locked }, "잠금 변경")}>{object.locked ? "🔒" : "🔓"}</button>
                 {renaming === object.id
                   ? <input autoFocus defaultValue={object.name} onBlur={(event) => { updateObject(object.id, { name: event.target.value || object.name }, "이름 변경"); setRenaming(null); }} onKeyDown={(event) => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }} />
-                  : <button type="button" className="de-name" onClick={(event) => selectObject(object.id, event.shiftKey || event.ctrlKey)} onDoubleClick={() => setRenaming(object.id)}>{object.name}</button>}
+                  : <button type="button" className="de-name" onClick={(event) => selectObject(object.id, event.shiftKey || event.ctrlKey)} onDoubleClick={() => setRenaming(object.id)}>
+                      {object.name}{isExtra(object.id) ? " ◆" : overrideOf(object.id) ? " ✎" : ""}{object.when && object.when !== "always" ? ` · ${object.when === "corner" ? object.corner : `${object.when}:${object.side}`}` : ""}
+                    </button>}
               </div>
             ))}
           </div>
@@ -720,9 +928,11 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
 
       <section className="de-viewport" ref={viewportHost} data-testid="de-viewport">
         <div className="de-viewport-status">
-          {focusRoom ? `${DUNGEON_PRESET_LABELS[presetId]} · ${focusRoom.id} · 방 중심(월드) ${fmt(Math.round(focusRoom.position.x / CELL) * CELL)}, ${fmt(Math.round(focusRoom.position.z / CELL) * CELL)}` : "이 프리셋의 방이 미리보기 회차에 없습니다"}
+          {focusRoom ? `${DUNGEON_PRESET_LABELS[presetId]} · ${focusRoom.id} · 방 중심(월드) ${fmt(Math.round(focusRoom.position.x / CELL) * CELL)}, ${fmt(Math.round(focusRoom.position.z / CELL) * CELL)}` : focusStreet ? `통로 ${focusStreet}` : "이 프리셋의 방이 미리보기 회차에 없습니다"}
+          <span> · Layout {preview.layout ? `${preview.layout.presetId}${preview.layout.fallback !== "none" ? ` (${preview.layout.fallback})` : ""}` : "기존 템플릿"} · 방 {preview.map.rooms.length}</span>
+          <span className={editScope === "instance" ? "de-scope-badge is-instance" : "de-scope-badge"}> · 편집 범위: {editScope === "instance" ? `이 곳만 (${focusKey})` : "프리셋 전체"}</span>
           {renderInfo && <span> · draw {renderInfo.calls} · tri {renderInfo.triangles.toLocaleString()}</span>}
-          <span> · 프리셋 좌표는 방 중심 기준 (같은 유형의 모든 방에 적용)</span>
+          <span> · 좌표: 방 = 방 중심 기준 · 통로 = 통로 중앙 기준(+Z = 통로 방향)</span>
         </div>
         {walking && <div className="de-walk-hint">Walk 테스트 — WASD 이동 · Shift 빠르게 · 마우스 시점 · Esc 종료 (게임 카메라 높이·시야각 64°, 콜라이더 충돌)</div>}
         {busy && <div className="de-busy">{busy}</div>}
@@ -750,6 +960,12 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
             <button key={id} type="button" className="de-card is-builtin" onDoubleClick={() => placeAsset(`builtin:${id}`)} onClick={() => setSelection({ kind: "building", model: id })} title="기존 경성 건물">
               {builtinThumbs[id] ? <img src={builtinThumbs[id]} alt="" /> : <span className="de-thumb">🏠</span>}
               <strong>{BUILTIN_NAMES[id]}</strong><small>기존 · Buildings</small>
+            </button>
+          ))}
+          {builtinTilesShown.map((id) => (
+            <button key={id} type="button" className="de-card is-builtin" onDoubleClick={() => placeAsset(`builtin:${id}`)} title="기존 도로 타일 (3 × 3 칸)">
+              {builtinThumbs[id] ? <img src={builtinThumbs[id]} alt="" /> : <span className="de-thumb">▦</span>}
+              <strong>{BUILTIN_NAMES[id]}</strong><small>기존 · Roads</small>
             </button>
           ))}
           {assetsShown.map((asset) => {

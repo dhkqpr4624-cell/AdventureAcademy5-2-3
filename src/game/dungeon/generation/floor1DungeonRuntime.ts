@@ -10,6 +10,7 @@ import {
 } from "./mapTemplates";
 import type { DungeonGenerationResult, GeneratedDungeon } from "./dungeonGenerationTypes";
 import { createDungeon5LinearLayout } from "./dungeon5LinearLayout";
+import { createLayoutRunSeed, isLayoutPresetFloor, parseLayoutSeed, resolveLayoutTemplate, type ResolvedLayout } from "./dungeonLayoutPresets";
 
 export type Floor1DungeonRun = {
   seed: string;
@@ -17,6 +18,8 @@ export type Floor1DungeonRun = {
   generatedDungeon?: GeneratedDungeon;
   generationResult: DungeonGenerationResult;
   source: "generated" | "fallback";
+  /** Phase 9 Hotfix 1: layout preset of the run (seeds with the layout marker only) */
+  layout?: { presetId: string; variant: string; fallback: "none" | "preset" | "templates" };
 };
 
 let productionSeedCounter = 0;
@@ -32,8 +35,13 @@ export function createFloor1DungeonRun(seed = createFloor1RunSeed()): Floor1Dung
 
 export function createDungeonRun(
   floorId: FloorId,
-  seed = `${floorId}-${Date.now()}-${++productionSeedCounter}`,
+  requestedSeed?: string,
 ): Floor1DungeonRun {
+  // Phase 9 Hotfix 1: a NEW run of a layout floor gets a layout-preset seed; a given seed (reload / "이어하기" / an
+  // old save without the marker) is used as it is, so a run in progress is rebuilt exactly as it was generated.
+  const seed = requestedSeed ?? (isLayoutPresetFloor(floorId)
+    ? createLayoutRunSeed(floorId, `${floorId}-${Date.now()}-${++productionSeedCounter}`)
+    : `${floorId}-${Date.now()}-${++productionSeedCounter}`);
   const floor = FLOOR_DEFINITIONS.find((candidate) => candidate.id === floorId);
   if (!floor) throw new Error(`[dungeonRuntime] Unknown floor: ${floorId}`);
   const config = {
@@ -46,12 +54,20 @@ export function createDungeonRun(
       elite: Number.POSITIVE_INFINITY,
     },
   };
-  const generationResult = generateDungeon({
-    templates: FLOOR1_MAP_TEMPLATES,
-    config,
+  const layoutSeed = isLayoutPresetFloor(floorId) ? parseLayoutSeed(seed) : null;
+  let layout: ResolvedLayout | null = layoutSeed ? resolveLayoutTemplate(seed, layoutSeed.presetIndex) : null;
+  let generationResult = generateDungeon({
+    templates: layout ? [layout.template] : FLOOR1_MAP_TEMPLATES,
+    config: layout ? { ...config, minRoomCount: 10, maxRoomCount: 11 } : config,
     seed,
     questionSetPool: FLOOR1_QUESTION_SET_POOL,
   });
+  if (layout && !generationResult.success) {
+    // a preset that cannot be typed for this floor (limited retries inside generateDungeon) → the original templates
+    layout = null;
+    generationResult = generateDungeon({ templates: FLOOR1_MAP_TEMPLATES, config, seed, questionSetPool: FLOOR1_QUESTION_SET_POOL });
+  }
+  const layoutInfo = layoutSeed ? { presetId: layout?.presetId ?? "templates", variant: layout?.variant ?? "", fallback: layout ? layout.fallback : "templates" as const } : undefined;
   if (generationResult.success) {
     const map = floorId === "floor-4"
       ? createDungeon5LinearLayout(generationResult.dungeon)
@@ -62,6 +78,7 @@ export function createDungeonRun(
       generatedDungeon: generationResult.dungeon,
       generationResult,
       source: "generated",
+      layout: layoutInfo,
     };
   }
   if (import.meta.env.DEV) {

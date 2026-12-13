@@ -1,26 +1,34 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
-import type { DungeonMapDefinition, DungeonRoomNode } from "../../game/dungeon/dungeonTypes";
+import type { DungeonMapDefinition } from "../../game/dungeon/dungeonTypes";
 import { createGyeongseongEnvironment, GYEONGSEONG_CAMERA_FAR, type GyeongseongEnvironment } from "../../three/dungeon/gyeongseong/GyeongseongEnvironment";
 import { CELL, GROUND_Y, PLAZA_HALF_CELLS, type BuildingModelId } from "../../three/dungeon/gyeongseong/gyeongseongLayout";
 import { createToonShading } from "../../three/toon/toonShading";
 import type { DungeonEditorObject, DungeonEditorTarget, DungeonPresetId, DungeonVisualOverride, Vec3 } from "../../three/dungeon/editor/dungeonEditorData";
-import { applyDungeonEnvironment, applyObjectTransform, attachDungeonVisual, createObjectModel, type AttachedDungeonVisual, type VisualSource } from "../../three/dungeon/editor/dungeonVisualRuntime";
+import { applyDungeonEnvironment, attachDungeonVisual, createPlacementObject, createSizeOf, type AttachedDungeonVisual, type VisualSource } from "../../three/dungeon/editor/dungeonVisualRuntime";
+import { placementWorldPosition, resolveDungeonScene, type ResolvedPlacement, type ResolvedScene } from "../../three/dungeon/editor/dungeonSceneResolver";
 
 /**
- * Phase 9B · the Dungeon Editor's 3D viewport (editor only — never mounted by the game).
+ * Phase 9B / Hotfix 1 · the Dungeon Editor's 3D viewport (editor only — never mounted by the game).
  *
  * It renders the dungeon exactly like the game: the real Gyeongseong street of a generated preview run (same
- * planner, models, sky, fog, lights, toon shading) with this dungeon's editor data applied. Preset objects are
- * instantiated in EVERY room of their type; only the copies in the focus room are selectable / transformable, the
- * others follow live (linked copies), so preset (room-local) and world coordinates are never mixed up.
+ * generator incl. the chosen layout preset, same planner, sky, fog, lights, toon shading) and the SAME resolved
+ * scene (dungeonSceneResolver) the game builds from the editor data — every room preset, the corridor preset,
+ * per-place overrides and the build-time suppression. Every placed object is selectable; the FOCUS place (one room
+ * or one corridor) is the one being edited: preset edits move the linked copies in every other place of that
+ * preset live, "this place only" edits move only the focus copy. Suppressed placements of the focus place are shown
+ * as outline boxes (red: would block a street / overlaps, grey: hidden by rule or override).
  * Gameplay markers (spawn, monsters, room bounds, triggers, passages, exit) are read-only visual helpers.
- * Nothing here runs per-frame React updates: the screen gets callbacks on pick / transform commit only.
  */
 export type ViewMode = "persp" | "top" | "front" | "side";
 export type GizmoMode = "translate" | "rotate" | "scale";
-export type PickResult = { kind: "object"; id: string } | { kind: "building"; model: BuildingModelId } | null;
+export type Focus = { kind: "room"; roomId: string } | { kind: "street"; key: string };
+export type PickResult =
+  | { kind: "object"; id: string; scopeKey: string; scope: "room" | "street" }
+  | { kind: "building"; model: BuildingModelId }
+  | null;
+/** transform in the object's own frame (room / corridor frame, repeat offset removed) */
 export type TransformCommit = { id: string; position: Vec3; rotation: Vec3; scale: Vec3 };
 export type WorldCollider = { min: THREE.Vector3; max: THREE.Vector3; label: string; roomId?: string; objectId?: string };
 export type AccessWarning = { roomId: string; preset: DungeonPresetId; objectId: string; text: string };
@@ -30,10 +38,12 @@ type Callbacks = {
   onTransformCommit: (changes: TransformCommit[]) => void;
   onWalkEnd: () => void;
 };
+type Entry = { placement: ResolvedPlacement; frame: THREE.Group; holder: THREE.Group; signature: string; ghost?: boolean };
 
-const MARKER_COLORS: Record<DungeonPresetId, number> = { start: 0x6fe08a, rescue: 0xffc857, event: 0xffe27a, final: 0xd18cff, combat: 0xff7b6b, elite: 0xff3d3d, empty: 0x9fb4c8 };
+const MARKER_COLORS: Record<DungeonPresetId, number> = { start: 0x6fe08a, rescue: 0xffc857, event: 0xffe27a, final: 0xd18cff, combat: 0xff7b6b, elite: 0xff3d3d, empty: 0x9fb4c8, street: 0x5ce1ff };
 const toVec3 = (v: THREE.Vector3 | THREE.Euler): Vec3 => [round(v.x), round(v.y), round(v.z)];
 const round = (value: number) => Math.round(value * 10000) / 10000;
+const scopeKeyOf = (focus: Focus) => focus.kind === "room" ? focus.roomId : focus.key;
 
 function textSprite(text: string, color = "#fff6d8"): THREE.Sprite {
   const canvas = document.createElement("canvas");
@@ -63,6 +73,8 @@ export class DungeonEditorViewport {
   private readonly grid: THREE.GridHelper;
   private readonly markers = new THREE.Group();
   private readonly selectionHelpers = new THREE.Group();
+  private readonly ghosts = new THREE.Group();
+  private readonly placed = new THREE.Group();
   private readonly proxy = new THREE.Object3D();
   private readonly toon = createToonShading();
   private env: GyeongseongEnvironment | null = null;
@@ -71,13 +83,14 @@ export class DungeonEditorViewport {
   private target: DungeonEditorTarget | null = null;
   private seed = "";
   private source: VisualSource | null = null;
+  private resolved: ResolvedScene | null = null;
   private replacementKey = "";
-  private readonly roomGroups = new Map<string, THREE.Group>();
-  /** object id → room id → instance */
-  private readonly instances = new Map<string, Map<string, THREE.Object3D>>();
-  private readonly instanceAsset = new Map<string, string>();
+  private streetModeKey = "";
+  private readonly entries = new Map<string, Entry>();
   private readonly pendingLoads = new Map<string, number>();
-  private focusRoomId = "";
+  private focus: Focus | null = null;
+  /** "preset": edits move every linked copy · "instance": only the focus place */
+  private editScope: "preset" | "instance" = "preset";
   private selection: string[] = [];
   private lockedIds = new Set<string>();
   private multiStart: Map<string, THREE.Vector3> | null = null;
@@ -99,7 +112,7 @@ export class DungeonEditorViewport {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.classList.add("dungeon-editor-canvas");
-    this.scene.add(this.persp, this.ortho, this.markers, this.selectionHelpers, this.proxy);
+    this.scene.add(this.persp, this.ortho, this.markers, this.selectionHelpers, this.proxy, this.ghosts, this.placed);
     this.persp.position.set(30, 30, 40);
     this.grid = new THREE.GridHelper(48, 48, 0x8ab4ff, 0x4a5568);
     (this.grid.material as THREE.Material).transparent = true;
@@ -130,90 +143,104 @@ export class DungeonEditorViewport {
   /* ------------------------------------------------------------------ map / data */
   setMap(map: DungeonMapDefinition, seed: string, target: DungeonEditorTarget, source: VisualSource) {
     this.map = map; this.seed = seed; this.target = target; this.source = source;
+    this.entries.forEach((entry) => entry.frame.removeFromParent());
+    this.entries.clear();
     this.rebuildEnvironment();
     this.buildMarkers();
     this.syncObjects(source);
-    if (!this.focusRoomId || !map.rooms.some((room) => room.id === this.focusRoomId)) this.setFocusRoom(map.startRoomId);
+    const focusValid = this.focus && (this.focus.kind === "room" ? map.rooms.some((room) => room.id === (this.focus as { roomId: string }).roomId) : this.resolved?.streets.some((street) => street.key === (this.focus as { key: string }).key));
+    if (!focusValid) this.setFocus({ kind: "room", roomId: map.startRoomId });
   }
 
   private rebuildEnvironment() {
     if (!this.map || !this.target || !this.source) return;
     this.attached?.dispose(); this.attached = null;
     if (this.env) { this.env.dispose(); this.env = null; }
-    const env = createGyeongseongEnvironment(this.map, this.seed, "floor1");
+    const env = createGyeongseongEnvironment(this.map, this.seed, "floor1", { streetHidden: this.source.data.streetMode === "data" });
     this.env = env;
     this.scene.add(env.root);
-    this.scene.fog = this.fogPreview ? env.fog : null;
+    this.scene.fog = this.fogPreview && this.viewMode === "persp" ? env.fog : null;
     this.scene.background = env.background;
+    // environment + replacements of the planner's buildings (procedural streets); objects are built here (pickable)
     this.attached = attachDungeonVisual(env, this.map, this.source, this.target.presetOfRoom, { skipPresets: true });
     this.replacementKey = this.replacementSignature(this.source);
-    // preset room groups live outside the environment root so a rebuild keeps them
-    for (const room of this.map.rooms) {
-      if (this.roomGroups.has(room.id)) continue;
-      const group = new THREE.Group();
-      group.name = `editor-room:${room.id}`;
-      group.position.set(room.position.x, GROUND_Y, room.position.z);
-      this.scene.add(group);
-      this.roomGroups.set(room.id, group);
-    }
+    this.streetModeKey = this.source.data.streetMode;
   }
 
   private replacementSignature(source: VisualSource) {
     const used = Object.values(source.data.modelReplacements).map((replacement) => source.data.assets.find((asset) => asset.id === replacement?.asset));
     return JSON.stringify([source.data.modelReplacements, used.map((asset) => asset && [asset.importTransform, asset.textures])]);
   }
+  private assetSignature(ref: string) {
+    const asset = this.source?.data.assets.find((candidate) => candidate.id === ref);
+    return asset ? JSON.stringify([asset.entry, asset.importTransform, asset.textures, asset.far]) : ref;
+  }
 
-  /** Applies data changes: environment at once, replacements by rebuilding the street, objects by diff. */
+  /** Applies data changes: environment at once, replacements / street mode by rebuilding the street, placements by diff. */
   syncObjects(source: VisualSource) {
     this.source = source;
     if (!this.map || !this.target) return;
-    if (this.env) applyDungeonEnvironment(this.env, source.data.environment);
-    if (this.replacementSignature(source) !== this.replacementKey) this.rebuildEnvironment();
+    if (this.replacementSignature(source) !== this.replacementKey || source.data.streetMode !== this.streetModeKey) this.rebuildEnvironment();
+    else if (this.env) applyDungeonEnvironment(this.env, source.data.environment);
+    this.resolved = resolveDungeonScene(this.map, source.data, this.target.presetOfRoom, createSizeOf(source.data));
+    this.lockedIds = new Set(Object.values(source.data.presets).flat().concat(Object.values(source.data.instanceOverrides).flatMap((o) => o.extra)).filter((object) => object.locked).map((object) => object.id));
     const alive = new Set<string>();
-    this.lockedIds = new Set();
-    for (const room of this.map.rooms) {
-      const preset = this.target.presetOfRoom(this.map, room.id);
-      for (const object of source.data.presets[preset] ?? []) {
-        alive.add(object.id);
-        if (object.locked) this.lockedIds.add(object.id);
-        this.ensureInstance(room.id, object);
+    for (const placement of this.resolved.placements) {
+      if (placement.suppressed) continue;
+      alive.add(placement.key);
+      const signature = JSON.stringify([placement.object.asset, this.assetSignature(placement.object.asset), placement.object.tiling, placement.tilingDepth, placement.frame]);
+      const existing = this.entries.get(placement.key);
+      if (existing && existing.signature === signature) {
+        existing.placement = placement;
+        this.applyHolder(existing.holder, placement);
+        this.updateColliderHelper(existing.holder, placement.object);
+        continue;
       }
+      this.load(placement, signature);
     }
-    for (const [id, rooms] of this.instances) {
-      if (alive.has(id)) continue;
-      rooms.forEach((instance) => instance.removeFromParent());
-      this.instances.delete(id); this.instanceAsset.delete(id);
+    for (const [key, entry] of this.entries) {
+      if (alive.has(key)) continue;
+      entry.frame.removeFromParent();
+      this.entries.delete(key);
+      this.pendingLoads.delete(key);
     }
-    this.setSelection(this.selection.filter((id) => alive.has(id)));
+    this.buildGhosts();
+    this.setSelection(this.selection.filter((id) => this.focusEntries(id).length > 0 || this.allEntries(id).length > 0));
   }
 
-  private ensureInstance(roomId: string, object: DungeonEditorObject) {
-    const rooms = this.instances.get(object.id) ?? new Map<string, THREE.Object3D>();
-    this.instances.set(object.id, rooms);
-    const existing = rooms.get(roomId);
-    const loadKey = `${object.id}|${roomId}`;
-    if (existing && this.instanceAsset.get(object.id) === object.asset && existing.userData.asset === object.asset) {
-      applyObjectTransform(existing, object);
-      this.updateColliderHelper(existing, object);
-      return;
-    }
-    const token = (this.pendingLoads.get(loadKey) ?? 0) + 1;
-    this.pendingLoads.set(loadKey, token);
-    this.instanceAsset.set(object.id, object.asset);
+  private applyHolder(holder: THREE.Object3D, placement: ResolvedPlacement) {
+    holder.position.set(...placement.object.position);
+    holder.rotation.set(placement.object.rotation[0], placement.object.rotation[1], placement.object.rotation[2], "XYZ");
+    holder.scale.set(...placement.object.scale);
+    holder.userData.zOffset = placement.object.position[2] - (this.objectData(placement)?.position[2] ?? placement.object.position[2]);
+  }
+
+  /** the data object (preset or instance extra) a placement comes from, with this place's override applied */
+  private objectData(placement: ResolvedPlacement): DungeonEditorObject | null {
+    if (!this.source) return null;
+    const data = this.source.data;
+    const list = placement.origin === "instance" ? data.instanceOverrides[placement.scopeKey]?.extra ?? [] : data.presets[placement.presetId] ?? [];
+    const object = list.find((candidate) => candidate.id === placement.objectId);
+    if (!object) return null;
+    const change = placement.origin === "preset" ? data.instanceOverrides[placement.scopeKey]?.objects[object.id] : undefined;
+    return change ? { ...object, position: change.position ?? object.position, rotation: change.rotation ?? object.rotation, scale: change.scale ?? object.scale } : object;
+  }
+
+  private load(placement: ResolvedPlacement, signature: string) {
+    const token = (this.pendingLoads.get(placement.key) ?? 0) + 1;
+    this.pendingLoads.set(placement.key, token);
     const source = this.source!;
-    void createObjectModel(source, object).then((instance) => {
-      if (this.disposed || this.pendingLoads.get(loadKey) !== token) return;
-      const current = this.currentObject(object.id);
-      if (!current) return;
-      const model = instance ?? this.placeholder();
-      model.userData.editorObjectId = object.id;
-      model.userData.asset = current.asset;
-      applyObjectTransform(model, current);
-      rooms.get(roomId)?.removeFromParent();
-      rooms.set(roomId, model);
-      this.roomGroups.get(roomId)?.add(model);
-      this.updateColliderHelper(model, current);
-      if (this.selection.includes(object.id)) this.setSelection(this.selection);
+    void createPlacementObject(source, placement).then((frame) => {
+      if (this.disposed || this.pendingLoads.get(placement.key) !== token) return;
+      const holder = frame.userData.holder as THREE.Group;
+      if (!holder.children.length) holder.add(this.placeholder());
+      const current = this.resolved?.placements.find((candidate) => candidate.key === placement.key) ?? placement;
+      this.applyHolder(holder, current);
+      this.entries.get(placement.key)?.frame.removeFromParent();
+      this.entries.set(placement.key, { placement: current, frame, holder, signature });
+      this.placed.add(frame);
+      this.updateColliderHelper(holder, current.object);
+      if (this.selection.includes(placement.objectId)) this.setSelection(this.selection);
     });
   }
 
@@ -224,45 +251,69 @@ export class DungeonEditorViewport {
     return group;
   }
 
-  private currentObject(id: string): DungeonEditorObject | null {
-    if (!this.source) return null;
-    for (const objects of Object.values(this.source.data.presets)) {
-      const found = objects.find((object) => object.id === id);
-      if (found) return found;
-    }
-    return null;
-  }
-
-  private updateColliderHelper(instance: THREE.Object3D, object: DungeonEditorObject) {
-    let helper = instance.children.find((child) => child.userData.colliderHelper) as THREE.LineSegments | undefined;
-    if (!object.collider.enabled) { helper?.removeFromParent(); return; }
+  private updateColliderHelper(holder: THREE.Object3D, object: DungeonEditorObject) {
+    let helper = holder.children.find((child) => child.userData.colliderHelper) as THREE.LineSegments | undefined;
+    if (!object.collider.enabled || object.tiling) { helper?.removeFromParent(); return; }
     if (!helper) {
       helper = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0x38f0a0, depthTest: false, transparent: true, opacity: 0.9, fog: false }));
       helper.userData.colliderHelper = true;
       helper.userData.noToon = true;
       helper.renderOrder = 10;
-      instance.add(helper);
+      holder.add(helper);
     }
     helper.position.set(...object.collider.center);
     helper.scale.set(...object.collider.size);
     helper.visible = this.showColliders;
   }
 
-  /* ------------------------------------------------------------------ focus room / markers */
-  setFocusRoom(roomId: string) {
+  /** Outline boxes for the focus place's suppressed placements (not built in the game either). */
+  private buildGhosts() {
+    this.ghosts.clear();
+    if (!this.resolved || !this.focus) return;
+    const scopeKey = scopeKeyOf(this.focus);
+    for (const placement of this.resolved.placements) {
+      if (placement.scopeKey !== scopeKey || !placement.suppressed || placement.suppressed === "invisible") continue;
+      const f = placement.footprint;
+      const [x, y, z] = placementWorldPosition(placement);
+      const size = f ? [f.maxX - f.minX, 6, f.maxZ - f.minZ] : [3, 3, 3];
+      const box = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(size[0], size[1], size[2])),
+        new THREE.LineDashedMaterial({ color: placement.suppressed === "open-area" || placement.suppressed === "overlap" ? 0xff5a5a : 0x8a8f9a, dashSize: 0.8, gapSize: 0.5, fog: false, transparent: true, opacity: 0.85 }));
+      box.computeLineDistances();
+      box.position.set(f ? (f.minX + f.maxX) / 2 : x, y + size[1] / 2, f ? (f.minZ + f.maxZ) / 2 : z);
+      box.userData = { noToon: true, ghostOf: placement.objectId, reason: placement.suppressed };
+      this.ghosts.add(box);
+    }
+  }
+
+  /* ------------------------------------------------------------------ focus / markers */
+  setFocus(focus: Focus) {
     if (!this.map) return;
-    const room = this.map.rooms.find((candidate) => candidate.id === roomId);
-    if (!room) return;
-    this.focusRoomId = roomId;
-    this.grid.position.set(Math.round(room.position.x / CELL) * CELL, GROUND_Y + 0.02, Math.round(room.position.z / CELL) * CELL);
-    this.markers.children.forEach((child) => { if (child.userData.roomId) (child as THREE.Object3D).userData.focus = child.userData.roomId === roomId; });
-    this.frameRoom(room);
+    this.focus = focus;
+    const center = this.focusCenter();
+    if (!center) return;
+    this.grid.position.set(center.x, GROUND_Y + 0.02, center.z);
+    this.frameAt(center);
+    this.buildGhosts();
     this.setSelection(this.selection);
   }
-  getFocusRoomId() { return this.focusRoomId; }
+  /** Phase 9 compatibility: focus a room. */
+  setFocusRoom(roomId: string) { this.setFocus({ kind: "room", roomId }); }
+  getFocus() { return this.focus; }
+  getFocusRoomId() { return this.focus?.kind === "room" ? this.focus.roomId : ""; }
+  setEditScope(scope: "preset" | "instance") { this.editScope = scope; }
+  getResolvedScene() { return this.resolved; }
 
-  private frameRoom(room: DungeonRoomNode) {
-    const center = new THREE.Vector3(room.position.x, GROUND_Y, room.position.z);
+  private focusCenter(): THREE.Vector3 | null {
+    if (!this.focus || !this.map) return null;
+    if (this.focus.kind === "room") {
+      const room = this.map.rooms.find((candidate) => candidate.id === (this.focus as { roomId: string }).roomId);
+      return room ? new THREE.Vector3(Math.round(room.position.x / CELL) * CELL, GROUND_Y, Math.round(room.position.z / CELL) * CELL) : null;
+    }
+    const street = this.resolved?.streets.find((candidate) => candidate.key === (this.focus as { key: string }).key);
+    return street ? new THREE.Vector3(street.center[0], GROUND_Y, street.center[1]) : null;
+  }
+
+  private frameAt(center: THREE.Vector3) {
     if (this.viewMode === "persp") {
       this.persp.position.copy(center).add(new THREE.Vector3(26, 26, 32));
       this.orbit.target.copy(center);
@@ -331,11 +382,11 @@ export class DungeonEditorViewport {
   }
   setShowMarkers(show: boolean) { this.markers.visible = show; }
   /** Editor-only: hide the fog while placing objects far from the camera (the data / game keep their fog). */
-  setFogPreview(show: boolean) { this.fogPreview = show; this.scene.fog = show ? this.env?.fog ?? null : null; }
+  setFogPreview(show: boolean) { this.fogPreview = show; this.scene.fog = show && this.viewMode === "persp" ? this.env?.fog ?? null : null; }
   private fogPreview = true;
   setShowColliders(show: boolean) {
     this.showColliders = show;
-    this.instances.forEach((rooms) => rooms.forEach((instance) => instance.children.forEach((child) => { if (child.userData.colliderHelper) child.visible = show; })));
+    this.entries.forEach((entry) => entry.holder.children.forEach((child) => { if (child.userData.colliderHelper) child.visible = show; }));
     this.footprintHelpers.visible = show;
     if (show) this.buildFootprintHelpers();
   }
@@ -352,10 +403,28 @@ export class DungeonEditorViewport {
   }
 
   /* ------------------------------------------------------------------ selection / gizmo */
+  /** placements of an object in the focus place */
+  private focusEntries(id: string): Entry[] {
+    if (!this.focus) return [];
+    const scopeKey = scopeKeyOf(this.focus);
+    return [...this.entries.values()].filter((entry) => entry.placement.objectId === id && entry.placement.scopeKey === scopeKey)
+      .sort((a, b) => Math.abs(a.placement.repeatIndex) - Math.abs(b.placement.repeatIndex));
+  }
+  private allEntries(id: string): Entry[] { return [...this.entries.values()].filter((entry) => entry.placement.objectId === id); }
+  /** the copies that follow a live edit: every place (preset scope, unless that place overrides it) or the focus place only */
+  private linkedEntries(id: string): Entry[] {
+    if (!this.focus) return [];
+    const scopeKey = scopeKeyOf(this.focus);
+    const overrides = this.source?.data.instanceOverrides ?? {};
+    return this.allEntries(id).filter((entry) => entry.placement.scopeKey === scopeKey
+      || (this.editScope === "preset" && entry.placement.origin === "preset" && !overrides[entry.placement.scopeKey]?.objects[id]?.position && !overrides[entry.placement.scopeKey]?.objects[id]?.rotation && !overrides[entry.placement.scopeKey]?.objects[id]?.scale));
+  }
+  private primary(id: string): Entry | undefined { return this.focusEntries(id)[0]; }
+
   setSelection(ids: string[]) {
     this.selection = ids;
     this.selectionHelpers.clear();
-    const focus = ids.map((id) => this.instances.get(id)?.get(this.focusRoomId)).filter((value): value is THREE.Object3D => Boolean(value));
+    const focus = ids.map((id) => this.primary(id)?.holder).filter((value): value is THREE.Group => Boolean(value));
     focus.forEach((object) => {
       const helper = new THREE.BoxHelper(object, 0xffe066);
       helper.userData.noToon = true;
@@ -363,8 +432,8 @@ export class DungeonEditorViewport {
       helper.renderOrder = 11;
       this.selectionHelpers.add(helper);
     });
-    const editable = ids.filter((id) => !this.lockedIds.has(id));
-    const editableObjects = editable.map((id) => this.instances.get(id)?.get(this.focusRoomId)).filter((value): value is THREE.Object3D => Boolean(value));
+    const editable = ids.filter((id) => !this.lockedIds.has(id) && this.primary(id));
+    const editableObjects = editable.map((id) => this.primary(id)!.holder);
     if (editableObjects.length === 1) this.tc.attach(editableObjects[0]);
     else if (editableObjects.length > 1) {
       const center = new THREE.Vector3();
@@ -389,7 +458,7 @@ export class DungeonEditorViewport {
   private beginMulti() {
     if (this.tc.object !== this.proxy) { this.multiStart = null; return; }
     const start = new Map<string, THREE.Vector3>();
-    (this.proxy.userData.multi as string[]).forEach((id) => { const object = this.instances.get(id)?.get(this.focusRoomId); if (object) start.set(id, object.position.clone()); });
+    (this.proxy.userData.multi as string[]).forEach((id) => { const entry = this.primary(id); if (entry) start.set(id, entry.holder.getWorldPosition(new THREE.Vector3())); });
     start.set("__proxy", this.proxy.position.clone());
     this.multiStart = start;
   }
@@ -399,16 +468,26 @@ export class DungeonEditorViewport {
     if (!object) return;
     if (object === this.proxy && this.multiStart) {
       const delta = this.proxy.position.clone().sub(this.multiStart.get("__proxy")!);
-      this.multiStart.forEach((start, id) => { if (id === "__proxy") return; this.mirror(id, (target) => target.position.copy(start).add(delta)); });
+      this.multiStart.forEach((start, id) => {
+        if (id === "__proxy") return;
+        const primary = this.primary(id);
+        if (!primary) return;
+        const local = primary.frame.worldToLocal(start.clone().add(delta));
+        const shift = local.clone().sub(primary.holder.position);
+        this.linkedEntries(id).forEach((entry) => entry.holder.position.add(shift));
+      });
     } else {
       const id = object.userData.editorObjectId as string;
-      this.mirror(id, (target) => { target.position.copy(object.position); target.quaternion.copy(object.quaternion); target.scale.copy(object.scale); });
+      const primary = this.primary(id);
+      if (!primary) return;
+      const baseZ = primary.holder.position.z - (primary.holder.userData.zOffset ?? 0);
+      this.linkedEntries(id).forEach((entry) => {
+        if (entry === primary) return;
+        entry.holder.position.set(object.position.x, object.position.y, baseZ + (entry.holder.userData.zOffset ?? 0));
+        entry.holder.quaternion.copy(object.quaternion); entry.holder.scale.copy(object.scale);
+      });
     }
     this.selectionHelpers.children.forEach((helper) => (helper as THREE.BoxHelper).update());
-  }
-  /** Applies a live change to every room copy of the object. */
-  private mirror(id: string, apply: (target: THREE.Object3D) => void) {
-    this.instances.get(id)?.forEach((instance) => apply(instance));
   }
 
   private commitTransform() {
@@ -416,8 +495,11 @@ export class DungeonEditorViewport {
     if (!object) return;
     const ids = object === this.proxy ? (this.proxy.userData.multi as string[]) : [object.userData.editorObjectId as string];
     const changes = ids.flatMap((id) => {
-      const instance = this.instances.get(id)?.get(this.focusRoomId);
-      return instance ? [{ id, position: toVec3(instance.position), rotation: toVec3(instance.rotation), scale: toVec3(instance.scale) }] : [];
+      const entry = this.primary(id);
+      if (!entry) return [];
+      const position = entry.holder.position.clone();
+      position.z -= entry.holder.userData.zOffset ?? 0;
+      return [{ id, position: toVec3(position), rotation: toVec3(entry.holder.rotation), scale: toVec3(entry.holder.scale) }];
     });
     this.multiStart = null;
     if (changes.length) this.callbacks.onTransformCommit(changes);
@@ -430,16 +512,21 @@ export class DungeonEditorViewport {
     if (moved > 4 || event.button !== 0 || this.tc.dragging) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const pointer = new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    this.pick(pointer, event.shiftKey || event.ctrlKey);
+  }
+  /** Raycast at a normalised device point: data objects first (focus place preferred), then the planner's buildings. */
+  pick(pointer: THREE.Vector2, additive = false) {
     this.raycaster.setFromCamera(pointer, this.camera);
-    const focusGroup = this.roomGroups.get(this.focusRoomId);
-    const hits = focusGroup ? this.raycaster.intersectObject(focusGroup, true).filter((hit) => !hit.object.userData.colliderHelper) : [];
-    for (const hit of hits) {
-      for (let node: THREE.Object3D | null = hit.object; node; node = node.parent) {
-        if (node.userData.editorObjectId) { this.callbacks.onPick({ kind: "object", id: node.userData.editorObjectId }, event.shiftKey || event.ctrlKey); return; }
-      }
-    }
-    if (this.env) {
-      const buildings = this.env.root.children.filter((child) => child.name.startsWith("building:") && child.visible);
+    const hits = this.raycaster.intersectObject(this.placed, true).filter((hit) => !hit.object.userData.colliderHelper && hit.object.visible);
+    const scopeKey = this.focus ? scopeKeyOf(this.focus) : "";
+    const found = hits.map((hit) => {
+      for (let node: THREE.Object3D | null = hit.object; node; node = node.parent) if (node.userData.placementKey && node.userData.holder) return this.entries.get(node.userData.placementKey as string);
+      return undefined;
+    }).filter((entry): entry is Entry => Boolean(entry));
+    const entry = found.find((candidate) => candidate.placement.scopeKey === scopeKey && !candidate.placement.object.tiling) ?? found.find((candidate) => !candidate.placement.object.tiling) ?? found[0];
+    if (entry) { this.callbacks.onPick({ kind: "object", id: entry.placement.objectId, scopeKey: entry.placement.scopeKey, scope: entry.placement.scope }, additive); return; }
+    if (this.env && this.env.street.visible) {
+      const buildings = this.env.street.children.filter((child) => child.name.startsWith("building:") && child.visible);
       const buildingHit = this.raycaster.intersectObjects(buildings, true)[0];
       if (buildingHit) {
         for (let node: THREE.Object3D | null = buildingHit.object; node; node = node.parent) {
@@ -447,7 +534,7 @@ export class DungeonEditorViewport {
         }
       }
     }
-    this.callbacks.onPick(null, event.shiftKey);
+    this.callbacks.onPick(null, additive);
   }
 
   /* ------------------------------------------------------------------ views */
@@ -469,7 +556,20 @@ export class DungeonEditorViewport {
     }
     this.orbit.update();
     this.tc.camera = this.camera;
+    // fog is a perspective effect: orthographic views (top / front / side, layout overview) show the plan without it
+    this.scene.fog = this.fogPreview && mode === "persp" ? this.env?.fog ?? null : null;
     this.resize();
+  }
+  /** Whole-dungeon overview (top view framing every room) — layout preview. */
+  frameAll() {
+    if (!this.map) return;
+    const box = new THREE.Box3();
+    this.map.rooms.forEach((room) => box.expandByPoint(new THREE.Vector3(room.position.x, GROUND_Y, room.position.z)));
+    box.expandByScalar(30);
+    const center = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    if (this.viewMode !== "top") this.setView("top");
+    const aspect = this.container.clientWidth / Math.max(1, this.container.clientHeight);
+    this.placeOrtho(center, Math.max(size.z / 2, size.x / 2 / aspect));
   }
   private placeOrtho(center: THREE.Vector3, halfHeight: number) {
     const aspect = this.container.clientWidth / Math.max(1, this.container.clientHeight);
@@ -483,8 +583,8 @@ export class DungeonEditorViewport {
     this.orbit.target.copy(center);
   }
   frameSelected() {
-    const object = this.selection.map((id) => this.instances.get(id)?.get(this.focusRoomId)).find(Boolean);
-    if (!object) { const room = this.map?.rooms.find((candidate) => candidate.id === this.focusRoomId); if (room) this.frameRoom(room); return; }
+    const object = this.selection.map((id) => this.primary(id)?.holder).find(Boolean);
+    if (!object) { const center = this.focusCenter(); if (center) this.frameAt(center); return; }
     const box = new THREE.Box3().setFromObject(object);
     const center = box.getCenter(new THREE.Vector3());
     const radius = Math.max(2, box.getSize(new THREE.Vector3()).length() / 2);
@@ -495,43 +595,56 @@ export class DungeonEditorViewport {
     } else this.placeOrtho(center, radius * 1.6);
     this.orbit.update();
   }
+  /** Places the perspective camera (automation / screenshots). */
+  lookFrom(position: Vec3, target: Vec3) {
+    if (this.viewMode !== "persp") this.setView("persp");
+    this.persp.position.set(...position); this.orbit.target.set(...target); this.orbit.update();
+  }
 
-  /** World point on the ground in front of the camera inside the focus room → room-local (for new objects). */
+  /** Ground point in front of the camera inside the focus place → that place's frame (for new objects). */
   getDropPoint(): Vec3 {
-    const group = this.roomGroups.get(this.focusRoomId);
-    if (!group) return [0, 0, 0];
-    const local = group.worldToLocal(this.orbit.target.clone());
-    const half = PLAZA_HALF_CELLS * CELL - 1;
-    return [round(THREE.MathUtils.clamp(local.x, -half, half)), 0, round(THREE.MathUtils.clamp(local.z, -half, half))];
+    const center = this.focusCenter();
+    if (!center || !this.focus) return [0, 0, 0];
+    const target = this.orbit.target.clone();
+    if (this.focus.kind === "room") {
+      const half = PLAZA_HALF_CELLS * CELL - 1;
+      return [round(THREE.MathUtils.clamp(target.x - center.x, -half, half)), 0, round(THREE.MathUtils.clamp(target.z - center.z, -half, half))];
+    }
+    const street = this.resolved?.streets.find((candidate) => candidate.key === (this.focus as { key: string }).key);
+    if (!street) return [0, 0, 0];
+    const dx = target.x - center.x, dz = target.z - center.z, c = Math.cos(street.rotationY), s = Math.sin(street.rotationY);
+    return [round(THREE.MathUtils.clamp(dx * c - dz * s, -8, 8)), 0, round(THREE.MathUtils.clamp(dx * s + dz * c, -street.length / 2, street.length / 2))];
   }
 
   /** Bounding box of an object's model in its own local frame (for automatic colliders). */
   measureLocal(id: string): { center: Vec3; size: Vec3 } | null {
-    const instance = this.instances.get(id)?.get(this.focusRoomId);
-    if (!instance) return null;
+    const entry = this.primary(id) ?? this.allEntries(id)[0];
+    if (!entry) return null;
     const clone = new THREE.Group();
-    instance.children.filter((child) => !child.userData.colliderHelper).forEach((child) => clone.add(child.clone()));
+    entry.holder.children.filter((child) => !child.userData.colliderHelper).forEach((child) => clone.add(child.clone()));
     clone.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(clone);
     if (box.isEmpty()) return null;
     return { center: toVec3(box.getCenter(new THREE.Vector3())), size: toVec3(box.getSize(new THREE.Vector3())) };
   }
-  /** World-size of an object in the focus room (inspector "Bounding Box"). */
+  /** World-size of an object in the focus place (inspector "Bounding Box"). */
   measureWorld(id: string): Vec3 | null {
-    const instance = this.instances.get(id)?.get(this.focusRoomId);
-    if (!instance) return null;
-    const hidden = instance.children.filter((child) => child.userData.colliderHelper);
+    const entry = this.primary(id);
+    if (!entry) return null;
+    const hidden = entry.holder.children.filter((child) => child.userData.colliderHelper);
     hidden.forEach((child) => child.removeFromParent());
-    const size = new THREE.Box3().setFromObject(instance).getSize(new THREE.Vector3());
-    hidden.forEach((child) => instance.add(child));
+    const size = new THREE.Box3().setFromObject(entry.holder).getSize(new THREE.Vector3());
+    hidden.forEach((child) => entry.holder.add(child));
     return toVec3(size);
   }
+  /** World position of an object's copy in the focus place. */
+  worldPositionOf(id: string): Vec3 | null { const entry = this.primary(id); return entry ? toVec3(entry.holder.getWorldPosition(new THREE.Vector3())) : null; }
 
   /* ------------------------------------------------------------------ colliders / access warnings */
   private buildingColliders(): WorldCollider[] {
-    if (!this.env || !this.source) return [];
+    if (!this.env || !this.source || !this.env.street.visible) return [];
     const out: WorldCollider[] = [];
-    for (const child of this.env.root.children) {
+    for (const child of this.env.street.children) {
       if (!child.name.startsWith("building:")) continue;
       const footprint = child.userData.footprint as { minX: number; maxX: number; minZ: number; maxZ: number; height: number } | undefined;
       const replacement = this.source.data.modelReplacements[child.name.slice(9) as BuildingModelId];
@@ -548,27 +661,31 @@ export class DungeonEditorViewport {
   getWorldColliders(): WorldCollider[] {
     const out = this.buildingColliders();
     const corner = new THREE.Vector3();
-    this.instances.forEach((rooms, id) => rooms.forEach((instance, roomId) => {
-      const object = this.currentObject(id);
-      if (!object?.collider.enabled || !object.visible) return;
-      instance.updateMatrixWorld(true);
+    this.entries.forEach((entry) => {
+      const object = entry.placement.object;
+      if (!object.collider.enabled || object.tiling) return;
+      entry.holder.updateMatrixWorld(true);
       const box = new THREE.Box3();
       const [cx, cy, cz] = object.collider.center, [sx, sy, sz] = object.collider.size;
       for (const dx of [-0.5, 0.5]) for (const dy of [-0.5, 0.5]) for (const dz of [-0.5, 0.5]) {
-        box.expandByPoint(corner.set(cx + dx * sx, cy + dy * sy, cz + dz * sz).applyMatrix4(instance.matrixWorld));
+        box.expandByPoint(corner.set(cx + dx * sx, cy + dy * sy, cz + dz * sz).applyMatrix4(entry.holder.matrixWorld));
       }
-      out.push({ min: box.min, max: box.max, label: object.name, roomId, objectId: id });
-    }));
+      out.push({ min: box.min, max: box.max, label: object.name, roomId: entry.placement.scopeKey, objectId: object.id });
+    });
     return out;
   }
   /**
-   * Basic reachability warnings (no path-finding): a preset collider that covers a room's camera stop, its monster,
-   * or a passage camera path of that room is reported (per room copy).
+   * Reachability warnings (no path-finding): an object collider that covers a room's camera stop, its monster or a
+   * passage camera path, and every building the scene resolver left out because it would cover a street / room.
    */
   getAccessWarnings(): AccessWarning[] {
     if (!this.map || !this.target) return [];
     const map = this.map;
     const warnings: AccessWarning[] = [];
+    const presetOf = (scopeKey: string): DungeonPresetId => scopeKey.includes("|") ? "street" : this.target!.presetOfRoom(map, scopeKey);
+    for (const placement of this.resolved?.placements ?? []) {
+      if (placement.suppressed === "open-area") warnings.push({ roomId: placement.scopeKey, preset: presetOf(placement.scopeKey), objectId: placement.objectId, text: `${placement.object.name}: 길·방을 가려서 이 배치에서는 표시하지 않습니다 (빨간 점선).` });
+    }
     const segDist = (p: THREE.Vector2, a: THREE.Vector2, b: THREE.Vector2) => {
       const ab = b.clone().sub(a); const t = THREE.MathUtils.clamp(p.clone().sub(a).dot(ab) / Math.max(ab.lengthSq(), 1e-9), 0, 1);
       return p.distanceTo(a.clone().addScaledVector(ab, t));
@@ -577,32 +694,37 @@ export class DungeonEditorViewport {
       const dx = Math.max(collider.min.x - point.x, 0, point.x - collider.max.x), dz = Math.max(collider.min.z - point.y, 0, point.y - collider.max.z);
       return Math.hypot(dx, dz);
     };
+    const pathOf = (connection: DungeonMapDefinition["connections"][number]) => {
+      const from = map.rooms.find((candidate) => candidate.id === connection.fromRoomId)!.explorationCameraPose.position;
+      const to = map.rooms.find((candidate) => candidate.id === connection.toRoomId)!.explorationCameraPose.position;
+      return [from, ...connection.cameraPath.map((point) => point.position), to].map(([x, , z]) => new THREE.Vector2(x, z));
+    };
     for (const collider of this.getWorldColliders()) {
       if (!collider.roomId || !collider.objectId) continue;
       if (collider.max.y < GROUND_Y + 0.3 || collider.min.y > GROUND_Y + 2.5) continue; // walk-over / overhead
-      const room = map.rooms.find((candidate) => candidate.id === collider.roomId)!;
-      const preset = this.target.presetOfRoom(map, room.id);
-      const camera = new THREE.Vector2(room.explorationCameraPose.position[0], room.explorationCameraPose.position[2]);
-      if (boxDist(collider, camera) < 1.5) warnings.push({ roomId: room.id, preset, objectId: collider.objectId, text: `${collider.label}: 방의 카메라 정지 위치를 막습니다.` });
-      const monster = room.combatConfig?.monsterPosition ?? room.eliteConfig?.monsterPosition;
-      if (monster && boxDist(collider, new THREE.Vector2(monster[0], monster[2])) < 1.5) warnings.push({ roomId: room.id, preset, objectId: collider.objectId, text: `${collider.label}: 몬스터 위치와 겹칩니다.` });
+      const preset = presetOf(collider.roomId);
+      const room = map.rooms.find((candidate) => candidate.id === collider.roomId);
+      if (room) {
+        const camera = new THREE.Vector2(room.explorationCameraPose.position[0], room.explorationCameraPose.position[2]);
+        if (boxDist(collider, camera) < 1.5) warnings.push({ roomId: room.id, preset, objectId: collider.objectId, text: `${collider.label}: 방의 카메라 정지 위치를 막습니다.` });
+        const monster = room.combatConfig?.monsterPosition ?? room.eliteConfig?.monsterPosition;
+        if (monster && boxDist(collider, new THREE.Vector2(monster[0], monster[2])) < 1.5) warnings.push({ roomId: room.id, preset, objectId: collider.objectId, text: `${collider.label}: 몬스터 위치와 겹칩니다.` });
+      }
       for (const connection of map.connections) {
-        if (connection.fromRoomId !== room.id && connection.toRoomId !== room.id) continue;
-        const from = map.rooms.find((candidate) => candidate.id === connection.fromRoomId)!.explorationCameraPose.position;
-        const to = map.rooms.find((candidate) => candidate.id === connection.toRoomId)!.explorationCameraPose.position;
-        const points = [from, ...connection.cameraPath.map((point) => point.position), to].map(([x, , z]) => new THREE.Vector2(x, z));
+        const key = [connection.fromRoomId, connection.toRoomId].sort().join("|");
+        if (connection.fromRoomId !== collider.roomId && connection.toRoomId !== collider.roomId && key !== collider.roomId) continue;
+        const points = pathOf(connection);
         const center = new THREE.Vector2((collider.min.x + collider.max.x) / 2, (collider.min.z + collider.max.z) / 2);
         const halfDiag = Math.hypot(collider.max.x - collider.min.x, collider.max.z - collider.min.z) / 2;
         let blocked = false;
         for (let index = 1; index < points.length && !blocked; index += 1) {
-          // sample the segment: any sample inside the (inflated) box blocks the passage
           for (let t = 0; t <= 1; t += 0.05) {
             const p = points[index - 1].clone().lerp(points[index], t);
             if (boxDist(collider, p) < 1.2) { blocked = true; break; }
           }
           if (!blocked && segDist(center, points[index - 1], points[index]) < halfDiag * 0.2) blocked = true;
         }
-        if (blocked) warnings.push({ roomId: room.id, preset, objectId: collider.objectId, text: `${collider.label}: 통로(${connection.fromRoomId} ↔ ${connection.toRoomId})의 이동 경로를 막습니다.` });
+        if (blocked) warnings.push({ roomId: collider.roomId, preset, objectId: collider.objectId, text: `${collider.label}: 통로(${connection.fromRoomId} ↔ ${connection.toRoomId})의 이동 경로를 막습니다.` });
       }
     }
     return warnings;
@@ -611,7 +733,7 @@ export class DungeonEditorViewport {
   /* ------------------------------------------------------------------ walk (in-editor test of colliders) */
   startWalk() {
     if (!this.map) return;
-    const room = this.map.rooms.find((candidate) => candidate.id === this.focusRoomId) ?? this.map.rooms[0];
+    const room = this.map.rooms.find((candidate) => candidate.id === this.getFocusRoomId()) ?? this.map.rooms.find((candidate) => candidate.id === this.map!.startRoomId) ?? this.map.rooms[0];
     const [x, y, z] = room.explorationCameraPose.position;
     const [lx, , lz] = room.explorationCameraPose.lookAt;
     this.setView("persp");
@@ -639,8 +761,8 @@ export class DungeonEditorViewport {
     if (document.pointerLockElement === this.renderer.domElement) document.exitPointerLock();
     this.persp.fov = 55; this.persp.updateProjectionMatrix();
     this.orbit.enabled = true;
-    const room = this.map?.rooms.find((candidate) => candidate.id === this.focusRoomId);
-    if (room) this.frameRoom(room);
+    const center = this.focusCenter();
+    if (center) this.frameAt(center);
     this.setSelection(this.selection);
     this.callbacks.onWalkEnd();
   }
@@ -757,43 +879,55 @@ export class DungeonEditorViewport {
     this.renderer.domElement.remove();
   }
 
-  /** Re-creates every instance of an asset (its import transform / textures changed) and the street when it replaces a building. */
+  /** Re-creates every placement of an asset (its import transform / textures changed) and the street when it replaces a building. */
   refreshAsset(assetId: string) {
-    for (const [id, rooms] of this.instances) {
-      if (this.instanceAsset.get(id) !== assetId) continue;
-      rooms.forEach((instance) => instance.removeFromParent());
-      this.instances.delete(id); this.instanceAsset.delete(id);
+    for (const [key, entry] of this.entries) {
+      if (entry.placement.object.asset !== assetId) continue;
+      entry.frame.removeFromParent();
+      this.entries.delete(key);
     }
     if (this.source && Object.values(this.source.data.modelReplacements).some((replacement) => replacement?.asset === assetId)) this.replacementKey = "";
     if (this.source) this.syncObjects(this.source);
   }
   /** Size ratio of a replaced building to the original footprint (≈1 = same; the inspector warns outside 0.8–1.25). */
   getReplacementRatio(model: BuildingModelId): number | null {
-    const lod = this.env?.root.children.find((child) => child.name === `building:${model}` && child.userData.replacedBy);
+    const lod = this.env?.street.children.find((child) => child.name === `building:${model}` && child.userData.replacedBy);
     const footprint = lod?.userData.footprint as { minX: number; maxX: number; minZ: number; maxZ: number } | undefined;
     if (!lod || !footprint) return null;
     const box = new THREE.Box3().setFromObject(lod);
     const size = box.getSize(new THREE.Vector3());
     return Math.max(size.x / Math.max(0.01, footprint.maxX - footprint.minX), size.z / Math.max(0.01, footprint.maxZ - footprint.minZ));
   }
+  /** The planner's buildings / tiles of the preview run (for "기존 자동 배치를 편집 데이터로 변환"). */
+  getProceduralLayout() { return this.env?.layout ?? null; }
   /** Renderer load of the current view (performance panel). */
   getRenderInfo() { const info = this.renderer.info; return { calls: info.render.calls, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures }; }
 
   /** The focus room's game camera stop (world): position + look-at. */
-  getFocusRoomCamera() { const room = this.map?.rooms.find((candidate) => candidate.id === this.focusRoomId); return room ? { position: room.explorationCameraPose.position, lookAt: room.explorationCameraPose.lookAt, center: [Math.round(room.position.x / CELL) * CELL, GROUND_Y, Math.round(room.position.z / CELL) * CELL] } : null; }
-  /** Automation: CSS pixel position (relative to the canvas) of an object's origin in the focus room. */
+  getFocusRoomCamera() { const room = this.map?.rooms.find((candidate) => candidate.id === this.getFocusRoomId()); return room ? { position: room.explorationCameraPose.position, lookAt: room.explorationCameraPose.lookAt, center: [Math.round(room.position.x / CELL) * CELL, GROUND_Y, Math.round(room.position.z / CELL) * CELL] } : null; }
+  /** Automation: CSS pixel position (relative to the canvas) of an object's origin in the focus place. */
   projectToScreen(id: string): { x: number; y: number } | null {
-    const instance = this.instances.get(id)?.get(this.focusRoomId);
-    if (!instance) return null;
-    const point = instance.getWorldPosition(new THREE.Vector3()).project(this.camera);
+    const entry = this.primary(id);
+    if (!entry) return null;
+    const box = new THREE.Box3().setFromObject(entry.holder);
+    const point = (box.isEmpty() ? entry.holder.getWorldPosition(new THREE.Vector3()) : box.getCenter(new THREE.Vector3())).project(this.camera);
     const rect = this.renderer.domElement.getBoundingClientRect();
     return { x: (point.x + 1) / 2 * rect.width, y: (1 - point.y) / 2 * rect.height };
   }
   /** Debug / automation: counts for verification. */
   debugState() {
-    const replaced = this.env?.root.children.filter((child) => child.userData.replacedBy).length ?? 0;
-    let instances = 0; this.instances.forEach((rooms) => { instances += rooms.size; });
-    return { focusRoomId: this.focusRoomId, selection: [...this.selection], instances, replaced, view: this.viewMode, gizmo: this.tc.mode, walking: Boolean(this.walk), attached: Boolean(this.tc.object) };
+    const replaced = this.env?.street.children.filter((child) => child.userData.replacedBy).length ?? 0;
+    const suppressed: Record<string, number> = {};
+    this.resolved?.placements.forEach((placement) => { if (placement.suppressed) suppressed[placement.suppressed] = (suppressed[placement.suppressed] ?? 0) + 1; });
+    return {
+      focus: this.focus, selection: [...this.selection], instances: this.entries.size, replaced, view: this.viewMode, gizmo: this.tc.mode, walking: Boolean(this.walk),
+      attached: Boolean(this.tc.object), streetVisible: this.env?.street.visible ?? null, placements: this.resolved?.placements.length ?? 0, suppressed,
+      placementKeys: [...this.entries.keys()],
+    };
+  }
+  /** Automation: world placements of an object (key → world position). */
+  placementsOf(id: string): Record<string, Vec3> {
+    return Object.fromEntries(this.allEntries(id).map((entry) => [entry.placement.key, toVec3(entry.holder.getWorldPosition(new THREE.Vector3()))]));
   }
   getVisualSource() { return this.source; }
   getData(): DungeonVisualOverride | null { return this.source?.data ?? null; }

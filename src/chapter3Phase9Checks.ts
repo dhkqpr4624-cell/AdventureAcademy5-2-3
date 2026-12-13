@@ -98,12 +98,12 @@ export async function runChapter3Phase9Checks(): Promise<void> {
   const e2Steps = steps(e2);
   const jejuAt = e2Steps.findIndex((step) => step.phase === "jeju");
   assert(jejuAt > 0 && e2Steps.slice(jejuAt).every((step) => step.type !== "checkpoint"), "제주 4·3: no sound / reward / battle cue");
-  assert(e2Steps.some((step) => step.phase === "government-notice") && UNIT3_FLOOR8_STAGE_PHASES["government-notice"].notice, "creative-line notice for 이승만 · 김구");
+  assert(!e2Steps.some((step) => String(step.phase).includes("notice")) && !JSON.stringify(UNIT3_FLOOR8_STAGE_PHASES).includes("notice"), "no creative-line notice for 이승만 · 김구");
   const e3Steps = steps(e3);
   const choice = e3Steps.find((step) => step.type === "choice")!;
   assert(choice.options!.every((option) => e3Steps.find((step) => step.id === option.nextStepId)?.nextStepId === "u3f8-constitution-merge"), "constitution choice branches merge");
   const finalText = texts(UNIT3_FLOOR8_FINAL_STORY);
-  for (const line of ["…슬퍼…", "제가 던전의 기운에 잠식되었을 때와 비슷해요.", "그저 우리를 공격하려는 기운처럼 느껴지지는 않아요.", "무조건 공격하는 것만이 해결 방법은 아닐 수도", "따라가지 마라. 흔적부터 확인해."]) {
+  for (const line of ["…슬퍼…", "따라가지 마라. 흔적부터 확인해."]) {
     assert(finalText.includes(line), `final: ${line}`);
   }
   const finalPhases = steps(UNIT3_FLOOR8_FINAL_STORY).filter((step) => step.type === "setStagePhase").map((step) => step.phase);

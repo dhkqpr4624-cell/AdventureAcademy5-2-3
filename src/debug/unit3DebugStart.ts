@@ -76,14 +76,15 @@ function completeFloor(state: GameSaveState, floor: Unit3DebugFloor): GameSaveSt
  * is never written) with the floor's quest accepted and every story / room already resolved, starting in the start
  * room, so the street can be walked freely (no story, no fight, no reward, no 소망).
  */
-export function createUnit3EditorTestPlayStart(floorId: FloorId): { state: GameSaveState; floorRun: DungeonFloorRunState } {
+export function createUnit3EditorTestPlayStart(floorId: FloorId, seed = `editor-testplay-${floorId}`): { state: GameSaveState; floorRun: DungeonFloorRunState } {
   const index = UNIT3_DEBUG_FLOORS.findIndex((floor) => floor.floorId === floorId);
   if (index < 0) throw new Error(`[debug] not a Unit 3 floor: ${floorId}`);
   let { state } = createUnit3DebugStart(floorId, "early");
   state = markDungeonStoriesBeforeFinal(UNIT3_DEBUG_FLOORS[index].accept(state), floorId);
   const floor = getUnit3StoryFloor(floorId)!;
   state = markUnit3Flag(state, floor.flags.finalStory); // the final room story never starts in Test Play
-  const run = createDungeonRun(floorId, `editor-testplay-${floorId}`);
+  // Phase 9 Hotfix 1: the editor's preview seed (incl. its layout preset) — Test Play walks the same map
+  const run = createDungeonRun(floorId, seed);
   const map = floor.prepareMap(run.map, run.seed);
   const roomProgress: Record<string, DungeonRoomProgress> = Object.fromEntries(map.rooms.map((room) => [room.id, { roomId: room.id, eventCompleted: true }]));
   return { state, floorRun: { floorId, seed: run.seed, currentRoomId: map.startRoomId, roomProgress, minimapVisible: true } };

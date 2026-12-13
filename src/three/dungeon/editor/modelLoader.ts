@@ -59,7 +59,36 @@ export function matchReferencedFile(requested: string, files: readonly string[],
 }
 
 const cache = new Map<string, Promise<LoadedModel>>();
-export function clearModelCache(key?: string) { if (key) cache.delete(key); else cache.clear(); }
+/**
+ * Phase 9 Hotfix 1: image sources shared between models of one data source. GLB / GLTF files that reference the same
+ * external image (e.g. every Dungeon 8 building's "../../textures/Timber.jpg") get ONE decoded image / GPU texture
+ * instead of one per model (key: data source + the image path resolved against the model's folder).
+ */
+const sharedSources = new Map<string, THREE.Texture["source"]>();
+const resolveRelative = (folder: string, ref: string) => {
+  const parts = folder ? folder.split("/") : [];
+  for (const part of ref.replace(/\\/g, "/").split("/")) {
+    if (part === "..") parts.pop(); else if (part && part !== ".") parts.push(part);
+  }
+  return parts.join("/");
+};
+function shareImageSources(scene: THREE.Object3D, source: ModelFileSource) {
+  const tag = source.key.split("|")[0];
+  scene.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((material) => {
+      Object.values(material as unknown as Record<string, unknown>).forEach((value) => {
+        const texture = value as THREE.Texture;
+        if (!texture?.isTexture || !texture.name || /^(data|blob):/.test(texture.name) || /[\\:]/.test(texture.name)) return;
+        const key = `${tag}|${resolveRelative(dirName(source.entry), texture.name)}`;
+        const shared = sharedSources.get(key);
+        if (shared) texture.source = shared; else sharedSources.set(key, texture.source);
+      });
+    });
+  });
+}
+export function clearModelCache(key?: string) { if (key) cache.delete(key); else { cache.clear(); sharedSources.clear(); } }
 export function getModelCacheSize() { return cache.size; }
 
 function collectStats(scene: THREE.Object3D, bytes: number): ModelStats {
@@ -148,6 +177,7 @@ export function loadModel(source: ModelFileSource, bytes = 0): Promise<LoadedMod
         }
       });
     });
+    shareImageSources(scene, source);
     // manual texture links (Inspector / Material): applied to every material of the model
     if (source.textures && Object.keys(source.textures).length) {
       const textureLoader = new THREE.TextureLoader(manager);

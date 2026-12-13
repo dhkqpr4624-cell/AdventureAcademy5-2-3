@@ -676,8 +676,6 @@
 .u3f8-north-label.is-shown { opacity: 1; animation: u3f5-ledger-pulse 1600ms ease-in-out infinite alternate; }
 .u3f8-record.is-newspaper, .u3f8-record.is-torn { width: 50%; aspect-ratio: 1312 / 1199; }
 .u3f8-record.is-constitution { width: 74%; aspect-ratio: 1536 / 1024; }
-.u3f8-notice { position: absolute; z-index: 3; left: 50%; top: 10px; transform: translateX(-50%); margin: 0; padding: 4px 12px; border-radius: 6px; background: rgba(18, 14, 10, 0.82); color: #f3e2b8; font-size: clamp(0.68rem, 1.3vw, 0.86rem); white-space: nowrap; opacity: 0; transition: opacity 400ms ease; }
-.u3f8-notice.is-shown { opacity: 1; }
 /* final room: faint black fog over the 3D view (no dark backdrop then), kept around the alley */
 .u3f8-stage.is-fog-only { background: transparent; opacity: 1; }
 .u3f8-fog { position: absolute; inset: 0; opacity: 0; transition: opacity 1400ms ease; pointer-events: none;

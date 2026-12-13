@@ -69,3 +69,13 @@ button.de-item { display: block; background: transparent !important; border-colo
 /* Test Play: return button over the game's dungeon screen */
 .editor-testplay-return { position: fixed; z-index: 2000; left: 12px; top: 12px; padding: 8px 14px; border-radius: 8px; border: 2px solid #ffd27a; background: rgba(24, 20, 12, .9); color: #ffe9b8; font-weight: 700; cursor: pointer; }
 .editor-testplay-badge { position: fixed; z-index: 2000; left: 50%; top: 10px; transform: translateX(-50%); padding: 4px 12px; border-radius: 6px; background: rgba(40, 60, 120, .85); color: #fff; font-size: 12px; pointer-events: none; }
+/* Phase 9 Hotfix 1 · edit scope (preset / this place only), layout preset controls */
+.de-scope { display: inline-flex; border: 1px solid #3a4050; border-radius: 5px; overflow: hidden; }
+.de-scope button { border: 0 !important; border-radius: 0 !important; }
+.de-scope button.is-on { background: #6a4c1e !important; color: #ffe2a8; }
+.de-seed { width: 92px; }
+.de-scope-badge.is-instance { color: #ffcf7a; font-weight: 600; }
+.de-scope-note { margin: 4px 0 6px; padding: 4px 6px; border-radius: 4px; background: #212634; color: #b8c4dc; }
+.de-scope-note.is-instance { background: #3a2c14; color: #ffd796; }
+.de-scope-note.is-extra { background: #1f3326; color: #a8e6b8; }
+.de-scope-note button { margin-left: 4px; padding: 1px 5px; }

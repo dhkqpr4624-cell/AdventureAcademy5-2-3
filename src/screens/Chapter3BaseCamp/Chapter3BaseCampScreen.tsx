@@ -165,9 +165,9 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
     : campFloor === UNIT3_FLOOR3_ID ? floor3Phase as Exclude<typeof floor3Phase, "locked">
     : campFloor === UNIT3_FLOOR2_ID ? floor2Phase as Exclude<typeof floor2Phase, "locked"> : floor1Phase;
   /** Floor 3's quest is offered and reported to 카이든 (script); Floors 1–2 to 데네브. */
-  // Phase 9: Floor 8 is offered by 아론 (script) and reported to 데네브.
+  // Phase 9 Hotfix 1: Floor 8 is offered by and reported to 아론 (the report is still spoken by 테오).
   const questGiver: "deneb" | "kaiden" | "aron" = campFloor === UNIT3_FLOOR3_ID ? "kaiden"
-    : campFloor === UNIT3_FLOOR8_ID && questPhase === "notAccepted" ? "aron" : "deneb";
+    : campFloor === UNIT3_FLOOR8_ID ? "aron" : "deneb";
 
   /**
    * Phase 6 · arrival sequence (once per camp visit): ① the 소망 absorb animation when the total rose since the
@@ -244,14 +244,14 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
     if (target === "aron") {
       // Phase 9: 아론 offers Floor 8 (after Floor 7 is completed); otherwise his usual camp role.
       if (campFloor === UNIT3_FLOOR8_ID && questPhase === "notAccepted") { setStory({ sequence: UNIT3_FLOOR8_QUEST_OFFER_STORY, kind: "offer", floor: campFloor }); return; }
+      if (campFloor === UNIT3_FLOOR8_ID && questPhase === "readyToComplete") { setStory({ sequence: UNIT3_FLOOR8_QUEST_COMPLETE_STORY, kind: "complete", floor: campFloor }); return; }
       setStory({ sequence: UNIT3_FLOOR7_ARON_CAMP_STORY, kind: "talk" }); return;
     }
     if (target === "theo") { setStory({ sequence: UNIT3_FLOOR7_THEO_CAMP_STORY, kind: "talk" }); return; }
     if (campFloor === UNIT3_FLOOR8_ID) {
-      // Phase 9: Floor 8 is reported to 데네브 (the report is spoken by 테오, script); offered by 아론 (above).
+      // Phase 9 Hotfix 1: Floor 8 is offered and reported to 아론 (above) — 데네브 only talks, never completes it.
       if (target === "deneb") {
         if (questPhase === "notAccepted") setStory({ sequence: UNIT3_FLOOR7_DENEB_AFTER_STORY, kind: "talk" });
-        else if (questPhase === "readyToComplete") setStory({ sequence: UNIT3_FLOOR8_QUEST_COMPLETE_STORY, kind: "complete", floor: campFloor });
         else if (questPhase === "active") setStory({ sequence: UNIT3_FLOOR8_DENEB_ACTIVE_STORY, kind: "talk" });
         else setStory({ sequence: UNIT3_FLOOR8_DENEB_AFTER_STORY, kind: "talk" });
       } else {

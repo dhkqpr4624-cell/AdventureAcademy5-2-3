@@ -21,7 +21,24 @@ import { BUILDING_MODEL_IDS, type BuildingModelId } from "../gyeongseong/gyeongs
  * files; the game loads it at dungeon entry (missing file = the original look). Paths in the file are relative to
  * that folder (never object URLs), so the Vite base path / GitHub Pages sub-path is applied at load time.
  */
-export const DUNGEON_EDITOR_SCHEMA_VERSION = 1 as const;
+export const DUNGEON_EDITOR_SCHEMA_VERSION = 2 as const;
+/**
+ * Phase 9 Hotfix 1 (schema 2):
+ * - `streetMode`: "procedural" = the original street (planner buildings + road tiles, optional model replacements);
+ *   "data" = the WHOLE street is editor data: room presets + the "street" preset (every corridor) — the planner's
+ *   buildings / tiles are not used, so every visible object (buildings, floors, curbs, lamps, props) is selectable,
+ *   movable, replaceable and deletable, and the same data is rendered by the editor, Test Play and the game;
+ * - side rules: room-preset objects can belong to one side of the room (shown when that side is closed / open) or a
+ *   corner (shown when both of its sides are closed), so one preset fits every layout preset / rotation;
+ * - street preset: objects in the corridor's own frame (+Z along the street, 0 = its middle), optionally repeated
+ *   every N units or stretched (floor tiling) over the corridor length;
+ * - tiling: an object can be a grid of its model (floors, pavement, curbs);
+ * - instance overrides: per room id ("room-…", stable across seeds and layouts) or per corridor ("a|b"), hide / move /
+ *   replace preset objects or add objects to that one place only;
+ * - automatic suppression at build time (same in editor and game): a building whose footprint would cover a street
+ *   or a room of the generated layout is not placed, and of two overlapping buildings only one is kept.
+ * Schema 1 files are migrated on load (streetMode "procedural", nothing else changes).
+ */
 
 export type Vec3 = [number, number, number];
 export type EditorCategory = "building" | "ground" | "road" | "prop" | "environment";
@@ -59,9 +76,20 @@ export type DungeonEditorAsset = {
   /** manual texture links (relative file paths), applied to every material of the model */
   textures?: Partial<Record<TextureSlot, string>>;
   stats?: { vertices: number; triangles: number; bytes: number; maxTexture: number; size: Vec3 };
+  /** optional distant level of detail (a simplified model file of the same asset, in `files`) */
+  far?: { entry: string; distance: number };
+  /** not drawn beyond this distance (world units); absent = always */
+  cull?: number;
 };
 
 export type ColliderSettings = { enabled: boolean; center: Vec3; size: Vec3 };
+export type RoomSide = "n" | "e" | "s" | "w";
+export type RoomCorner = "ne" | "nw" | "se" | "sw";
+export const ROOM_SIDES: readonly RoomSide[] = ["n", "e", "s", "w"];
+export const ROOM_CORNERS: readonly RoomCorner[] = ["ne", "nw", "se", "sw"];
+/** when a room-preset object is shown: always / its side is closed (façade) / its side is open (street entrance) / both sides of its corner closed */
+export type PlacementRule = "always" | "closed" | "open" | "corner";
+export type TilingSettings = { size: [number, number]; step: [number, number] };
 export type DungeonEditorObject = {
   id: string;
   name: string;
@@ -77,13 +105,29 @@ export type DungeonEditorObject = {
   locked: boolean;
   /** box collider in the object's local frame (before its scale); null → none */
   collider: ColliderSettings;
+  /** room presets: placement rule (default "always") with its side / corner */
+  when?: PlacementRule;
+  side?: RoomSide;
+  corner?: RoomCorner;
+  /** street preset: repeat every N units along the street (0 / absent = once) */
+  repeat?: number;
+  /** street preset: tiling depth follows the street length (floors / curbs) */
+  stretch?: boolean;
+  /** grid of the model (floors / pavement): area in the object's local X × Z (before its scale) and the step */
+  tiling?: TilingSettings;
 };
+/** per-place changes of preset objects (one room id / one corridor) */
+export type ObjectOverride = { hidden?: boolean; position?: Vec3; rotation?: Vec3; scale?: Vec3; asset?: string };
+export type InstanceOverride = { objects: Record<string, ObjectOverride>; extra: DungeonEditorObject[] };
+export type StreetMode = "procedural" | "data";
 
-export type DungeonPresetId = "start" | "rescue" | "event" | "final" | "combat" | "elite" | "empty";
-export const DUNGEON_PRESET_IDS: readonly DungeonPresetId[] = ["start", "rescue", "event", "final", "combat", "elite", "empty"];
+export type DungeonPresetId = "start" | "rescue" | "event" | "final" | "combat" | "elite" | "empty" | "street";
+export type RoomPresetId = Exclude<DungeonPresetId, "street">;
+export const DUNGEON_PRESET_IDS: readonly DungeonPresetId[] = ["start", "rescue", "event", "final", "combat", "elite", "empty", "street"];
+export const ROOM_PRESET_IDS: readonly RoomPresetId[] = ["start", "rescue", "event", "final", "combat", "elite", "empty"];
 export const DUNGEON_PRESET_LABELS: Record<DungeonPresetId, string> = {
   start: "시작방", rescue: "필수 중간 이벤트 방", event: "스토리 이벤트 방 (3개)", final: "마지막 방",
-  combat: "일반 전투 방", elite: "정예 전투 방", empty: "빈 방",
+  combat: "일반 전투 방", elite: "정예 전투 방", empty: "빈 방", street: "통로 · 교차로 (모든 길)",
 };
 export type ModelReplacement = {
   asset: string;
@@ -97,18 +141,34 @@ export type DungeonEnvironmentSettings = {
   ambientColor: string; ambientGroundColor: string; ambientIntensity: number;
   sunColor: string; sunIntensity: number;
   fogColor: string; fogNear: number; fogFar: number;
-  /** existing sky: the procedural Gyeongseong gradient sky, or none (background colour only) */
-  sky: "gyeongseong" | "none";
+  /** "gyeongseong": the original gradient sky · "sunset": three-band gradient with a sun glow · "none": background colour */
+  sky: "gyeongseong" | "sunset" | "none";
+  /** sunset sky: middle band and sun glow colour */
+  skyMid?: string;
+  sunGlow?: string;
+  /** degrees; when set the directional light (and the sunset glow) come from this direction (azimuth 0 = north, 90 = east) */
+  sunAzimuth?: number;
+  sunElevation?: number;
+  /** colour of the ground plane under the street (data streets show it between pavement tiles) */
+  groundColor?: string;
 };
 
 export type DungeonVisualOverride = {
   schemaVersion: typeof DUNGEON_EDITOR_SCHEMA_VERSION;
   dungeonId: string;
+  streetMode: StreetMode;
   assets: DungeonEditorAsset[];
   presets: Record<DungeonPresetId, DungeonEditorObject[]>;
+  /** key: room id ("room-start", …) or corridor key ("room-a|room-b", sorted) */
+  instanceOverrides: Record<string, InstanceOverride>;
   modelReplacements: Partial<Record<BuildingModelId, ModelReplacement>>;
   environment: DungeonEnvironmentSettings;
 };
+
+/** Existing street models usable as objects: the 5 Tripo buildings and the 3 road tiles (one tile = one 3 × 3 cell). */
+export const BUILTIN_TILE_IDS = ["road-paving", "road-tram", "road-curb"] as const;
+export type BuiltinTileId = typeof BUILTIN_TILE_IDS[number];
+export const isBuiltinAssetRef = (ref: string) => ref.startsWith("builtin:") && ((BUILDING_MODEL_IDS as readonly string[]).includes(ref.slice(8)) || (BUILTIN_TILE_IDS as readonly string[]).includes(ref.slice(8)));
 
 /* ------------------------------------------------------------------ editable dungeons (registry) */
 export type DungeonEditorTarget = {
@@ -118,10 +178,10 @@ export type DungeonEditorTarget = {
   /** folder under public/ (no leading slash) */
   folder: string;
   /** room id → preset of a PREPARED (logical) map of this dungeon */
-  presetOfRoom: (map: DungeonMapDefinition, roomId: string) => DungeonPresetId;
+  presetOfRoom: (map: DungeonMapDefinition, roomId: string) => RoomPresetId;
 };
 export const DUNGEON_EDITOR_FOLDER_ROOT = "assets/chapter3/editor/dungeons";
-const floor8Preset = (map: DungeonMapDefinition, roomId: string): DungeonPresetId => {
+const floor8Preset = (map: DungeonMapDefinition, roomId: string): RoomPresetId => {
   const room = map.rooms.find((candidate) => candidate.id === roomId);
   if (!room) return "empty";
   if (room.id === map.startRoomId) return "start";
@@ -145,8 +205,9 @@ export function createEmptyPresets(): Record<DungeonPresetId, DungeonEditorObjec
   return Object.fromEntries(DUNGEON_PRESET_IDS.map((id) => [id, []])) as unknown as Record<DungeonPresetId, DungeonEditorObject[]>;
 }
 export function createDefaultOverride(dungeonId: string, environment: Omit<DungeonEnvironmentSettings, "sky">): DungeonVisualOverride {
-  return { schemaVersion: DUNGEON_EDITOR_SCHEMA_VERSION, dungeonId, assets: [], presets: createEmptyPresets(), modelReplacements: {}, environment: { ...environment, sky: "gyeongseong" } };
+  return { schemaVersion: DUNGEON_EDITOR_SCHEMA_VERSION, dungeonId, streetMode: "procedural", assets: [], presets: createEmptyPresets(), instanceOverrides: {}, modelReplacements: {}, environment: { ...environment, sky: "gyeongseong" } };
 }
+export const corridorKey = (a: string, b: string) => [a, b].sort().join("|");
 
 const isVec3 = (value: unknown): value is Vec3 => Array.isArray(value) && value.length === 3 && value.every((v) => typeof v === "number" && Number.isFinite(v));
 const isColor = (value: unknown): value is string => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
@@ -164,7 +225,8 @@ export function parseDungeonVisualOverride(raw: unknown, expectedDungeonId?: str
   const errors: string[] = [];
   const obj = raw as Partial<DungeonVisualOverride> | null;
   if (!obj || typeof obj !== "object") return { ok: false, errors: ["JSON 객체가 아닙니다."] };
-  if (obj.schemaVersion !== DUNGEON_EDITOR_SCHEMA_VERSION) errors.push(`지원하지 않는 schemaVersion: ${String(obj.schemaVersion)}`);
+  const schema = (obj as { schemaVersion?: number }).schemaVersion;
+  if (schema !== 1 && schema !== DUNGEON_EDITOR_SCHEMA_VERSION) errors.push(`지원하지 않는 schemaVersion: ${String(schema)}`);
   if (typeof obj.dungeonId !== "string") errors.push("dungeonId가 없습니다.");
   else if (expectedDungeonId && obj.dungeonId !== expectedDungeonId) errors.push(`다른 던전의 데이터입니다 (${obj.dungeonId}).`);
   const assets: DungeonEditorAsset[] = [];
@@ -182,25 +244,62 @@ export function parseDungeonVisualOverride(raw: unknown, expectedDungeonId?: str
         upAxis: t.upAxis === "z" ? "z" : "y", groundAlign: t.groundAlign !== false, center: Boolean(t.center),
       },
       textures, stats: asset.stats,
+      ...(asset.far && isSafeRelativePath(asset.far.entry) && asset.files.includes(asset.far.entry) ? { far: { entry: asset.far.entry, distance: Number.isFinite(asset.far.distance) && asset.far.distance > 0 ? asset.far.distance : 60 } } : {}),
+      ...(Number.isFinite(asset.cull) && (asset.cull as number) > 0 ? { cull: asset.cull } : {}),
     });
   }
   const assetIds = new Set(assets.map((asset) => asset.id));
-  const validAssetRef = (ref: unknown) => typeof ref === "string" && (assetIds.has(ref) || (ref.startsWith("builtin:") && (BUILDING_MODEL_IDS as readonly string[]).includes(ref.slice(8))));
+  const validAssetRef = (ref: unknown) => typeof ref === "string" && (assetIds.has(ref) || isBuiltinAssetRef(ref));
   const presets = createEmptyPresets();
   const seenIds = new Set<string>();
+  const parseObject = (object: DungeonEditorObject, where: string, roomPreset: boolean): DungeonEditorObject | null => {
+    if (!object || typeof object.id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/.test(object.id) || seenIds.has(object.id)) { errors.push(`${where}: 오브젝트 id가 없거나 중복됩니다.`); return null; }
+    if (!validAssetRef(object.asset)) { errors.push(`${object.id}: 모델 참조 ${String(object.asset)}를 찾을 수 없습니다.`); return null; }
+    if (!isVec3(object.position) || !isVec3(object.rotation) || !isVec3(object.scale)) { errors.push(`${object.id}: 위치 / 회전 / 크기 값이 올바르지 않습니다.`); return null; }
+    seenIds.add(object.id);
+    const collider = object.collider ?? { enabled: false, center: [0, 0, 0], size: [1, 1, 1] };
+    const out: DungeonEditorObject = {
+      id: object.id, name: String(object.name ?? object.id), category: EDITOR_CATEGORIES.includes(object.category) ? object.category : "prop", asset: object.asset,
+      position: object.position, rotation: object.rotation, scale: object.scale, visible: object.visible !== false, locked: Boolean(object.locked),
+      collider: { enabled: Boolean(collider.enabled), center: isVec3(collider.center) ? collider.center : [0, 0, 0], size: isVec3(collider.size) ? collider.size.map((v) => Math.max(0.01, Math.abs(v))) as Vec3 : [1, 1, 1] },
+    };
+    if (roomPreset && object.when && object.when !== "always") {
+      if ((object.when === "closed" || object.when === "open") && ROOM_SIDES.includes(object.side as RoomSide)) { out.when = object.when; out.side = object.side; }
+      else if (object.when === "corner" && ROOM_CORNERS.includes(object.corner as RoomCorner)) { out.when = "corner"; out.corner = object.corner; }
+    }
+    if (!roomPreset && Number.isFinite(object.repeat) && (object.repeat as number) > 0.5) out.repeat = object.repeat;
+    if (!roomPreset && object.stretch) out.stretch = true;
+    const tiling = object.tiling;
+    if (tiling && Array.isArray(tiling.size) && Array.isArray(tiling.step) && [...tiling.size, ...tiling.step].every((v) => Number.isFinite(v) && v > 0)) {
+      const cells = Math.ceil(tiling.size[0] / tiling.step[0]) * Math.ceil(tiling.size[1] / tiling.step[1]);
+      if (cells <= 20000) out.tiling = { size: [tiling.size[0], tiling.size[1]], step: [tiling.step[0], tiling.step[1]] };
+      else errors.push(`${object.id}: 타일 개수가 너무 많습니다 (${cells}).`);
+    }
+    return out;
+  };
   for (const presetId of DUNGEON_PRESET_IDS) {
     for (const object of (obj.presets?.[presetId] ?? []) as DungeonEditorObject[]) {
-      if (!object || typeof object.id !== "string" || seenIds.has(object.id)) { errors.push(`${presetId}: 오브젝트 id가 없거나 중복됩니다.`); continue; }
-      if (!validAssetRef(object.asset)) { errors.push(`${object.id}: 모델 참조 ${String(object.asset)}를 찾을 수 없습니다.`); continue; }
-      if (!isVec3(object.position) || !isVec3(object.rotation) || !isVec3(object.scale)) { errors.push(`${object.id}: 위치 / 회전 / 크기 값이 올바르지 않습니다.`); continue; }
-      seenIds.add(object.id);
-      const collider = object.collider ?? { enabled: false, center: [0, 0, 0], size: [1, 1, 1] };
-      presets[presetId].push({
-        id: object.id, name: String(object.name ?? object.id), category: EDITOR_CATEGORIES.includes(object.category) ? object.category : "prop", asset: object.asset,
-        position: object.position, rotation: object.rotation, scale: object.scale, visible: object.visible !== false, locked: Boolean(object.locked),
-        collider: { enabled: Boolean(collider.enabled), center: isVec3(collider.center) ? collider.center : [0, 0, 0], size: isVec3(collider.size) ? collider.size.map((v) => Math.max(0.01, Math.abs(v))) as Vec3 : [1, 1, 1] },
-      });
+      const parsed = parseObject(object, presetId, presetId !== "street");
+      if (parsed) presets[presetId].push(parsed);
     }
+  }
+  const presetObjectIds = new Set(Object.values(presets).flat().map((object) => object.id));
+  const instanceOverrides: Record<string, InstanceOverride> = {};
+  for (const [key, value] of Object.entries((obj as Partial<DungeonVisualOverride>).instanceOverrides ?? {})) {
+    if (!/^[A-Za-z0-9_.|-]{1,160}$/.test(key) || !value || typeof value !== "object") { errors.push(`인스턴스 키가 올바르지 않습니다: ${key}`); continue; }
+    const objects: Record<string, ObjectOverride> = {};
+    for (const [objectId, change] of Object.entries(value.objects ?? {})) {
+      if (!presetObjectIds.has(objectId) || !change) continue; // a removed preset object: its override is dropped
+      const next: ObjectOverride = {};
+      if (change.hidden) next.hidden = true;
+      if (isVec3(change.position)) next.position = change.position;
+      if (isVec3(change.rotation)) next.rotation = change.rotation;
+      if (isVec3(change.scale)) next.scale = change.scale;
+      if (change.asset !== undefined) { if (validAssetRef(change.asset)) next.asset = change.asset; else errors.push(`${key}/${objectId}: 모델 참조 ${String(change.asset)}를 찾을 수 없습니다.`); }
+      if (Object.keys(next).length) objects[objectId] = next;
+    }
+    const extra = (Array.isArray(value.extra) ? value.extra : []).map((object) => parseObject(object, key, !key.includes("|"))).filter((object): object is DungeonEditorObject => Boolean(object));
+    if (Object.keys(objects).length || extra.length) instanceOverrides[key] = { objects, extra };
   }
   const modelReplacements: DungeonVisualOverride["modelReplacements"] = {};
   for (const [model, replacement] of Object.entries(obj.modelReplacements ?? {})) {
@@ -214,10 +313,16 @@ export function parseDungeonVisualOverride(raw: unknown, expectedDungeonId?: str
   const environment: DungeonEnvironmentSettings = {
     skyTop: env!.skyTop!, skyHorizon: env!.skyHorizon!, ambientColor: env!.ambientColor!, ambientGroundColor: env!.ambientGroundColor!,
     ambientIntensity: num(env!.ambientIntensity, 2.1, 0, 10), sunColor: env!.sunColor!, sunIntensity: num(env!.sunIntensity, 1.6, 0, 10),
-    fogColor: env!.fogColor!, fogNear: num(env!.fogNear, 55, 0, 1000), fogFar: num(env!.fogFar, 190, 1, 2000), sky: env!.sky === "none" ? "none" : "gyeongseong",
+    fogColor: env!.fogColor!, fogNear: num(env!.fogNear, 55, 0, 1000), fogFar: num(env!.fogFar, 190, 1, 2000), sky: env!.sky === "none" ? "none" : env!.sky === "sunset" ? "sunset" : "gyeongseong",
+    ...(isColor(env!.skyMid) ? { skyMid: env!.skyMid } : {}),
+    ...(isColor(env!.sunGlow) ? { sunGlow: env!.sunGlow } : {}),
+    ...(isColor(env!.groundColor) ? { groundColor: env!.groundColor } : {}),
+    ...(typeof env!.sunAzimuth === "number" && Number.isFinite(env!.sunAzimuth) ? { sunAzimuth: ((env!.sunAzimuth % 360) + 360) % 360 } : {}),
+    ...(typeof env!.sunElevation === "number" && Number.isFinite(env!.sunElevation) ? { sunElevation: Math.min(89, Math.max(1, env!.sunElevation)) } : {}),
   };
   if (environment.fogFar <= environment.fogNear) environment.fogFar = environment.fogNear + 1;
-  return { ok: true, data: { schemaVersion: DUNGEON_EDITOR_SCHEMA_VERSION, dungeonId: obj.dungeonId!, assets, presets, modelReplacements, environment } };
+  const streetMode: StreetMode = schema === 1 ? "procedural" : (obj as Partial<DungeonVisualOverride>).streetMode === "data" ? "data" : "procedural";
+  return { ok: true, data: { schemaVersion: DUNGEON_EDITOR_SCHEMA_VERSION, dungeonId: obj.dungeonId!, streetMode, assets, presets, instanceOverrides, modelReplacements, environment } };
 }
 
 /** Stable JSON text (2-space, sorted object order as built) for export. */

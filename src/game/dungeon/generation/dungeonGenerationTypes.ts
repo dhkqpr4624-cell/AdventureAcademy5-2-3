@@ -6,7 +6,7 @@ import type {
   DungeonRoomType,
 } from "../dungeonTypes";
 
-export type MapTemplateId = "floor1-branch-a" | "floor1-branch-b";
+export type MapTemplateId = "floor1-branch-a" | "floor1-branch-b" | `layout-${string}`; // Phase 9 Hotfix 1: layout presets
 
 export type MapTemplateRoomSlot = {
   id: string;

@@ -27,8 +27,6 @@ type PhaseSpec = {
   map?: MapStep;
   record?: "newspaper" | "torn" | "constitution";
   caption?: string;
-  /** creative-line notice (이승만 · 김구) */
-  notice?: boolean;
   northLabel?: boolean;
   /** final room: fog over the 3D view / alley figure states */
   fog?: boolean;
@@ -54,7 +52,6 @@ export const UNIT3_FLOOR8_STAGE_PHASES: Record<string, PhaseSpec> = {
   "moscow-caption": { layer: "moscow", caption: "1945년 12월, 모스크바 3국 외상 회의" },
   trusteeship: { layer: "trusteeship" },
   government: { layer: "government" },
-  "government-notice": { layer: "government", notice: true },
   jeju: { layer: "jeju" },
   "jeju-caption": { layer: "jeju", caption: "제주 4·3 사건" },
   election: { layer: "election" },
@@ -146,7 +143,6 @@ export function Unit3Floor8Stage({ phase }: { phase: string }) {
           <img src={UNIT3_FLOOR8_RECORDS.constitution} alt="제헌 헌법 문서" draggable={false} />
         </div>
       </div>
-      <p className={`u3f8-notice ${spec.notice ? "is-shown" : ""}`} data-testid="u3f8-notice">※ 교과서에 제시된 입장을 이해하기 쉽게 풀어 쓴 창작 대사입니다.</p>
       {/* edge ripple of the figure (SVG displacement; animated only while the figure is distorted) */}
       <svg className="u3f8-svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
         <filter id="u3f8-distort" x="-20%" y="-10%" width="140%" height="120%">

@@ -594,7 +594,8 @@ export function DungeonScreen({
    * title (the existing entry transition) start. When the models are already cached (base-camp preload, earlier
    * entries) there is no cover at all; nothing is ever delayed on purpose.
    */
-  const [environmentReady, setEnvironmentReady] = useState(() => !unit3Floor || areGyeongseongAssetsLoaded());
+  // Phase 9 Hotfix 1: an editable dungeon (editor data) also waits for its data street's models.
+  const [environmentReady, setEnvironmentReady] = useState(() => !unit3Floor || (!unit3Floor.visualOverrideId && areGyeongseongAssetsLoaded()));
   // Phase 3 hotfix: the floor's story illustrations are decoded once the street is ready, so on a slow network they
   // no longer compete with the building models for bandwidth (the base camp already downloads them in idle time).
   useEffect(() => { if (environmentReady) unit3Floor?.preload?.(); }, [unit3Floor, environmentReady]);
@@ -1028,11 +1029,12 @@ export function DungeonScreen({
       ? createDungeon4SeaEnvironment(dungeonMap)
       : null;
     const gyeongseongEnvironment = unit3Floor
-      ? createGyeongseongEnvironment(dungeonMap, `${floorId}:${dungeonRun.seed}`, unit3Floor.streetProfile)
+      ? createGyeongseongEnvironment(dungeonMap, `${floorId}:${dungeonRun.seed}`, unit3Floor.streetProfile, { streetHidden: Boolean(unit3Floor.visualOverrideId) })
       : null;
     let dungeonTextures: Awaited<ReturnType<typeof loadDungeonTextureSet>> | null = null;
     let visualCancelled = false;
     let detachEditorVisual: (() => void) | null = null;
+    let updateEditorVisual: ((camera: THREE.Camera) => void) | null = null;
     let environmentFallbackTimer: number | null = null;
     if (gyeongseongEnvironment) {
       scene.background = gyeongseongEnvironment.background;
@@ -1048,16 +1050,23 @@ export function DungeonScreen({
         if (!visualCancelled) setEnvironmentReady(true);
       };
       environmentFallbackTimer = window.setTimeout(markEnvironmentReady, 20_000);
-      gyeongseongEnvironment.ready.catch(() => undefined).finally(markEnvironmentReady);
       // Phase 9B: editable dungeons (Floor 8) apply their Dungeon Editor data (dungeon.json, or the editor's Test
-      // Play data) to this street only — lazy chunk, never blocks entry, a missing / broken file keeps the original look.
+      // Play data) to this street only — lazy chunk, a missing / broken file keeps the original look.
+      // Phase 9 Hotfix 1: the loading cover waits for the data street too (same 20 s fallback).
       const visualOverrideId = unit3Floor?.visualOverrideId;
       if (visualOverrideId) {
-        void import("../../three/dungeon/editor/dungeonVisualRuntime")
+        const editorReady = import("../../three/dungeon/editor/dungeonVisualRuntime")
           .then((module) => module.attachDeployedDungeonVisual(gyeongseongEnvironment, dungeonMap, visualOverrideId))
-          .then((attached) => { if (!attached) return; if (visualCancelled) attached.dispose(); else detachEditorVisual = attached.dispose; })
-          .catch((error) => { if (import.meta.env.DEV) console.warn("[DungeonEditor] data not applied", error); });
-      }
+          .then(async (attached) => {
+            if (!attached) return;
+            if (visualCancelled) { attached.dispose(); return; }
+            detachEditorVisual = attached.dispose;
+            updateEditorVisual = attached.update;
+            await attached.ready;
+          })
+          .catch((error) => { gyeongseongEnvironment.street.visible = true; if (import.meta.env.DEV) console.warn("[DungeonEditor] data not applied", error); });
+        Promise.all([gyeongseongEnvironment.ready.catch(() => undefined), editorReady]).finally(markEnvironmentReady);
+      } else gyeongseongEnvironment.ready.catch(() => undefined).finally(markEnvironmentReady);
     } else if (dungeon4Environment) {
       scene.background = new THREE.Color(0x77b5d1);
       scene.fog = dungeon4Environment.fog;
@@ -1201,6 +1210,7 @@ export function DungeonScreen({
       } else {
         monsterBillboard.lookAt(camera.position);
       }
+      updateEditorVisual?.(camera);
       toonShading.tick(scene); // converts meshes added since the last sweep (async-loaded buildings)
       renderer.render(scene, camera);
       animationFrameId = window.requestAnimationFrame(render);

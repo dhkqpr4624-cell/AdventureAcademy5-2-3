@@ -32,6 +32,10 @@ export type GyeongseongEnvironment = {
   background: THREE.Color;
   /** Phase 9: exposed so the Dungeon Editor data of one floor can retint its own copy (never shared). */
   lights: { hemisphere: THREE.HemisphereLight; sun: THREE.DirectionalLight; sky: THREE.ShaderMaterial };
+  /** Phase 9 Hotfix 1: sky dome mesh, ground plane and the planner's street (buildings + road tiles) of THIS environment */
+  skyMesh: THREE.Mesh;
+  ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial>;
+  street: THREE.Group;
   layout: GyeongseongLayout;
   ready: Promise<void>;
   update(camera: THREE.Camera): void;
@@ -207,10 +211,24 @@ export const GYEONGSEONG_DEFAULT_ENVIRONMENT = {
 /** For checks / diagnostics: how many models and tiles are cached (settled or in flight). */
 export function getGyeongseongAssetCacheSize() { return { models: modelCache.size, tiles: tileCache.size }; }
 
-export function createGyeongseongEnvironment(map: DungeonMapDefinition, seed: string, profile: GyeongseongProfile = "floor1"): GyeongseongEnvironment {
+/** Phase 9 Hotfix 1: road tile geometry (cached) for Dungeon Editor objects that reuse the original road tiles. */
+export function loadGyeongseongTileAssets(tile: RoadTileId): Promise<{ geometry: THREE.BufferGeometry; average: THREE.Color }> {
+  return loadTileAssets(tile);
+}
+export const GYEONGSEONG_ROAD_TILE_SCALE = ROAD_TILE_SCALE;
+
+/**
+ * `options.streetHidden` (Phase 9 Hotfix 1): editable dungeons start with the planner's street hidden until their
+ * editor data decides ("procedural" shows it, "data" streets replace it) — no flash of the original buildings.
+ */
+export function createGyeongseongEnvironment(map: DungeonMapDefinition, seed: string, profile: GyeongseongProfile = "floor1", options: { streetHidden?: boolean } = {}): GyeongseongEnvironment {
   const layout = planGyeongseongLayout(map, seed, profile);
   const root = new THREE.Group();
   root.name = "GyeongseongEnvironment";
+  const street = new THREE.Group();
+  street.name = "GyeongseongStreet";
+  street.visible = !options.streetHidden;
+  root.add(street);
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
   const textures: THREE.Texture[] = [];
@@ -297,7 +315,7 @@ export function createGyeongseongEnvironment(map: DungeonMapDefinition, seed: st
           lod.scale.set(placement.mirrored ? -placement.scale : placement.scale, placement.scale, placement.scale);
           lod.name = `building:${model}`;
           lod.userData.footprint = placement;
-          root.add(lod);
+          street.add(lod);
           buildingObjects.push({ lod, radius: Math.max(placement.maxX - placement.minX, placement.maxZ - placement.minZ) / 2 });
         }
       }),
@@ -316,7 +334,7 @@ export function createGyeongseongEnvironment(map: DungeonMapDefinition, seed: st
         const flatMaterial = new THREE.MeshLambertMaterial({ color: average });
         materials.push(flatMaterial);
         const flat = new THREE.InstancedMesh(flatTileGeometry, flatMaterial, placements.length);
-        [detailed, flat].forEach((mesh) => { mesh.frustumCulled = false; mesh.name = `road:${tile}`; root.add(mesh); });
+        [detailed, flat].forEach((mesh) => { mesh.frustumCulled = false; mesh.name = `road:${tile}`; street.add(mesh); });
         tileLods.push({ detailed, flat, placements, matrices });
       }),
     ]);
@@ -327,6 +345,9 @@ export function createGyeongseongEnvironment(map: DungeonMapDefinition, seed: st
     root,
     layout,
     lights: { hemisphere, sun, sky: skyMaterial },
+    skyMesh: sky,
+    ground,
+    street,
     fog: new THREE.Fog(SKY_HORIZON.getHex(), 55, 190),
     background: SKY_HORIZON.clone(),
     ready,

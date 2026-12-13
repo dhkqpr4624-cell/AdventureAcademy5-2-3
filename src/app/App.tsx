@@ -218,11 +218,11 @@ export function App() {
     if (editorMode === "open") {
       return <DungeonEditorScreen
         onExit={() => { if (window.location.hash === "#dungeon-editor") window.history.replaceState(null, "", window.location.pathname + window.location.search); startedAtRef.current = Date.now(); setEditorMode("closed"); setCurrentScreen("title"); }}
-        onTestPlay={(source) => {
+        onTestPlay={(source, seed) => {
           void import("../three/dungeon/editor/dungeonVisualRuntime").then((runtime) => {
             runtime.setDungeonTestPlaySource(source);
             const floorId = source.data.dungeonId as Unit3DungeonFloorId;
-            const start = createUnit3EditorTestPlayStart(floorId);
+            const start = createUnit3EditorTestPlayStart(floorId, seed);
             setSaveDebugSession(true); // session key only: the real save is never touched by Test Play
             commitGame(start.state);
             debugFloorRunRef.current = start.floorRun;
