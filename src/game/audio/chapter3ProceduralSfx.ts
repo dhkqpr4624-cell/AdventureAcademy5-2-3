@@ -529,3 +529,31 @@ export function playUnit3SfxFile(url: string, options: { level?: number; loop?: 
     ended,
   };
 }
+
+/**
+ * Phase 9 (Floor 8): a very short static crackle before the faint voice (no noise recording was supplied).
+ * Band-passed bursts of the shared noise buffer, ~0.45 s, released automatically; stopAllChapter3Sfx stops it.
+ */
+export function playStaticNoise(level = 0.16, durationMs = 450): Chapter3SfxHandle {
+  const ctx = getContext();
+  if (!ctx || !master || !noise) return NOOP;
+  const now = ctx.currentTime;
+  const end = now + durationMs / 1000;
+  const source = ctx.createBufferSource();
+  source.buffer = noise;
+  source.loop = true;
+  const band = ctx.createBiquadFilter();
+  band.type = "bandpass"; band.frequency.value = 2400; band.Q.value = 0.8;
+  const out = ctx.createGain();
+  out.gain.setValueAtTime(0, now);
+  // three uneven crackles, then silence
+  [[0, 1], [0.08, 0.35], [0.14, 0.9], [0.22, 0.25], [0.3, 0.7]].forEach(([at, gain]) => out.gain.linearRampToValueAtTime(level * gain, now + at + 0.02));
+  out.gain.linearRampToValueAtTime(0, end);
+  source.connect(band); band.connect(out); out.connect(master);
+  source.start(now);
+  source.stop(end + 0.05);
+  const voice: Voice = { nodes: [source, band], sources: [source], out, timer: null };
+  voices.add(voice);
+  voice.timer = window.setTimeout(() => { voices.delete(voice); }, durationMs + 300);
+  return { stop: (fadeMs = 120) => release(voice, fadeMs) };
+}

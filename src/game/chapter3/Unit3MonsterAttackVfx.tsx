@@ -4,6 +4,7 @@ import { UNIT3_FLOOR2_MONSTER_IDS } from "./unit3Floor2";
 import { UNIT3_FLOOR3_MONSTER_IDS } from "./unit3Floor3";
 import { UNIT3_FLOOR5_MONSTER_IDS } from "./unit3Floor5";
 import { UNIT3_FLOOR6_MONSTER_IDS } from "./unit3Floor6";
+import { UNIT3_FLOOR8_MONSTER_IDS } from "./unit3Floor8";
 
 /**
  * Unit 3 monster VFX: 8-frame one-shot strips played over the combat view.
@@ -32,6 +33,10 @@ const VFX_BY_MONSTER: Record<string, string> = {
   // 민족 말살 집행자 strikes with the dark burst of the Floor 2 elite (oppression).
   [UNIT3_FLOOR6_MONSTER_IDS.register]: "floor1/vfx/ink-splash",
   [UNIT3_FLOOR6_MONSTER_IDS.enforcer]: "floor2/vfx/ito-phantom-dark-blast",
+  // Phase 9 (Floor 8): existing sheets reused — 신탁통치의 손길 grabs with a dark burst (Floor 2), 38도선 strikes
+  // with the dark blast of the Floor 2 elite (no new monster PixelFX).
+  [UNIT3_FLOOR8_MONSTER_IDS.hand]: "floor2/vfx/sycophant-dark-burst",
+  [UNIT3_FLOOR8_MONSTER_IDS.parallel]: "floor2/vfx/ito-phantom-dark-blast",
 };
 /** 처치 연출: 아부쟁이 친일파 scatters into black smoke (no suitable existing smoke VFX existed). */
 const DEFEAT_VFX_BY_MONSTER: Record<string, string> = {

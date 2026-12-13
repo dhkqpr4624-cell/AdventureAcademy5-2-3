@@ -14,6 +14,7 @@ import { UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_STORY_ROOM_IDS, UNIT3
 import { findCartRoomId } from "../game/chapter3/unit3Floor1";
 import { UNIT3_FLOOR6_ID, UNIT3_FLOOR6_TITLE, acceptUnit3Floor6Quest, completeUnit3Floor6Quest, finishUnit3Floor6Run } from "../game/chapter3/unit3Floor6";
 import { UNIT3_FLOOR7_ID, UNIT3_FLOOR7_TITLE, acceptUnit3Floor7Quest, completeUnit3Floor7Quest, finishUnit3Floor7Run } from "../game/chapter3/unit3Floor7";
+import { UNIT3_FLOOR8_ID, UNIT3_FLOOR8_TITLE, acceptUnit3Floor8Quest, completeUnit3Floor8Quest, finishUnit3Floor8Run } from "../game/chapter3/unit3Floor8";
 import { HOPE_INTRO_FLAG, getHopeTotal, markHopeShown, recordUnit3HopeClear } from "../game/hope/hopeSystem";
 import { createInitialGameSaveState, type GameSaveState } from "../save/saveStateAdapter";
 
@@ -39,6 +40,10 @@ export const UNIT3_DEBUG_FLOORS: readonly Unit3DebugFloor[] = [
   // Phase 8: Floor 7 (escort screen) — 초반 = Floors 1–6 done, right before the quest offer; 후반 = right after a
   // successful escort, before 광복 거리 (both memories back, NOT rescued yet); 호위 = the escort start (dev only).
   { floorId: UNIT3_FLOOR7_ID, label: "던전 7층", title: UNIT3_FLOOR7_TITLE, accept: acceptUnit3Floor7Quest, complete: completeUnit3Floor7Quest, finish: finishUnit3Floor7Run, extraPhase: { id: "escort", label: "호위 시작" } },
+  // Phase 9: Floor 8 — Early = Floors 1–7 done, right before 아론's quest offer; Late = quest accepted, start + rescue /
+  // newspaper + events 1–3 done (every event room flag written), every other room resolved, one room before the final
+  // room (the generic late start below).
+  { floorId: UNIT3_FLOOR8_ID, label: "던전 8층", title: UNIT3_FLOOR8_TITLE, accept: acceptUnit3Floor8Quest, complete: completeUnit3Floor8Quest, finish: finishUnit3Floor8Run },
 ];
 export type Unit3DebugPhase = "early" | "late" | "escort";
 
@@ -64,6 +69,24 @@ function completeFloor(state: GameSaveState, floor: Unit3DebugFloor): GameSaveSt
   next = completeUnit3QuestWithSpecialReward(next, floor.floorId, floor.complete);
   // … and the camp has already shown it (no absorb animation for floors finished before the debug start).
   return markHopeShown(next, getHopeTotal(next));
+}
+
+/**
+ * Phase 9B · Dungeon Editor Test Play: a session-only state on an editable dungeon (debug save key — the real save
+ * is never written) with the floor's quest accepted and every story / room already resolved, starting in the start
+ * room, so the street can be walked freely (no story, no fight, no reward, no 소망).
+ */
+export function createUnit3EditorTestPlayStart(floorId: FloorId): { state: GameSaveState; floorRun: DungeonFloorRunState } {
+  const index = UNIT3_DEBUG_FLOORS.findIndex((floor) => floor.floorId === floorId);
+  if (index < 0) throw new Error(`[debug] not a Unit 3 floor: ${floorId}`);
+  let { state } = createUnit3DebugStart(floorId, "early");
+  state = markDungeonStoriesBeforeFinal(UNIT3_DEBUG_FLOORS[index].accept(state), floorId);
+  const floor = getUnit3StoryFloor(floorId)!;
+  state = markUnit3Flag(state, floor.flags.finalStory); // the final room story never starts in Test Play
+  const run = createDungeonRun(floorId, `editor-testplay-${floorId}`);
+  const map = floor.prepareMap(run.map, run.seed);
+  const roomProgress: Record<string, DungeonRoomProgress> = Object.fromEntries(map.rooms.map((room) => [room.id, { roomId: room.id, eventCompleted: true }]));
+  return { state, floorRun: { floorId, seed: run.seed, currentRoomId: map.startRoomId, roomProgress, minimapVisible: true } };
 }
 
 export function createUnit3DebugStart(floorId: FloorId, phase: Unit3DebugPhase): { state: GameSaveState; floorRun: DungeonFloorRunState | null; enterDungeon?: boolean; floor7Start?: "escort" | "liberation" } {

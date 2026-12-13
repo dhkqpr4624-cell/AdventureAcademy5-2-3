@@ -107,6 +107,9 @@ export const MONSTER_VISUAL_DEFINITIONS: Readonly<
   // Unit 3 Floor 6 (Phase 7) — enemies made by the dungeon (supplied artwork, transparent full canvas).
   "unit3-f6-name-change-register": { id: "unit3-f6-name-change-register", name: "창씨개명 명부", image: `${import.meta.env.BASE_URL}assets/chapter3/floor6/monsters/name-change-register.png`, displayScale: 1.24, aspectRatio: 1, anchor: [0, -0.04, 0] },
   "unit3-f6-assimilation-enforcer": { id: "unit3-f6-assimilation-enforcer", name: "민족 말살 집행자", image: `${import.meta.env.BASE_URL}assets/chapter3/floor6/monsters/assimilation-enforcer.png`, displayScale: 1.34, aspectRatio: 1159 / 1358, anchor: [0, -0.04, 0] },
+  // Unit 3 Floor 8 (Phase 9) — enemies made by the dungeon, not people (supplied artwork, transparent full canvas).
+  "unit3-f8-trusteeship-hand": { id: "unit3-f8-trusteeship-hand", name: "신탁통치의 손길", image: `${import.meta.env.BASE_URL}assets/chapter3/floor8/monsters/trusteeship-hand.png`, displayScale: 1.24, aspectRatio: 1, anchor: [0, -0.04, 0] },
+  "unit3-f8-parallel-38": { id: "unit3-f8-parallel-38", name: "38도선", image: `${import.meta.env.BASE_URL}assets/chapter3/floor8/monsters/parallel-38.png`, displayScale: 1.32, aspectRatio: 1261 / 1247, anchor: [0, -0.04, 0] },
   "dungeon9-corrupted-citizen": { id: "dungeon9-corrupted-citizen", name: "균열 침식 대한제국 시민", image: `${import.meta.env.BASE_URL}assets/dungeon9/corrupted-korean-empire-citizen.png`, displayScale: 1.15, aspectRatio: 1774 / 887, anchor: [0, 0, 0] },
 };
 

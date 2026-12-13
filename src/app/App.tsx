@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { TitleScreen } from "../screens/TitleScreen/TitleScreen";
-import { UNIT3_DEBUG_FLOORS, createUnit3DebugStart } from "../debug/unit3DebugStart";
+import { UNIT3_DEBUG_FLOORS, createUnit3DebugStart, createUnit3EditorTestPlayStart } from "../debug/unit3DebugStart";
 import { isSaveDebugSession, setSaveDebugSession } from "../save/SaveManager";
 import type { DungeonFloorRunState } from "../game/dungeon/dungeonTypes";
 import type { ScreenId } from "./routes";
@@ -22,6 +22,7 @@ import { UNIT3_FLOOR4_FLAGS, UNIT3_FLOOR4_ID, UNIT3_FLOOR4_QUEST_ID, finishUnit3
 import { UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_QUEST_ID, finishUnit3Floor5Run } from "../game/chapter3/unit3Floor5";
 import { UNIT3_FLOOR6_FLAGS, UNIT3_FLOOR6_ID, UNIT3_FLOOR6_QUEST_ID, finishUnit3Floor6Run } from "../game/chapter3/unit3Floor6";
 import { UNIT3_FLOOR7_FLAGS, UNIT3_FLOOR7_ID, UNIT3_FLOOR7_QUEST_ID, finishUnit3Floor7Run } from "../game/chapter3/unit3Floor7";
+import { UNIT3_FLOOR8_FLAGS, UNIT3_FLOOR8_ID, UNIT3_FLOOR8_QUEST_ID, finishUnit3Floor8Run } from "../game/chapter3/unit3Floor8";
 import { recordUnit3HopeClear } from "../game/hope/hopeSystem";
 import { migrateUnit3SpecialRewards, recordUnit3CorrectAnswer } from "../game/chapter3/unit3Achievements";
 
@@ -43,6 +44,8 @@ const UNIT3_DUNGEON_FLOORS = {
   [UNIT3_FLOOR6_ID]: { questId: UNIT3_FLOOR6_QUEST_ID, finalFlag: UNIT3_FLOOR6_FLAGS.finalStory, finish: finishUnit3Floor6Run, bgm: "unit3-dungeon" },
   // Phase 8: Floor 7 is its own escort screen (no 3D dungeon); it drives its own BGM.
   [UNIT3_FLOOR7_ID]: { questId: UNIT3_FLOOR7_QUEST_ID, finalFlag: UNIT3_FLOOR7_FLAGS.finalStory, finish: finishUnit3Floor7Run, bgm: "unit3-dungeon4" },
+  // Phase 9: Floor 8 is a normal 3D dungeon with the usual dungeon theme (no Floor 8 BGM was supplied).
+  [UNIT3_FLOOR8_ID]: { questId: UNIT3_FLOOR8_QUEST_ID, finalFlag: UNIT3_FLOOR8_FLAGS.finalStory, finish: finishUnit3Floor8Run, bgm: "unit3-dungeon" },
 } as const satisfies Record<string, { bgm: BgmTrackId } & Record<string, unknown>>;
 type Unit3DungeonFloorId = keyof typeof UNIT3_DUNGEON_FLOORS;
 
@@ -50,6 +53,10 @@ const StoryScreen = lazy(() => import("../screens/StoryScreen/StoryScreen").then
 const DungeonScreen = lazy(() => import("../screens/DungeonScreen/DungeonScreen").then((module) => ({ default: module.DungeonScreen })));
 const Unit3Floor4Screen = lazy(() => import("../game/chapter3/floor4/Unit3Floor4Screen").then((module) => ({ default: module.Unit3Floor4Screen })));
 const Unit3Floor7Screen = lazy(() => import("../game/chapter3/floor7/Unit3Floor7Screen").then((module) => ({ default: module.Unit3Floor7Screen })));
+// Phase 9B: the 3D Dungeon Editor is its own lazy chunk (Debug menu / #dungeon-editor only; never in the student UI).
+const DungeonEditorScreen = lazy(() => import("../editor/dungeon/DungeonEditorScreen").then((module) => ({ default: module.DungeonEditorScreen })));
+// (optional chaining: offline esbuild builds define only BASE_URL / DEV / MODE / PROD)
+export const DUNGEON_EDITOR_ENABLED = import.meta.env?.VITE_DUNGEON_EDITOR !== "off";
 const Chapter3BaseCampScreen = lazy(() => import("../screens/Chapter3BaseCamp/Chapter3BaseCampScreen").then((module) => ({ default: module.Chapter3BaseCampScreen })));
 
 const BUTTON_CLICK_SFX_URL = `${import.meta.env.BASE_URL}assets/audio/button-clicked-sfx.mp3`;
@@ -72,18 +79,24 @@ export function App() {
   const [namePopupOpen, setNamePopupOpen] = useState(false);
   const [saveMessage, setSaveMessage] = useState(loaded.current.success && loaded.current.source !== "main" ? "메인 세이브가 손상되어 최근 백업을 복구했습니다." : "");
   const startedAtRef = useRef(Date.now());
+  const editorModeRef = useRef<"closed" | "open" | "testplay">("closed");
   const coordinatorRef = useRef<AutoSaveCoordinator | null>(null);
   /** Phase 8 · Debug: where the next Floor 7 screen starts (dev scene access only — not a game checkpoint). */
   const debugFloor7StartRef = useRef<"escort" | "liberation" | undefined>(undefined);
   /** Phase 4 hotfix · Debug 후반: the prepared run restored once by the next DungeonScreen mount. */
   const debugFloorRunRef = useRef<DungeonFloorRunState | null>(null);
   gameRef.current = game;
+  /** Phase 9B · Dungeon Editor: open / Test Play (the game's dungeon screen on a session-only debug state). */
+  const [editorMode, setEditorMode] = useState<"closed" | "open" | "testplay">(() => DUNGEON_EDITOR_ENABLED && typeof window !== "undefined" && window.location.hash === "#dungeon-editor" ? "open" : "closed");
+  editorModeRef.current = editorMode;
 
   const snapshot = useCallback(() => createSaveDataFromGameState({
     ...gameRef.current,
     playTimeSeconds: gameRef.current.playTimeSeconds + Math.floor((Date.now() - startedAtRef.current) / 1000),
   }), []);
   const requestSave = useCallback((reason: SaveReason, immediate = false) => {
+    // Phase 9B: nothing is saved while the Dungeon Editor is open (its time is not play time either)
+    if (editorModeRef.current === "open") return;
     if (immediate) coordinatorRef.current?.flush(reason);
     else coordinatorRef.current?.requestSave(reason);
   }, []);
@@ -91,6 +104,24 @@ export function App() {
   const commitGame = useCallback((next: GameSaveState) => {
     gameRef.current = next;
     setGame(next);
+  }, []);
+  const leaveTestPlay = useCallback(async () => {
+    const runtime = await import("../three/dungeon/editor/dungeonVisualRuntime");
+    runtime.setDungeonTestPlaySource(null);
+    stopBgm(); stopAllChapter3Sfx(100);
+    setSaveDebugSession(false);
+    debugFloorRunRef.current = null;
+    const latest = SaveManager.load();
+    commitGame(latest.success ? loadGameState(latest.data) : createInitialGameSaveState());
+    startedAtRef.current = Date.now();
+    setCurrentScreen("title");
+    setEditorMode("open");
+  }, [commitGame]);
+  useEffect(() => {
+    if (!DUNGEON_EDITOR_ENABLED) return;
+    const onHash = () => { if (window.location.hash === "#dungeon-editor") setEditorMode((mode) => mode === "closed" ? "open" : mode); };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
   /** Functional update against the latest state (ref first, so an immediate save sees it). */
   const updateGame = useCallback((update: (current: GameSaveState) => GameSaveState) => {
@@ -184,6 +215,23 @@ export function App() {
   }, [currentScreen, dungeonFloorId]);
 
   const content = (() => {
+    if (editorMode === "open") {
+      return <DungeonEditorScreen
+        onExit={() => { if (window.location.hash === "#dungeon-editor") window.history.replaceState(null, "", window.location.pathname + window.location.search); startedAtRef.current = Date.now(); setEditorMode("closed"); setCurrentScreen("title"); }}
+        onTestPlay={(source) => {
+          void import("../three/dungeon/editor/dungeonVisualRuntime").then((runtime) => {
+            runtime.setDungeonTestPlaySource(source);
+            const floorId = source.data.dungeonId as Unit3DungeonFloorId;
+            const start = createUnit3EditorTestPlayStart(floorId);
+            setSaveDebugSession(true); // session key only: the real save is never touched by Test Play
+            commitGame(start.state);
+            debugFloorRunRef.current = start.floorRun;
+            dungeonFloorRef.current = floorId; setDungeonFloorId(floorId);
+            setEditorMode("testplay");
+            setCurrentScreen("dungeon");
+          });
+        }} />;
+    }
     switch (currentScreen) {
       case "story": return <StoryScreen
         key={`intro-${game.playerState.name}`}
@@ -293,6 +341,7 @@ export function App() {
         onOpenSettings={() => setSettingsOpen(true)}
         hasSave={SaveManager.load().success}
         debugFloors={UNIT3_DEBUG_FLOORS}
+        onOpenDungeonEditor={DUNGEON_EDITOR_ENABLED ? () => setEditorMode("open") : undefined}
         onDebugStart={(floorId, phase) => {
           const start = createUnit3DebugStart(floorId as Unit3DungeonFloorId, phase);
           debugFloor7StartRef.current = start.floor7Start;
@@ -321,7 +370,10 @@ export function App() {
         }} />;
     }
   })();
-  return <><Suspense fallback={<div className="screen-loading" role="status">화면을 불러오는 중입니다.</div>}>{content}</Suspense>{namePopupOpen && <PlayerNamePopup onCancel={() => setNamePopupOpen(false)} onConfirm={(name) => {
+  return <><Suspense fallback={<div className="screen-loading" role="status">화면을 불러오는 중입니다.</div>}>{content}</Suspense>{editorMode === "testplay" && <>
+    <div className="editor-testplay-badge">Test Play — 실제 저장·보상·소망에 반영되지 않습니다</div>
+    <button type="button" className="editor-testplay-return" data-testid="editor-testplay-return" onClick={() => void leaveTestPlay()}>에디터로 돌아가기</button>
+  </>}{namePopupOpen && <PlayerNamePopup onCancel={() => setNamePopupOpen(false)} onConfirm={(name) => {
     const nextPlayer = { ...gameRef.current.playerState, name };
     commitGame({ ...gameRef.current, playerState: nextPlayer });
     setNamePopupOpen(false); setCurrentScreen("story"); requestSave("manual", true);

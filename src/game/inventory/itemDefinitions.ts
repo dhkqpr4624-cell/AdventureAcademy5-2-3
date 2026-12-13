@@ -82,6 +82,13 @@ export const ITEM_DEFINITION_REGISTRY: Record<string, ItemDefinition> = {
     rarity: "rare", description: "독립운동가 윤봉길이 의거에 사용한 도시락 폭탄.",
     icon: `${import.meta.env.BASE_URL}assets/chapter3/floor6/items/lunchbox-bomb.png`, stackable: false, attackVfxId: "uibyeong-hwando-slash",
   },
+  // Phase 9: Unit 3 Floor 8 special reward — a weapon skin with NO stats (as Floors 2 / 4 / 6); the existing hwando
+  // slash VFX and attack are reused (no new attack mechanic). The supplied 256 px icon is also the in-hand image.
+  "weapon-constitution-gavel": {
+    id: "weapon-constitution-gavel", name: "제헌헌법 법봉", type: "weaponSkin",
+    rarity: "rare", description: "나라의 기본 원칙을 세우던 순간을 기념하는 법봉.",
+    icon: `${import.meta.env.BASE_URL}assets/chapter3/floor8/items/constitution-gavel.png`, stackable: false, attackVfxId: "uibyeong-hwando-slash",
+  },
   "weapon-learning-fountain-pen": {
     id: "weapon-learning-fountain-pen", name: "애국계몽 만년필", type: "weaponSkin",
     rarity: "rare", description: "책과 배움으로 나라를 지키려 했던 사람들의 뜻을 담은 무기.",

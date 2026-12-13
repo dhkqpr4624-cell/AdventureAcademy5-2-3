@@ -30,6 +30,8 @@ export type GyeongseongEnvironment = {
   root: THREE.Group;
   fog: THREE.Fog;
   background: THREE.Color;
+  /** Phase 9: exposed so the Dungeon Editor data of one floor can retint its own copy (never shared). */
+  lights: { hemisphere: THREE.HemisphereLight; sun: THREE.DirectionalLight; sky: THREE.ShaderMaterial };
   layout: GyeongseongLayout;
   ready: Promise<void>;
   update(camera: THREE.Camera): void;
@@ -190,6 +192,18 @@ export async function preloadGyeongseongAssets(models: readonly BuildingModelId[
 export function areGyeongseongAssetsLoaded(models: readonly BuildingModelId[] = BUILDING_MODEL_IDS): boolean {
   return ALL_ROAD_TILE_IDS.every((tile) => loadedAssets.has(`tile:${tile}`)) && models.every((model) => loadedAssets.has(`model:${model}`));
 }
+/** Phase 9 (Dungeon Editor): one building model's cached assets (full mesh + texture) for previews / the library. */
+export function loadGyeongseongBuildingAssets(model: BuildingModelId): Promise<{ detailed: THREE.BufferGeometry; low: THREE.BufferGeometry; texture: THREE.Texture }> {
+  return loadModelAssets(model);
+}
+/** Phase 9: the procedural sky / light / fog values of every Gyeongseong street (the editor's defaults). */
+export const GYEONGSEONG_DEFAULT_ENVIRONMENT = {
+  skyTop: `#${SKY_TOP.getHexString()}`, skyHorizon: `#${SKY_HORIZON.getHexString()}`,
+  ambientColor: "#eef2ff", ambientGroundColor: "#6a5848", ambientIntensity: 2.1,
+  sunColor: "#ffeccc", sunIntensity: 1.6,
+  fogColor: `#${SKY_HORIZON.getHexString()}`, fogNear: 55, fogFar: 190,
+} as const;
+
 /** For checks / diagnostics: how many models and tiles are cached (settled or in flight). */
 export function getGyeongseongAssetCacheSize() { return { models: modelCache.size, tiles: tileCache.size }; }
 
@@ -312,6 +326,7 @@ export function createGyeongseongEnvironment(map: DungeonMapDefinition, seed: st
   return {
     root,
     layout,
+    lights: { hemisphere, sun, sky: skyMaterial },
     fog: new THREE.Fog(SKY_HORIZON.getHex(), 55, 190),
     background: SKY_HORIZON.clone(),
     ready,

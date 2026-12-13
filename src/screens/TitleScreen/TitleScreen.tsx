@@ -9,10 +9,12 @@ type TitleScreenProps = {
   /** Phase 4 hotfix · Debug Mode (hidden until Ctrl+Shift+D). */
   debugFloors?: readonly TitleDebugFloor[];
   onDebugStart?: (floorId: string, phase: "early" | "late" | "escort") => void;
+  /** Phase 9B: opens the 3D Dungeon Editor (Debug panel only). */
+  onOpenDungeonEditor?: () => void;
 };
 
 /** Title: the illustration already carries the ADVENTURE ACADEMY logo, so only the unit label is added. */
-export function TitleScreen({ onOpenSettings, hasSave, onNewGame, onContinue, debugFloors = [], onDebugStart }: TitleScreenProps) {
+export function TitleScreen({ onOpenSettings, hasSave, onNewGame, onContinue, debugFloors = [], onDebugStart, onOpenDungeonEditor }: TitleScreenProps) {
   const [debugVisible, setDebugVisible] = useState(false);
   const [debugOpen, setDebugOpen] = useState(false);
   const [debugFloor, setDebugFloor] = useState<TitleDebugFloor | null>(null);
@@ -47,6 +49,7 @@ export function TitleScreen({ onOpenSettings, hasSave, onNewGame, onContinue, de
           {debugOpen && (
             <div className="title-debug-panel" role="dialog" aria-label="Debug Mode">
               <p className="title-debug-note">Debug 플레이는 일반 세이브에 저장되지 않습니다.</p>
+              {!debugFloor && onOpenDungeonEditor && <button type="button" className="title-debug-editor" onClick={onOpenDungeonEditor}>3D Dungeon Editor</button>}
               {!debugFloor ? debugFloors.map((floor) => (
                 <button key={floor.floorId} type="button" onClick={() => setDebugFloor(floor)}>{floor.label} · {floor.title}</button>
               )) : (

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "dungeonId": "unit3-floor-8",
+  "assets": [],
+  "presets": {
+    "start": [],
+    "rescue": [],
+    "event": [],
+    "final": [],
+    "combat": [],
+    "elite": [],
+    "empty": []
+  },
+  "modelReplacements": {},
+  "environment": {
+    "skyTop": "#6f9fd6",
+    "skyHorizon": "#d9d2c2",
+    "ambientColor": "#eef2ff",
+    "ambientGroundColor": "#6a5848",
+    "ambientIntensity": 2.1,
+    "sunColor": "#ffeccc",
+    "sunIntensity": 1.6,
+    "fogColor": "#d9d2c2",
+    "fogNear": 55,
+    "fogFar": 190,
+    "sky": "gyeongseong"
+  }
+}

@@ -128,6 +128,13 @@ export const LUNCHBOX_BOMB_DEFINITION: SwordDefinition = {
   textureUrl: `${import.meta.env.BASE_URL}assets/chapter3/floor6/items/lunchbox-bomb.png`,
 };
 
+/** Unit 3 Floor 8 reward skin: the supplied 제헌헌법 법봉 image on the existing sword model / animation. */
+export const CONSTITUTION_GAVEL_DEFINITION: SwordDefinition = {
+  ...BASIC_SWORD_DEFINITION,
+  id: "constitution-gavel",
+  textureUrl: `${import.meta.env.BASE_URL}assets/chapter3/floor8/items/constitution-gavel.png`,
+};
+
 export function getSwordDefinitionForEquippedItem(
   equippedItemId: string | null | undefined,
 ): SwordDefinition {
@@ -143,6 +150,7 @@ export function getSwordDefinitionForEquippedItem(
   if (equippedItemId === "weapon-taegeuk-flag") return TAEGEUK_FLAG_DEFINITION;
   if (equippedItemId === "weapon-independence-rifle") return INDEPENDENCE_RIFLE_DEFINITION;
   if (equippedItemId === "weapon-lunchbox-bomb") return LUNCHBOX_BOMB_DEFINITION;
+  if (equippedItemId === "weapon-constitution-gavel") return CONSTITUTION_GAVEL_DEFINITION;
   return BASIC_SWORD_DEFINITION;
 }
 

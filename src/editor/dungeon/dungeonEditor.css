@@ -1,0 +1,71 @@
+/* Phase 9B · 3D Dungeon Editor — compact dark desktop UI (editor chunk only). */
+.dungeon-editor { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-columns: 250px 1fr 310px; grid-template-rows: auto 1fr 190px;
+  grid-template-areas: "bar bar bar" "tree view inspector" "lib lib inspector"; background: #15171d; color: #d8dce6; font: 12px/1.4 system-ui, "Noto Sans KR", sans-serif; }
+.dungeon-editor button, .dungeon-editor select, .dungeon-editor input { font: inherit; color: #e6e9f0; background: #262a35; border: 1px solid #3a4050; border-radius: 4px; padding: 3px 7px; }
+.dungeon-editor button:hover:not(:disabled) { background: #313848; border-color: #59627a; }
+.dungeon-editor button:disabled { opacity: .45; }
+.dungeon-editor button.is-on { background: #3d5a9e; border-color: #6d8fd8; }
+.dungeon-editor button.is-danger { border-color: #7a3b3b; }
+.de-toolbar { grid-area: bar; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 6px 8px; background: #1d2029; border-bottom: 1px solid #2d3240; }
+.de-title { color: #ffd27a; margin-right: 6px; }
+.de-sep { width: 1px; height: 20px; background: #343a49; margin: 0 2px; }
+.de-file { position: relative; overflow: hidden; display: inline-block; padding: 3px 7px; border: 1px solid #3a4050; border-radius: 4px; background: #262a35; cursor: pointer; }
+.de-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.de-exit { margin-left: auto; }
+.de-check { display: inline-flex; gap: 4px; align-items: center; }
+.de-hierarchy, .de-inspector { overflow: auto; padding: 8px; background: #191c24; }
+.de-hierarchy { grid-area: tree; border-right: 1px solid #2d3240; }
+.de-inspector { grid-area: inspector; border-left: 1px solid #2d3240; }
+.dungeon-editor h2 { margin: 0 0 6px; font-size: 13px; color: #fff; }
+.dungeon-editor h3 { margin: 8px 0 4px; font-size: 12px; color: #9fb0d0; }
+.dungeon-editor h4 { margin: 10px 0 4px; font-size: 12px; color: #c9b27a; }
+.de-group h3 small { color: #6b7488; font-weight: 400; }
+.de-item { display: flex; align-items: center; gap: 2px; width: 100%; margin: 1px 0; text-align: left; }
+button.de-item { display: block; background: transparent !important; border-color: transparent !important; padding: 2px 4px; }
+.de-item.is-selected, button.de-item.is-selected { background: #2f4a80 !important; border-radius: 4px; }
+.de-item.is-hidden .de-name { opacity: .5; }
+.de-item .de-icon { padding: 0 3px; background: transparent; border: 0; }
+.de-item .de-name { flex: 1; text-align: left; background: transparent; border: 0; padding: 2px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.de-item.is-generated, .de-item.is-marker { color: #b9c2d6; }
+.de-viewport { grid-area: view; position: relative; overflow: hidden; background: #0f1116; }
+.de-viewport canvas { display: block; width: 100%; height: 100%; }
+.de-viewport-status { position: absolute; left: 6px; top: 6px; padding: 2px 6px; border-radius: 4px; background: rgba(10, 12, 18, .72); color: #c8d2ea; pointer-events: none; }
+.de-walk-hint, .de-busy { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); padding: 6px 12px; border-radius: 6px; background: rgba(20, 30, 60, .85); color: #fff; pointer-events: none; }
+.de-section { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #2a2f3c; }
+.de-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+.de-row > span { flex: 0 0 92px; color: #9aa6bf; }
+.de-row > input, .de-row > select { flex: 1; min-width: 0; }
+.de-row.is-autosize input { width: 60px; flex: 0 0 60px; }
+.de-vec { margin: 4px 0; }
+.de-vec strong { display: block; color: #9aa6bf; font-weight: 500; }
+.de-vec .de-num { display: inline-flex; width: 33%; }
+.de-num { display: flex; align-items: center; gap: 3px; margin: 2px 0; }
+.de-num span { color: #7f8aa3; min-width: 12px; }
+.de-num input { width: 100%; min-width: 0; }
+.de-color { display: flex; justify-content: space-between; align-items: center; margin: 3px 0; }
+.de-color input { width: 60px; height: 22px; padding: 0; }
+.de-dl { display: grid; grid-template-columns: 96px 1fr; gap: 2px 6px; margin: 6px 0; }
+.de-dl dt { color: #7f8aa3; } .de-dl dd { margin: 0; word-break: break-all; }
+.de-hint { color: #8d97ad; margin: 4px 0; }
+.de-warn { color: #ffcf7a; margin: 3px 0; }
+.de-buttons { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.de-asset-preview { width: 96px; height: 96px; border-radius: 6px; float: right; margin-left: 6px; }
+.de-library { grid-area: lib; display: flex; flex-direction: column; min-height: 0; background: #181b22; border-top: 1px solid #2d3240; }
+.de-library-bar { display: flex; gap: 8px; align-items: center; padding: 6px 8px 0; }
+.de-library-bar h2 { margin: 0; }
+.de-library-items { flex: 1; display: flex; gap: 6px; overflow-x: auto; padding: 6px 8px; align-items: flex-start; }
+.de-card { flex: 0 0 104px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px !important; text-align: center; }
+.de-card img, .de-thumb { width: 72px; height: 72px; border-radius: 4px; display: grid; place-items: center; background: #232733; font-size: 26px; }
+.de-card strong { font-size: 11px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.de-card small { color: #7f8aa3; font-size: 10px; }
+.de-card.is-selected { background: #2f4a80 !important; }
+.de-card.is-error { border-color: #a24a4a !important; }
+.de-card.is-drop { position: relative; justify-content: center; height: 104px; color: #8fb0ff; border: 1px dashed #4b5a80; border-radius: 6px; cursor: pointer; }
+.de-card.is-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.de-log { margin: 0; padding: 2px 10px 6px 26px; max-height: 58px; overflow: auto; color: #95a2bd; font-size: 11px; }
+.de-dialog-backdrop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
+.de-dialog { width: min(560px, 92vw); max-height: 80vh; overflow: auto; padding: 14px; border-radius: 8px; background: #1e2230; border: 1px solid #3a4258; }
+.de-dialog ul { list-style: none; margin: 6px 0; padding: 0; }
+/* Test Play: return button over the game's dungeon screen */
+.editor-testplay-return { position: fixed; z-index: 2000; left: 12px; top: 12px; padding: 8px 14px; border-radius: 8px; border: 2px solid #ffd27a; background: rgba(24, 20, 12, .9); color: #ffe9b8; font-weight: 700; cursor: pointer; }
+.editor-testplay-badge { position: fixed; z-index: 2000; left: 50%; top: 10px; transform: translateX(-50%); padding: 4px 12px; border-radius: 6px; background: rgba(40, 60, 120, .85); color: #fff; font-size: 12px; pointer-events: none; }

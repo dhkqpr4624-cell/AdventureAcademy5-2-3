@@ -1032,6 +1032,7 @@ export function DungeonScreen({
       : null;
     let dungeonTextures: Awaited<ReturnType<typeof loadDungeonTextureSet>> | null = null;
     let visualCancelled = false;
+    let detachEditorVisual: (() => void) | null = null;
     let environmentFallbackTimer: number | null = null;
     if (gyeongseongEnvironment) {
       scene.background = gyeongseongEnvironment.background;
@@ -1048,6 +1049,15 @@ export function DungeonScreen({
       };
       environmentFallbackTimer = window.setTimeout(markEnvironmentReady, 20_000);
       gyeongseongEnvironment.ready.catch(() => undefined).finally(markEnvironmentReady);
+      // Phase 9B: editable dungeons (Floor 8) apply their Dungeon Editor data (dungeon.json, or the editor's Test
+      // Play data) to this street only — lazy chunk, never blocks entry, a missing / broken file keeps the original look.
+      const visualOverrideId = unit3Floor?.visualOverrideId;
+      if (visualOverrideId) {
+        void import("../../three/dungeon/editor/dungeonVisualRuntime")
+          .then((module) => module.attachDeployedDungeonVisual(gyeongseongEnvironment, dungeonMap, visualOverrideId))
+          .then((attached) => { if (!attached) return; if (visualCancelled) attached.dispose(); else detachEditorVisual = attached.dispose; })
+          .catch((error) => { if (import.meta.env.DEV) console.warn("[DungeonEditor] data not applied", error); });
+      }
     } else if (dungeon4Environment) {
       scene.background = new THREE.Color(0x77b5d1);
       scene.fog = dungeon4Environment.fog;
@@ -1225,6 +1235,7 @@ export function DungeonScreen({
       visualAssemblyRef.current = null;
       if (dungeonTextures) disposeDungeonTextureSet(dungeonTextures);
       dungeon4Environment?.dispose();
+      detachEditorVisual?.();
       gyeongseongEnvironment?.dispose();
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());

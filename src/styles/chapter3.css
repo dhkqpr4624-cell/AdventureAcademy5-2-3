@@ -653,3 +653,55 @@
 /* the last escape: the fog ahead grows, the fog behind slowly closes in (its fill keeps the back continuous) */
 .u3f7-edge-fogs.is-final .u3f7-edge-fog.is-right { transform: scale(1.35); transition-duration: 2200ms; }
 /* Hotfix 2: the left fog stays fixed to the screen edge after success (no final advance / growth). */
+
+/* ===== Phase 9: Unit 3 Floor 8 stage — maps with image-coordinate overlays, papers, notice, final-room fog / figure ===== */
+.u3f8-stage .u3f1-stage-illust.is-current { box-shadow: none; filter: drop-shadow(0 16px 34px rgba(0, 0, 0, 0.55)); }
+.u3f8-stage .u3f1-stage-illust.is-dimmed { filter: brightness(0.45); }
+.u3f8-stage .u4-caption { position: fixed; z-index: 1001; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 64px); }
+/* a map box keeps the 1024×1536 image ratio inside the frame: overlays in % = image coordinates */
+.u3f8-map { position: absolute; top: 0; bottom: 0; left: 50%; height: 100%; aspect-ratio: 1024 / 1536; transform: translateX(-50%); opacity: 0; transition: opacity 750ms ease; }
+.u3f8-map.is-current { opacity: 1; }
+.u3f8-map > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; image-rendering: auto; filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.55)); }
+.u3f8-parallel { position: absolute; left: -6%; right: -6%; height: 0; border-top: 3px dashed #ffe7a1; box-shadow: 0 0 10px rgba(255, 220, 130, 0.8); opacity: 0; transform: scaleX(0); transform-origin: 0 50%; transition: opacity 500ms ease, transform 900ms ease; }
+.u3f8-parallel.is-shown { opacity: 1; transform: scaleX(1); }
+.u3f8-parallel-label, .u3f8-parallel-note { position: absolute; right: 2%; white-space: nowrap; color: #fff3cf; text-shadow: 0 1px 0 #2a1d0e, 0 0 6px #000; font-weight: 700; }
+.u3f8-parallel-label { bottom: 4px; font-size: clamp(0.72rem, 1.5vw, 1rem); padding: 1px 6px; background: rgba(32, 24, 14, 0.82); border-radius: 4px; }
+.u3f8-parallel-note { top: 6px; font-size: clamp(0.6rem, 1.05vw, 0.74rem); font-weight: 500; padding: 1px 6px; background: rgba(32, 24, 14, 0.7); border-radius: 4px; }
+.u3f8-troops { position: absolute; transform: translate(-50%, -50%) scale(0.85); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 10px; border-radius: 8px; color: #fff; font-size: clamp(0.72rem, 1.5vw, 1rem); white-space: nowrap; opacity: 0; transition: opacity 600ms ease, transform 600ms ease; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55); }
+.u3f8-troops small { font-size: 0.72em; opacity: 0.85; }
+.u3f8-troops.is-shown { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.u3f8-troops.is-soviet { background: rgba(140, 28, 28, 0.92); border: 2px solid #ffb4a6; }
+.u3f8-troops.is-us { background: rgba(30, 62, 128, 0.92); border: 2px solid #a9c6ff; }
+.u3f8-north-label { position: absolute; border-radius: 12px; opacity: 0; transition: opacity 600ms ease; box-shadow: 0 0 0 3px rgba(255, 226, 140, 0.95), 0 0 22px 8px rgba(255, 214, 110, 0.55); }
+.u3f8-north-label.is-shown { opacity: 1; animation: u3f5-ledger-pulse 1600ms ease-in-out infinite alternate; }
+.u3f8-record.is-newspaper, .u3f8-record.is-torn { width: 50%; aspect-ratio: 1312 / 1199; }
+.u3f8-record.is-constitution { width: 74%; aspect-ratio: 1536 / 1024; }
+.u3f8-notice { position: absolute; z-index: 3; left: 50%; top: 10px; transform: translateX(-50%); margin: 0; padding: 4px 12px; border-radius: 6px; background: rgba(18, 14, 10, 0.82); color: #f3e2b8; font-size: clamp(0.68rem, 1.3vw, 0.86rem); white-space: nowrap; opacity: 0; transition: opacity 400ms ease; }
+.u3f8-notice.is-shown { opacity: 1; }
+/* final room: faint black fog over the 3D view (no dark backdrop then), kept around the alley */
+.u3f8-stage.is-fog-only { background: transparent; opacity: 1; }
+.u3f8-fog { position: absolute; inset: 0; opacity: 0; transition: opacity 1400ms ease; pointer-events: none;
+  background: radial-gradient(ellipse 75% 65% at 50% 45%, transparent 40%, rgba(6, 4, 10, 0.55) 100%), linear-gradient(180deg, rgba(8, 6, 14, 0.35), rgba(8, 6, 14, 0.15) 40%, rgba(8, 6, 14, 0.45)); }
+.u3f8-fog.is-shown { opacity: 0.85; }
+.u3f8-fog-sprite { position: absolute; bottom: 4%; opacity: 0.7; image-rendering: pixelated; }
+.u3f8-fog-sprite.is-left { left: -360px; }
+.u3f8-fog-sprite.is-right { right: -360px; transform: scaleX(-1); }
+.u3f8-figure-box { position: absolute; left: 58%; bottom: 25%; height: 34%; aspect-ratio: 400 / 700; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity 2400ms ease; }
+.u3f8-figure-box.is-alley.is-in, .u3f8-figure-box.is-alley.is-distort { opacity: 0.92; }
+.u3f8-figure-box.is-alley.is-wisp { opacity: 0.35; transition-duration: 2600ms; }
+.u3f8-figure-box.is-gone { opacity: 0; transition-duration: 1400ms; }
+.u3f8-figure { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; filter: brightness(0.85); }
+.u3f8-figure-box.is-distort .u3f8-figure, .u3f8-figure-box.is-wisp .u3f8-figure { filter: url(#u3f8-distort) brightness(0.85) drop-shadow(0 0 6px rgba(150, 80, 220, 0.55)); }
+.u3f8-figure-glow { position: absolute; inset: -12% -30%; border-radius: 50%; background: radial-gradient(ellipse 50% 55% at 50% 52%, rgba(146, 72, 214, 0.42), transparent 70%); opacity: 0; transition: opacity 1400ms ease; }
+.u3f8-figure-box.is-distort .u3f8-figure-glow, .u3f8-figure-box.is-wisp .u3f8-figure-glow { opacity: 0.75; animation: u3f8-glow 2600ms ease-in-out infinite alternate; }
+@keyframes u3f8-glow { from { transform: scale(0.94); opacity: 0.45; } to { transform: scale(1.04); opacity: 0.8; } }
+.u3f8-dark-energy { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); opacity: 0.5; mix-blend-mode: screen; image-rendering: pixelated; }
+/* a thin black wisp leaves the figure and flows deeper into the alley (towards the next floor) */
+.u3f8-wisp { position: absolute; left: 50%; top: 46%; width: 34%; height: 6%; border-radius: 50%; opacity: 0; background: radial-gradient(ellipse at 30% 50%, rgba(10, 6, 16, 0.95), rgba(60, 24, 96, 0.45) 55%, transparent 75%); filter: blur(1.5px); }
+.u3f8-figure-box.is-wisp .u3f8-wisp { animation: u3f8-wisp 2600ms ease-in both; }
+@keyframes u3f8-wisp { 0% { opacity: 0; transform: translate(-20%, 0) scale(0.6, 1); } 25% { opacity: 0.95; } 100% { opacity: 0; transform: translate(-90%, -70%) scale(0.35, 0.6); } }
+.u3f8-trace { position: absolute; left: 53%; top: 54%; width: 5%; height: 3.2%; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(ellipse, rgba(14, 8, 22, 0.85), rgba(70, 30, 110, 0.35) 60%, transparent 75%); filter: blur(1px); opacity: 0; transition: opacity 1800ms ease 1200ms; }
+.u3f8-trace.is-shown { opacity: 0.85; animation: u3f8-trace 3000ms ease-in-out 1200ms infinite alternate; }
+@keyframes u3f8-trace { from { transform: translate(-50%, -50%) scale(0.9); } to { transform: translate(-50%, -50%) scale(1.15); } }
+.u3f8-svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .u3f8-north-label.is-shown, .u3f8-figure-glow, .u3f8-trace.is-shown { animation: none; } }

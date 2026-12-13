@@ -49,6 +49,12 @@ export const DUNGEON_FLOOR_TITLES: DungeonFloorTitle[] = [
     subtitle: "8·15 광복과 달라진 생활",
   },
   {
+    floor: 8,
+    floorId: "unit3-floor-8",
+    title: "던전 8층",
+    subtitle: "대한민국 정부 수립 과정",
+  },
+  {
     floor: 1,
     floorId: "floor-1",
     title: "던전 1층",
