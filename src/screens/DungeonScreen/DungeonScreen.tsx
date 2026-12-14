@@ -587,6 +587,10 @@ export function DungeonScreen({
     onStoryEventSeen(flag);
   };
   const [u3MonsterVfx, setU3MonsterVfx] = useState<{ id: string; key: number } | null>(null);
+  // Phase 10 hotfix: no monster attack strip may remain when the command menu ("무엇을 할까?") opens.
+  useEffect(() => {
+    if (phase === "playerCommand") setU3MonsterVfx(null);
+  }, [phase]);
   // Decode the floor's story images up front (Floor 2: illustrations + 카프's standing) so none appear late.
   const [floorIntroVisible, setFloorIntroVisible] = useState(true);
   /**
@@ -968,13 +972,13 @@ export function DungeonScreen({
       delete document.documentElement.dataset.u3f9SkyLook;
     };
     registerUnit3Floor9SkyLook({
-      start: (durationMs) => {
+      start: (durationMs, rampMs) => {
         restoreSkyLook();
         const saved = camera.quaternion.clone();
         const up = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(58));
         const target = saved.clone().multiply(up);
         const begin = performance.now();
-        const ramp = Math.min(700, durationMs / 3);
+        const ramp = Math.min(rampMs, durationMs / 2);
         const step = () => {
           const t = performance.now() - begin;
           const k = t < ramp ? t / ramp : t > durationMs - ramp ? Math.max(0, (durationMs - t) / ramp) : 1;
@@ -993,7 +997,9 @@ export function DungeonScreen({
     if (unit3Floor) dungeonCamera.speedMultiplier = 2.2;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // Phase 10 hotfix (stutter): at most 1.5× device pixels — on 2× laptop screens the antialiased 3D street was
+    // fill-rate bound (4× the pixels of 1×). 1.5 keeps edges crisp; the UI (HTML) stays at full resolution.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Phase 7: global cel / toon shading for every 3D dungeon (lit materials only; see three/toon/toonShading).
     const toonShading = createToonShading();
@@ -1079,7 +1085,11 @@ export function DungeonScreen({
       const markEnvironmentReady = () => {
         if (environmentFallbackTimer !== null) window.clearTimeout(environmentFallbackTimer);
         environmentFallbackTimer = null;
-        if (!visualCancelled) setEnvironmentReady(true);
+        if (visualCancelled) return;
+        // Phase 10 hotfix (stutter): convert + compile every street material while the loading cover is still up,
+        // so the first look at a new building / decal / fire does not stall on a shader compile.
+        try { toonShading.apply(scene); renderer.compile(scene, camera); } catch { /* best effort */ }
+        setEnvironmentReady(true);
       };
       environmentFallbackTimer = window.setTimeout(markEnvironmentReady, 20_000);
       // Phase 9B: editable dungeons (Floor 8) apply their Dungeon Editor data (dungeon.json, or the editor's Test
@@ -1221,6 +1231,8 @@ export function DungeonScreen({
     );
     window.addEventListener("resize", updateViewport);
 
+    // diagnostics (checks / profiling): draw calls and triangles of the last frame
+    (window as unknown as { __aaDungeonRenderInfo?: () => object }).__aaDungeonRenderInfo = () => ({ ...renderer.info.render, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length ?? 0, pixelRatio: renderer.getPixelRatio(), shadow: renderer.shadowMap.enabled });
     let animationFrameId = 0;
     const clock = new THREE.Clock();
     const render = () => {

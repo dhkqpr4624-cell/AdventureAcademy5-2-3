@@ -93,6 +93,8 @@ export function createToonShading(tones: readonly number[] = TOON_TONES): ToonSh
   const owned = new Set<THREE.MeshToonMaterial>();
   let skipped = 0;
   let frame = 0;
+  let interval = 12;
+  let nextSweep = 1;
   const convert = (material: THREE.Material): THREE.Material => {
     const cached = cache.get(material);
     if (cached) return cached;
@@ -103,22 +105,34 @@ export function createToonShading(tones: readonly number[] = TOON_TONES): ToonSh
     cache.set(toon, toon);
     return toon;
   };
+  let changed = 0;
   const apply = (root: THREE.Object3D) => {
     root.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh || object.userData.noToon === true) return;
       if (Array.isArray(mesh.material)) {
         const next = mesh.material.map(convert);
-        if (next.some((material, index) => material !== (mesh.material as THREE.Material[])[index])) mesh.material = next;
+        if (next.some((material, index) => material !== (mesh.material as THREE.Material[])[index])) { mesh.material = next; changed += 1; }
       } else if (mesh.material) {
         const next = convert(mesh.material);
-        if (next !== mesh.material) mesh.material = next;
+        if (next !== mesh.material) { mesh.material = next; changed += 1; }
       }
     });
   };
   return {
     apply,
-    tick: (root, everyFrames = 12) => { frame += 1; if (frame % everyFrames === 1 || everyFrames <= 1) apply(root); },
+    // Phase 10 hotfix (stutter): a full scene traversal every 12 frames was a periodic hitch on the big 3D streets.
+    // The sweep interval now backs off (×2, up to 240 frames) while sweeps find nothing new, and drops back to
+    // `everyFrames` as soon as one converts something (async-loaded models keep being converted quickly).
+    tick: (root, everyFrames = 12) => {
+      frame += 1;
+      if (everyFrames <= 1) { apply(root); return; }
+      if (frame < nextSweep) return;
+      changed = 0;
+      apply(root);
+      interval = changed > 0 ? everyFrames : Math.min(240, Math.max(everyFrames, interval * 2));
+      nextSweep = frame + interval;
+    },
     dispose: () => { owned.forEach((material) => material.dispose()); owned.clear(); gradient.dispose(); },
     stats: () => ({ converted: owned.size, skipped }),
   };

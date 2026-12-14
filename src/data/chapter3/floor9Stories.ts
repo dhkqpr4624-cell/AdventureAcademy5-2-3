@@ -96,7 +96,10 @@ const stage = (phase: string, durationMs = 750): StoryStep => ({
 /** Sound / camera cue (DungeonScreen → unit3StoryFloors → floor9Sfx / the sky-look camera). */
 export const UNIT3_FLOOR9_CUE_PREFIX = "u3f9:";
 export const UNIT3_FLOOR9_SKY_LOOK_CUE = `${UNIT3_FLOOR9_CUE_PREFIX}sky-look`;
-export const UNIT3_FLOOR9_SKY_LOOK_MS = 2000;
+/** Phase 10 hotfix: slower tilt up (1.6 s), hold on the sky 2.5 s, slower tilt down (1.6 s) */
+export const UNIT3_FLOOR9_SKY_LOOK_RAMP_MS = 1600;
+export const UNIT3_FLOOR9_SKY_LOOK_HOLD_MS = 2500;
+export const UNIT3_FLOOR9_SKY_LOOK_MS = UNIT3_FLOOR9_SKY_LOOK_RAMP_MS * 2 + UNIT3_FLOOR9_SKY_LOOK_HOLD_MS;
 const cue = (name: string): StoryStep => ({ id: nextId(`cue-${name}`), type: "checkpoint", checkpointId: `${UNIT3_FLOOR9_CUE_PREFIX}${name}`, advanceMode: "auto" });
 
 const sequence = (id: string, title: string, steps: StoryStep[], extra: Partial<StorySequence> = {}): StorySequence => ({
@@ -313,6 +316,7 @@ export const UNIT3_FLOOR9_FINAL_STORY = sequence("unit3-floor9-final", "돌아�
   stage("resonance-purple", 900), // 인영 위치에 보랏빛 VFX가 약하게
   d("deneb", "default", "무슨 말을 하려는 건지, 듣고 싶어요."),
   stage("resonance-reach", 1600), // 손의 푸른빛 → 가슴까지 천천히
+  cue("noise-low"),
   stage("resonance-link", 1400), // 반투명 검은 레이어, 잡음 낮게
   stage("resonance-voice-1", 2600),
   stage("resonance-link", 900), // 잠시 정적

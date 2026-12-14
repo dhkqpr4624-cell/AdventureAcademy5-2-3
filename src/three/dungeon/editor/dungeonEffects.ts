@@ -235,7 +235,8 @@ void main(){
 type Particle = { alive: boolean; kind: 0 | 1; x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; grow: number; spin: number; spinV: number };
 export type WorldEmitter = { emitter: DungeonEmitter; position: THREE.Vector3; fireCarry: number; smokeCarry: number };
 
-export const FIRE_SMOKE_LIMITS = { maxParticles: 900, spawnDistance: 75, drawDistance: 110 } as const;
+/** Phase 10 hotfix (stutter): fewer particles, nearer spawning, and no quads right in front of the camera (fill rate). */
+export const FIRE_SMOKE_LIMITS = { maxParticles: 600, spawnDistance: 62, drawDistance: 100, nearFade: 4 } as const;
 
 /** Shared particle pool for every emitter of one dungeon visual. Add `object` to the scene; call update() per frame. */
 export class FireSmokeSystem {
@@ -248,6 +249,7 @@ export class FireSmokeSystem {
   private readonly textures: THREE.Texture[];
   emitters: WorldEmitter[] = [];
   private seed = 1;
+  private hint = 0;
   private last = -1;
 
   constructor() {
@@ -296,7 +298,13 @@ export class FireSmokeSystem {
   private random() { this.seed = (this.seed * 16807) % 2147483647; return (this.seed - 1) / 2147483646; }
 
   private spawn(kind: 0 | 1, at: THREE.Vector3, emitter: DungeonEmitter) {
-    const particle = this.pool.find((candidate) => !candidate.alive);
+    // free-slot search from a rotating hint (O(1) on average instead of scanning the pool)
+    let particle: Particle | null = null;
+    for (let tries = 0; tries < this.pool.length; tries += 1) {
+      const candidate = this.pool[this.hint];
+      this.hint = (this.hint + 1) % this.pool.length;
+      if (!candidate.alive) { particle = candidate; break; }
+    }
     if (!particle) return;
     const r = this.random, size = kind === 0 ? emitter.fireSize : emitter.smokeSize;
     const spread = kind === 0 ? size * 0.28 : size * 0.18;
@@ -331,9 +339,12 @@ export class FireSmokeSystem {
       if (p.kind === 1) { p.vx += 0.12 * dt; p.vy *= 1 - 0.08 * dt; } // smoke drifts and slows
       p.spin += p.spinV * dt;
       const dx = p.x - cam.x, dy = p.y - cam.y, dz = p.z - cam.z;
-      if (dx * dx + dy * dy + dz * dz > far2) continue;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > far2) continue;
       const t = p.age / p.life;
-      const alpha = p.kind === 0 ? Math.min(1, t * 6) * (1 - t * 0.85) : Math.min(1, t * 3) * (1 - t) * 0.9;
+      let alpha = p.kind === 0 ? Math.min(1, t * 6) * (1 - t * 0.85) : Math.min(1, t * 3) * (1 - t) * 0.9;
+      const near = FIRE_SMOKE_LIMITS.nearFade;
+      if (d2 < near * near) { alpha *= Math.sqrt(d2) / near; if (alpha < 0.02) continue; }
       const size = p.size * (1 + p.grow * t);
       const attrs = this.attributes[p.kind];
       const i = counts[p.kind]++;

@@ -35,7 +35,7 @@ import {
 } from "./unit3Floor9";
 import {
   UNIT3_FLOOR9_FINAL_STORY, UNIT3_FLOOR9_POST_EVENTS_STORY, UNIT3_FLOOR9_RESCUE_AFTER_STORY, UNIT3_FLOOR9_RESCUE_INTRO_STORY, UNIT3_FLOOR9_SKY_LOOK_CUE,
-  UNIT3_FLOOR9_SKY_LOOK_MS, UNIT3_FLOOR9_STAGE_ID, UNIT3_FLOOR9_START_STORY, UNIT3_FLOOR9_STORY_ROOM_STORIES,
+  UNIT3_FLOOR9_SKY_LOOK_MS, UNIT3_FLOOR9_SKY_LOOK_RAMP_MS, UNIT3_FLOOR9_STAGE_ID, UNIT3_FLOOR9_START_STORY, UNIT3_FLOOR9_STORY_ROOM_STORIES,
 } from "../../data/chapter3/floor9Stories";
 import { Unit3Floor9Stage, UNIT3_FLOOR9_PORTRAIT_URLS, UNIT3_FLOOR9_STAGE_IMAGE_URLS } from "./Unit3Floor9Stage";
 import { handleUnit3Floor9Cue, preloadUnit3Floor9Sfx, stopUnit3Floor9Sfx } from "./floor9Sfx";
@@ -325,7 +325,7 @@ UNIT3_STORY_FLOORS[UNIT3_FLOOR9_ID] = {
   stageId: UNIT3_FLOOR9_STAGE_ID,
   renderStage: (phase) => <Unit3Floor9Stage phase={phase} />,
   onCheckpoint: (checkpointId) => {
-    if (checkpointId === UNIT3_FLOOR9_SKY_LOOK_CUE) requestUnit3Floor9SkyLook(UNIT3_FLOOR9_SKY_LOOK_MS);
+    if (checkpointId === UNIT3_FLOOR9_SKY_LOOK_CUE) requestUnit3Floor9SkyLook(UNIT3_FLOOR9_SKY_LOOK_MS, UNIT3_FLOOR9_SKY_LOOK_RAMP_MS);
     else handleUnit3Floor9Cue(checkpointId);
   },
   afterFightMessage: "아이를 무사히 구했다. 이동할 길을 선택하자.",

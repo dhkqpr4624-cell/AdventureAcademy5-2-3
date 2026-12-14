@@ -21,6 +21,8 @@ import { MONSTER_VISUAL_DEFINITIONS } from "./game/monster/monsterDefinitions";
 import * as floor9Stories from "./data/chapter3/floor9Stories";
 import { UNIT3_FLOOR9_CENTER_TEXTS, UNIT3_FLOOR9_STAGE_PHASES } from "./game/chapter3/Unit3Floor9Stage";
 import { BGM_URLS } from "./game/audioBgm";
+import { UNIT3_FLOOR9_SFX } from "./game/chapter3/floor9Sfx";
+import { FIRE_SMOKE_LIMITS } from "./three/dungeon/editor/dungeonEffects";
 import { DUNGEON_EDITOR_TARGETS, ownDataFiles, parseDungeonVisualOverride } from "./three/dungeon/editor/dungeonEditorData";
 import { resolveDungeonScene } from "./three/dungeon/editor/dungeonSceneResolver";
 import { createSizeOf } from "./three/dungeon/editor/dungeonVisualRuntime";
@@ -101,6 +103,11 @@ export function runChapter3Phase10Checks(): void {
   for (const id of Object.values(UNIT3_FLOOR9_MONSTER_IDS)) assert(MONSTER_VISUAL_DEFINITIONS[id]?.image.includes("floor9/monsters/"), `monster ${id}`);
   assert(MONSTER_VISUAL_DEFINITIONS[UNIT3_FLOOR9_MONSTER_IDS.armed].name === "총을 든 검은 형체" && MONSTER_VISUAL_DEFINITIONS[UNIT3_FLOOR9_MONSTER_IDS.shellfire].name === "포화의 그림자", "monster names");
   assert(BGM_URLS["unit3-dungeon9"].endsWith("bgm/unit3-dungeon9.wav"), "Dungeon9_BGM track");
+
+  /* ---------------- Phase 10 hotfix: sounds, sky look, limits */
+  assert(UNIT3_FLOOR9_SFX.scream.endsWith("unit3-f9/boss-scream.mp3") && UNIT3_FLOOR9_SFX.magicClash.endsWith("unit3-f9/magic-clash.mp3") && !("impact" in UNIT3_FLOOR9_SFX), "supplied scream / 마법 상충 SFX, no shield-break impact");
+  assert(floor9Stories.UNIT3_FLOOR9_SKY_LOOK_HOLD_MS >= 2000 && floor9Stories.UNIT3_FLOOR9_SKY_LOOK_HOLD_MS <= 3000 && floor9Stories.UNIT3_FLOOR9_SKY_LOOK_RAMP_MS > 700, "sky look: slower ramps, 2–3 s hold");
+  assert(FIRE_SMOKE_LIMITS.maxParticles <= 600, "particle cap");
 
   /* ---------------- C/D · story structure (lines still to paste are counted, never hidden) */
   const sequences = Object.values(floor9Stories).filter((value): value is StorySequence => Boolean(value && typeof value === "object" && "scenes" in (value as object)));

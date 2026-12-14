@@ -10,6 +10,7 @@ import {
 import { resolveDungeonScene, type ResolvedPlacement, type ResolvedScene, type SizeOf } from "./dungeonSceneResolver";
 import { instantiateModel, loadModel, type LoadedModel } from "./modelLoader";
 import { FireSmokeSystem, anchorPoint, applyTextureSky, createDecalMesh } from "./dungeonEffects";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
  * Phase 9B / Hotfix 1 · applies a dungeon's editor data (dungeon.json) to its Gyeongseong street — used by the game
@@ -292,7 +293,7 @@ export type AttachedDungeonVisual = {
   objects: Map<string, THREE.Group>;
   ready: Promise<void>;
   /** Phase 10: decal / emitter diagnostics (ids of decals with no surface found: re-placement needed) */
-  effects: { decals: number; emitters: number; unsnapped: string[]; system: FireSmokeSystem | null };
+  effects: { decals: number; emitters: number; unsnapped: string[]; system: FireSmokeSystem | null; batches: number };
   update: (camera: THREE.Camera) => void;
   dispose: () => void;
 };
@@ -354,7 +355,7 @@ export function attachDungeonVisual(
   })();
 
   // Phase 10: crack decals + fire / smoke emitters on the placed objects (data streets)
-  const effects: AttachedDungeonVisual["effects"] = { decals: 0, emitters: 0, unsnapped: [], system: null };
+  const effects: AttachedDungeonVisual["effects"] = { decals: 0, emitters: 0, unsnapped: [], system: null, batches: 0 };
   const decalMaterials = new Map<string, THREE.Material>();
   const decalMeshes: THREE.Mesh[] = [];
   const effectsReady = presetsReady.then(() => {
@@ -390,11 +391,38 @@ export function attachDungeonVisual(
       }
       effects.system = system;
     }
+    // Phase 10 hotfix (stutter): the game never moves placed objects, so the decals are baked into ONE mesh per
+    // material (texture / opacity / glow): ~90 decal draw calls → a handful. Unsnapped decals stay hidden (left out).
+    const groups = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    for (const mesh of decalMeshes) {
+      mesh.updateMatrixWorld(true);
+      if (mesh.userData.decalSnapped !== false) {
+        const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+        const list = groups.get(mesh.material as THREE.Material) ?? [];
+        list.push(geometry);
+        groups.set(mesh.material as THREE.Material, list);
+      }
+      mesh.removeFromParent();
+    }
+    decalMeshes.length = 0;
+    for (const [material, geometries] of groups) {
+      const merged = mergeGeometries(geometries, false);
+      geometries.forEach((geometry) => geometry.dispose());
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, material);
+      mesh.renderOrder = 2;
+      mesh.userData.noToon = true;
+      mesh.userData.decalBatch = true;
+      env.root.add(mesh);
+      added.push(mesh);
+      effects.batches += 1;
+    }
     if (effects.unsnapped.length) console.warn("[DungeonEditor] decals without a surface (model replaced?) — re-place them:", effects.unsnapped);
   });
 
-  const position = new THREE.Vector3();
-  const decalRange2 = 110 * 110;
+  // Phase 10 hotfix (stutter): distance culling of the (static) objects every 6th frame from cached positions
+  const culledPositions = new Map<THREE.Object3D, THREE.Vector3>();
+  let cullFrame = 0;
   return {
     roomGroups,
     get scene() { return scene; },
@@ -402,13 +430,13 @@ export function attachDungeonVisual(
     effects,
     ready: Promise.all([replacementsReady, presetsReady, effectsReady]).then(() => undefined),
     update: (camera) => {
-      for (const object of culled) {
-        object.getWorldPosition(position);
-        object.visible = position.distanceTo(camera.position) < (object.userData.holder.userData.cull as number);
-      }
-      for (const mesh of decalMeshes) {
-        mesh.getWorldPosition(position);
-        mesh.visible = mesh.userData.decalSnapped !== false && position.distanceToSquared(camera.position) < decalRange2;
+      cullFrame += 1;
+      if (cullFrame % 6 === 1) {
+        for (const object of culled) {
+          let at = culledPositions.get(object);
+          if (!at) { at = object.getWorldPosition(new THREE.Vector3()); culledPositions.set(object, at); }
+          object.visible = at.distanceTo(camera.position) < (object.userData.holder.userData.cull as number);
+        }
       }
       effects.system?.update(camera, performance.now());
     },

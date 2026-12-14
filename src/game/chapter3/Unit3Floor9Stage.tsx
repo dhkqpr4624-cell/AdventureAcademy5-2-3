@@ -158,10 +158,10 @@ export function Unit3Floor9Stage({ phase }: { phase: string }) {
         </>}
       </div>
       <div className="u3f1-stage-frame u3f9-frame">
-        <img className={`u3f1-stage-illust u3f9-alley ${spec.alley && !spec.layer ? "is-current" : ""}`} src={UNIT3_FLOOR9_ILLUST.alley} alt="" draggable={false} />
+        <img className={`u3f1-stage-illust u3f9-alley ${spec.alley && !spec.layer ? "is-current" : ""}`} src={UNIT3_FLOOR9_ILLUST.alley} alt="" draggable={false} decoding="async" />
         {PLAIN_LAYERS.filter((layer) => layer !== "alley").map((layer) => (
           <img key={layer} className={`u3f1-stage-illust u3f9-illust is-${layer} ${spec.layer === layer ? "is-current" : ""} ${spec.layer === layer && spec.dim ? "is-dimmed" : ""}`}
-            src={UNIT3_FLOOR9_ILLUST[layer]} alt="" draggable={false} />
+            src={UNIT3_FLOOR9_ILLUST[layer]} alt="" draggable={false} decoding="async" />
         ))}
         {/* resonance (D9_Resonance already shows the figure: no extra PNG) */}
         <div className={`u3f9-resonance ${spec.resonance ? `is-${spec.resonance}` : ""}`} data-testid="u3f9-resonance" data-state={spec.resonance ?? "none"}>
@@ -176,7 +176,7 @@ export function Unit3Floor9Stage({ phase }: { phase: string }) {
         {/* 검은 인영 (3D view / alley) — never attacks, no HP bar, no combat UI */}
         <div className={`u3f9-figure-box ${spec.figure ? `is-${spec.figure}` : ""} ${spec.alley ? "is-alley" : ""}`} data-testid="u3f9-figure" data-state={spec.figure ?? "none"}>
           <div className="u3f9-figure-glow" />
-          <img className="u3f9-figure" src={UNIT3_FLOOR9_FIGURE} alt="" draggable={false} />
+          <img className="u3f9-figure" src={UNIT3_FLOOR9_FIGURE} alt="" draggable={false} decoding="async" />
           {(spec.figure === "distort" || spec.figure === "fade") && (
             <GridSprite className="u3f9-dark-energy" src={DARK_ENERGY_SHEET} cols={4} rows={3} frames={12} fps={10} frameW={40} frameH={32} scale={4} loop />
           )}
@@ -184,7 +184,7 @@ export function Unit3Floor9Stage({ phase }: { phase: string }) {
         </div>
         {(Object.keys(UNIT3_FLOOR9_MAPS) as MapId[]).map((id) => (
           <div key={id} className={`u3f9-map ${spec.map === id ? "is-current" : ""}`} data-testid={`u3f9-map-${id}`}>
-            <img src={UNIT3_FLOOR9_MAPS[id]} alt="" draggable={false} />
+            <img src={UNIT3_FLOOR9_MAPS[id]} alt="" draggable={false} decoding="async" />
           </div>
         ))}
       </div>

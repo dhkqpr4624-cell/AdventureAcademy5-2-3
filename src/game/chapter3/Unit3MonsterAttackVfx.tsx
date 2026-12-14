@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { UNIT3_MONSTER_IDS } from "./unit3Floor1";
 import { UNIT3_FLOOR2_MONSTER_IDS } from "./unit3Floor2";
 import { UNIT3_FLOOR3_MONSTER_IDS } from "./unit3Floor3";
@@ -58,17 +58,26 @@ export function getUnit3MonsterDefeatVfx(monsterId: string): string | null {
   return DEFEAT_VFX_BY_MONSTER[monsterId] ?? null;
 }
 
+/**
+ * Phase 10 hotfix: the strip is removed once — when its CSS animation ends, or by the timer (whichever comes first).
+ * The timer used to depend on `onDone`, a new function on every DungeonScreen render, so each combat re-render
+ * (HP, floating text, messages) restarted it and the last frame could stay up until "무엇을 할까?". The timer now
+ * starts once per strip; DungeonScreen also clears the strip whenever the command menu opens.
+ */
 export function Unit3MonsterAttackVfx({ vfxId, onDone }: { vfxId: string; onDone: () => void }) {
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
   useEffect(() => {
-    const timer = window.setTimeout(onDone, UNIT3_MONSTER_ATTACK_VFX_MS + 60);
+    const timer = window.setTimeout(() => onDoneRef.current(), UNIT3_MONSTER_ATTACK_VFX_MS + 60);
     return () => window.clearTimeout(timer);
-  }, [onDone]);
+  }, [vfxId]);
   const name = vfxId.split("/").pop();
   return (
     <div
       className={`unit3-monster-vfx vfx-${name}`}
       data-vfx={vfxId}
       style={{ backgroundImage: `url(${base}/${vfxId}.png)`, animationDuration: `${UNIT3_MONSTER_ATTACK_VFX_MS}ms` }}
+      onAnimationEnd={() => onDoneRef.current()}
       aria-hidden="true"
     />
   );
