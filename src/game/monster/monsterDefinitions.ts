@@ -110,6 +110,9 @@ export const MONSTER_VISUAL_DEFINITIONS: Readonly<
   // Unit 3 Floor 8 (Phase 9) — enemies made by the dungeon, not people (supplied artwork, transparent full canvas).
   "unit3-f8-trusteeship-hand": { id: "unit3-f8-trusteeship-hand", name: "신탁통치의 손길", image: `${import.meta.env.BASE_URL}assets/chapter3/floor8/monsters/trusteeship-hand.png`, displayScale: 1.24, aspectRatio: 1, anchor: [0, -0.04, 0] },
   "unit3-f8-parallel-38": { id: "unit3-f8-parallel-38", name: "38도선", image: `${import.meta.env.BASE_URL}assets/chapter3/floor8/monsters/parallel-38.png`, displayScale: 1.32, aspectRatio: 1261 / 1247, anchor: [0, -0.04, 0] },
+  // Phase 10 (Unit 3 Floor 9): dungeon-made shadow monsters (not soldiers, not victims) — supplied PNGs.
+  "unit3-f9-armed-black-figure": { id: "unit3-f9-armed-black-figure", name: "총을 든 검은 형체", image: `${import.meta.env.BASE_URL}assets/chapter3/floor9/monsters/armed-black-figure.png`, displayScale: 1.28, aspectRatio: 1, anchor: [0, -0.04, 0] },
+  "unit3-f9-shadow-of-shellfire": { id: "unit3-f9-shadow-of-shellfire", name: "포화의 그림자", image: `${import.meta.env.BASE_URL}assets/chapter3/floor9/monsters/shadow-of-shellfire.png`, displayScale: 1.5, aspectRatio: 1536 / 1024, anchor: [0, -0.04, 0] },
   "dungeon9-corrupted-citizen": { id: "dungeon9-corrupted-citizen", name: "균열 침식 대한제국 시민", image: `${import.meta.env.BASE_URL}assets/dungeon9/corrupted-korean-empire-citizen.png`, displayScale: 1.15, aspectRatio: 1774 / 887, anchor: [0, 0, 0] },
 };
 

@@ -9,6 +9,7 @@ import {
 } from "./dungeonEditorData";
 import { resolveDungeonScene, type ResolvedPlacement, type ResolvedScene, type SizeOf } from "./dungeonSceneResolver";
 import { instantiateModel, loadModel, type LoadedModel } from "./modelLoader";
+import { FireSmokeSystem, anchorPoint, applyTextureSky, createDecalMesh } from "./dungeonEffects";
 
 /**
  * Phase 9B / Hotfix 1 · applies a dungeon's editor data (dungeon.json) to its Gyeongseong street — used by the game
@@ -24,7 +25,8 @@ import { instantiateModel, loadModel, type LoadedModel } from "./modelLoader";
  * Nothing here touches the room graph, cameras, monsters, events or combat. Missing / broken models are skipped
  * (logged), so a bad file can never stop the dungeon.
  */
-export type AssetUrl = (asset: DungeonEditorAsset, path: string) => string;
+/** `asset` null = a file of the dungeon itself (sky / decal textures) */
+export type AssetUrl = (asset: DungeonEditorAsset | null, path: string) => string;
 export type VisualSource = { data: DungeonVisualOverride; urlOf: AssetUrl; cacheTag: string };
 
 /* ------------------------------------------------------------------ data source (server file / Test Play) */
@@ -46,11 +48,18 @@ export function loadDeployedDungeonVisual(dungeonId: string, force = false): Pro
       if (!response.ok) return null;
       const parsed = parseDungeonVisualOverride(await response.json(), dungeonId);
       if (!parsed.ok) { console.warn("[DungeonEditor] dungeon.json ignored:", parsed.errors); return null; }
-      return { data: parsed.data, urlOf: (_asset: DungeonEditorAsset, path: string) => `${base}${path}`, cacheTag: `server:${base}` };
+      return { data: parsed.data, urlOf: (asset: DungeonEditorAsset | null, path: string) => `${assetFolderUrl(asset) ?? base}${path}`, cacheTag: `server:${base}` };
     })
     .catch(() => null);
   serverCache.set(dungeonId, promise);
   return promise;
+}
+
+/** Phase 10: folder URL of an asset shared from another dungeon (`asset.library`), else null (own folder). */
+export function assetFolderUrl(asset: Pick<DungeonEditorAsset, "library"> | null | undefined): string | null {
+  if (!asset?.library) return null;
+  const library = getDungeonEditorTarget(asset.library);
+  return library ? `${import.meta.env.BASE_URL}${library.folder}/` : null;
 }
 
 /* ------------------------------------------------------------------ model access */
@@ -150,7 +159,7 @@ const sunVector = (settings: Pick<DungeonEnvironmentSettings, "sunAzimuth" | "su
   return new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
 };
 
-export function applyDungeonEnvironment(env: Pick<GyeongseongEnvironment, "lights" | "fog" | "background" | "root"> & Partial<Pick<GyeongseongEnvironment, "skyMesh" | "ground">>, settings: DungeonEnvironmentSettings) {
+export function applyDungeonEnvironment(env: Pick<GyeongseongEnvironment, "lights" | "fog" | "background" | "root"> & Partial<Pick<GyeongseongEnvironment, "skyMesh" | "ground">>, settings: DungeonEnvironmentSettings, fileUrl?: (path: string) => string) {
   const { hemisphere, sun, sky } = env.lights;
   hemisphere.color.set(settings.ambientColor);
   hemisphere.groundColor.set(settings.ambientGroundColor);
@@ -181,6 +190,8 @@ export function applyDungeonEnvironment(env: Pick<GyeongseongEnvironment, "light
       (sunset.uniforms.glow.value as THREE.Color).set(settings.sunGlow ?? "#000000");
       (sunset.uniforms.sunDir.value as THREE.Vector3).copy(sunVector(settings));
       skyMesh.material = sunset;
+    } else if (settings.sky === "texture" && fileUrl && applyTextureSky(skyMesh, settings, fileUrl)) {
+      // Phase 10: panorama sky (Dungeon 9)
     } else if (skyMesh.userData.originalMaterial) skyMesh.material = skyMesh.userData.originalMaterial as THREE.Material;
     skyMesh.visible = settings.sky !== "none";
   } else sky.visible = settings.sky !== "none";
@@ -188,7 +199,7 @@ export function applyDungeonEnvironment(env: Pick<GyeongseongEnvironment, "light
   env.fog.color.set(settings.fogColor);
   env.fog.near = settings.fogNear;
   env.fog.far = settings.fogFar;
-  env.background.set(settings.sky === "sunset" ? settings.fogColor : settings.skyHorizon);
+  env.background.set(settings.sky === "sunset" || settings.sky === "texture" ? settings.fogColor : settings.skyHorizon);
 }
 
 /** Fits a replacement model into a planner building slot (normalised: height 1 / the old footprint at height 1). */
@@ -280,6 +291,8 @@ export type AttachedDungeonVisual = {
   scene: ResolvedScene | null;
   objects: Map<string, THREE.Group>;
   ready: Promise<void>;
+  /** Phase 10: decal / emitter diagnostics (ids of decals with no surface found: re-placement needed) */
+  effects: { decals: number; emitters: number; unsnapped: string[]; system: FireSmokeSystem | null };
   update: (camera: THREE.Camera) => void;
   dispose: () => void;
 };
@@ -298,7 +311,7 @@ export function attachDungeonVisual(
   const added: THREE.Object3D[] = [];
   const roomGroups = new Map<string, THREE.Group>();
   const objects = new Map<string, THREE.Group>();
-  applyDungeonEnvironment(env, source.data.environment);
+  applyDungeonEnvironment(env, source.data.environment, (path) => source.urlOf(null, path));
   const dataStreet = source.data.streetMode === "data";
   env.street.visible = !dataStreet;
   let scene: ResolvedScene | null = null;
@@ -340,20 +353,70 @@ export function attachDungeonVisual(
     }));
   })();
 
+  // Phase 10: crack decals + fire / smoke emitters on the placed objects (data streets)
+  const effects: AttachedDungeonVisual["effects"] = { decals: 0, emitters: 0, unsnapped: [], system: null };
+  const decalMaterials = new Map<string, THREE.Material>();
+  const decalMeshes: THREE.Mesh[] = [];
+  const effectsReady = presetsReady.then(() => {
+    if (disposed || !scene) return;
+    const decals = source.data.decals ?? [];
+    const emitters = source.data.emitters ?? [];
+    if (!decals.length && !emitters.length) return;
+    const placementsOf = (objectId: string, place?: string) => scene!.placements.filter((placement) => !placement.suppressed && placement.object.id === objectId && (!place || placement.scopeKey === place));
+    for (const decal of decals) {
+      for (const placement of placementsOf(decal.objectId, decal.place)) {
+        const frame = objects.get(placement.key);
+        const holder = frame?.userData.holder as THREE.Object3D | undefined;
+        if (!frame || !holder) continue;
+        const created = createDecalMesh(decal, { frame, holder }, (path) => source.urlOf(null, path), decalMaterials);
+        decalMeshes.push(created.mesh);
+        effects.decals += 1;
+        if (!created.mesh.userData.decalSnapped && !effects.unsnapped.includes(decal.id)) effects.unsnapped.push(decal.id);
+      }
+    }
+    if (emitters.some((emitter) => emitter.enabled)) {
+      const system = new FireSmokeSystem();
+      env.root.add(system.object);
+      added.push(system.object);
+      for (const emitter of emitters) {
+        for (const placement of placementsOf(emitter.objectId, emitter.place)) {
+          const frame = objects.get(placement.key);
+          const holder = frame?.userData.holder as THREE.Object3D | undefined;
+          if (!frame || !holder) continue;
+          frame.updateMatrixWorld(true);
+          system.emitters.push({ emitter, position: anchorPoint(holder, emitter.position).applyMatrix4(frame.matrixWorld), fireCarry: 0, smokeCarry: 0 });
+          effects.emitters += 1;
+        }
+      }
+      effects.system = system;
+    }
+    if (effects.unsnapped.length) console.warn("[DungeonEditor] decals without a surface (model replaced?) — re-place them:", effects.unsnapped);
+  });
+
   const position = new THREE.Vector3();
+  const decalRange2 = 110 * 110;
   return {
     roomGroups,
     get scene() { return scene; },
     objects,
-    ready: Promise.all([replacementsReady, presetsReady]).then(() => undefined),
+    effects,
+    ready: Promise.all([replacementsReady, presetsReady, effectsReady]).then(() => undefined),
     update: (camera) => {
       for (const object of culled) {
         object.getWorldPosition(position);
         object.visible = position.distanceTo(camera.position) < (object.userData.holder.userData.cull as number);
       }
+      for (const mesh of decalMeshes) {
+        mesh.getWorldPosition(position);
+        mesh.visible = mesh.userData.decalSnapped !== false && position.distanceToSquared(camera.position) < decalRange2;
+      }
+      effects.system?.update(camera, performance.now());
     },
     dispose: () => {
       disposed = true;
+      effects.system?.dispose();
+      effects.system = null;
+      decalMaterials.forEach((material) => material.dispose());
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
       const collect = (root: THREE.Object3D) => root.traverse((object) => {
@@ -389,6 +452,8 @@ export async function attachDeployedDungeonVisual(env: GyeongseongEnvironment, m
       suppressed: attached.scene?.placements.filter((placement) => placement.suppressed).map((placement) => `${placement.key}:${placement.suppressed}`) ?? [],
       objectAssets: Object.fromEntries((attached.scene?.placements ?? []).filter((placement) => !placement.suppressed).map((placement) => [placement.key, placement.object.asset])),
       streetVisible: env.street.visible,
+      decals: attached.effects.decals, emitters: attached.effects.emitters, unsnappedDecals: attached.effects.unsnapped,
+      sky: source.data.environment.sky,
     };
   });
   return attached;

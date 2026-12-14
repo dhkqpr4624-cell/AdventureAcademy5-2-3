@@ -703,3 +703,91 @@
 @keyframes u3f8-trace { from { transform: translate(-50%, -50%) scale(0.9); } to { transform: translate(-50%, -50%) scale(1.15); } }
 .u3f8-svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .u3f8-north-label.is-shown, .u3f8-figure-glow, .u3f8-trace.is-shown { animation: none; } }
+
+/* ===== Phase 10: Unit 3 Floor 9 stage (6·25 전쟁과 남겨진 사람들) ===== */
+.u3f9-stage.is-overlay-only { background: transparent; }
+.u3f9-stage.is-blackout { background: #000; transition: opacity 500ms ease, background 500ms ease; }
+.u3f9-stage .u3f1-stage-illust.is-current { box-shadow: none; filter: drop-shadow(0 16px 34px rgba(0, 0, 0, 0.55)); }
+.u3f9-stage .u3f1-stage-illust.is-dimmed { filter: brightness(0.42) saturate(0.8); }
+.u3f9-stage .u4-caption { position: fixed; z-index: 1001; left: max(18px, env(safe-area-inset-left)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 64px); }
+.u3f9-map { position: absolute; top: -8%; bottom: -8%; left: 50%; aspect-ratio: 1024 / 1536; transform: translateX(-50%); opacity: 0; transition: opacity 750ms ease; }
+.u3f9-map.is-current { opacity: 1; }
+.u3f9-map > img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.55)); }
+/* black fog in front of the 3D view */
+.u3f9-fog { position: absolute; inset: 0; opacity: 0; transition: opacity 1400ms ease; pointer-events: none;
+  background: radial-gradient(ellipse 80% 70% at 50% 55%, rgba(8, 4, 14, 0.25), rgba(6, 3, 10, 0.88) 78%); }
+.u3f9-fog.is-shown { opacity: 0.92; }
+.u3f9-fog-sprite { position: absolute; bottom: 4%; opacity: 0.7; image-rendering: pixelated; }
+.u3f9-fog-sprite.is-left { left: -360px; }
+.u3f9-fog-sprite.is-right { right: -360px; transform: scaleX(-1); }
+/* 검은 인영 */
+.u3f9-figure-box { position: absolute; left: 62%; bottom: 8%; height: 72%; aspect-ratio: 400 / 700; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity 1600ms ease; }
+.u3f9-figure-box.is-alley { left: 58%; bottom: 25%; height: 34%; }
+.u3f9-figure-box.is-in, .u3f9-figure-box.is-distort { opacity: 0.94; }
+.u3f9-figure-box.is-fade { opacity: 0; transition-duration: 2600ms; }
+.u3f9-figure-box.is-gone { opacity: 0; transition-duration: 900ms; }
+.u3f9-figure { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; filter: brightness(0.85); }
+.u3f9-figure-box.is-distort .u3f9-figure, .u3f9-figure-box.is-fade .u3f9-figure { filter: url(#u3f9-distort) brightness(0.85) drop-shadow(0 0 8px rgba(150, 80, 220, 0.6)); }
+.u3f9-figure-glow { position: absolute; inset: -12% -30%; border-radius: 50%; background: radial-gradient(ellipse 50% 55% at 50% 52%, rgba(146, 72, 214, 0.45), transparent 70%); opacity: 0; transition: opacity 1200ms ease; }
+.u3f9-figure-box.is-distort .u3f9-figure-glow, .u3f9-figure-box.is-fade .u3f9-figure-glow { opacity: 0.8; animation: u3f8-glow 2600ms ease-in-out infinite alternate; }
+.u3f9-dark-energy { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); opacity: 0.55; mix-blend-mode: screen; image-rendering: pixelated; }
+.u3f9-wisp { position: absolute; left: 50%; top: 46%; width: 34%; height: 6%; border-radius: 50%; opacity: 0; background: radial-gradient(ellipse at 30% 50%, rgba(10, 6, 16, 0.95), rgba(60, 24, 96, 0.45) 55%, transparent 75%); filter: blur(1.5px); }
+.u3f9-wisp.is-shown { animation: u3f8-wisp 2600ms ease-in both; }
+/* sharp-noise screen edges (no full-screen flash) */
+.u3f9-edges { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 900ms ease;
+  background: radial-gradient(ellipse 72% 66% at 50% 50%, transparent 55%, rgba(40, 0, 18, 0.55) 80%, rgba(8, 0, 6, 0.92) 100%); }
+.u3f9-edges.is-level-2 { opacity: 1; animation: u3f9-edges-noise 180ms steps(2) infinite; }
+.u3f9-edges.is-level-1 { opacity: 0.45; transition-duration: 2200ms; }
+@keyframes u3f9-edges-noise { from { filter: contrast(1.1); transform: translate(0.3%, -0.2%); } to { filter: contrast(1.35); transform: translate(-0.3%, 0.2%); } }
+html.u3f9-shake .dungeon-scene, html.u3f9-shake .u3f9-frame { animation: u3f9-shake 320ms linear 3; }
+@keyframes u3f9-shake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-7px, 4px); } 40% { transform: translate(6px, -5px); } 60% { transform: translate(-5px, -3px); } 80% { transform: translate(4px, 5px); } }
+html.u3f9-shake .u3f9-frame { animation-name: u3f9-shake-frame; }
+@keyframes u3f9-shake-frame { 0%, 100% { transform: translate(-50%, -50%); } 25% { transform: translate(calc(-50% - 7px), calc(-50% + 4px)); } 50% { transform: translate(calc(-50% + 6px), calc(-50% - 5px)); } 75% { transform: translate(calc(-50% - 4px), calc(-50% + 3px)); } }
+/* center texts: above the dialogue box (34 % of the screen height) */
+.u3f9-center { position: fixed; z-index: 1002; left: 50%; top: 34%; transform: translate(-50%, -50%); margin: 0; font-size: clamp(1.5rem, 3.6vw, 2.4rem); letter-spacing: 0.22em; white-space: nowrap; opacity: 0; pointer-events: none; }
+.u3f9-center.is-shown { animation: u3f9-center-in 700ms ease-out both; }
+.u3f9-center.is-blue { color: rgba(214, 228, 255, 0.95); text-shadow: 0 0 12px rgba(110, 160, 255, 0.95), 0 0 26px rgba(70, 120, 255, 0.6); filter: blur(0.7px); }
+.u3f9-center.is-red { color: #ff3b46; text-shadow: 0 0 10px rgba(255, 30, 50, 0.85), 0 0 2px #000; font-weight: 800; }
+.u3f9-center.is-voice { color: rgba(230, 214, 255, 0.92); text-shadow: 0 0 12px rgba(150, 80, 230, 0.9); font-style: italic; }
+.u3f9-center.is-red.is-shown { animation: u3f9-center-in 500ms ease-out both, u3f9-jitter 140ms steps(2) 600ms infinite; }
+@keyframes u3f9-center-in { from { opacity: 0; filter: blur(4px); } to { opacity: 1; } }
+@keyframes u3f9-jitter { from { transform: translate(calc(-50% + 1px), -50%); } to { transform: translate(calc(-50% - 1px), calc(-50% + 1px)); } }
+/* resonance VFX (normalised image coordinates inside the frame) */
+.u3f9-resonance { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 900ms ease; }
+.u3f9-resonance.is-purple, .u3f9-resonance.is-reach, .u3f9-resonance.is-link, .u3f9-resonance.is-unstable, .u3f9-resonance.is-gather { opacity: 1; }
+.u3f9-dark-layer { position: absolute; inset: 0; background: rgba(12, 4, 22, 0); border-radius: 4px; transition: background 1600ms ease; }
+.u3f9-resonance.is-link .u3f9-dark-layer, .u3f9-resonance.is-unstable .u3f9-dark-layer { background: rgba(12, 4, 22, 0.32); }
+/* step visibility: purple only → + hand glow and the link growing → … */
+.u3f9-hand-glow, .u3f9-link { opacity: 0; transition: opacity 900ms ease; }
+.u3f9-resonance.is-reach .u3f9-hand-glow, .u3f9-resonance.is-link .u3f9-hand-glow, .u3f9-resonance.is-unstable .u3f9-hand-glow, .u3f9-resonance.is-gather .u3f9-hand-glow,
+.u3f9-resonance.is-reach .u3f9-link, .u3f9-resonance.is-link .u3f9-link, .u3f9-resonance.is-unstable .u3f9-link, .u3f9-resonance.is-gather .u3f9-link { opacity: 1; }
+.u3f9-resonance.is-reach .u3f9-link { clip-path: inset(0 0 0 0); animation: u3f9-reach 1500ms ease-out both, u3f9-link 900ms ease-in-out 1500ms infinite alternate; }
+@keyframes u3f9-reach { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.u3f9-chest-glow { opacity: 0.55; }
+.u3f9-resonance.is-unstable .u3f9-chest-glow, .u3f9-resonance.is-gather .u3f9-chest-glow { opacity: 1; width: 17%; }
+.u3f9-resonance.is-gather .u3f9-dark-layer { background: rgba(10, 2, 18, 0.48); }
+.u3f9-hand-glow, .u3f9-chest-glow, .u3f9-gather { position: absolute; width: 11%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); mix-blend-mode: screen; }
+.u3f9-hand-glow { opacity: 0; background: radial-gradient(circle, rgba(220, 238, 255, 0.95), rgba(90, 150, 255, 0.55) 35%, transparent 70%); animation: u3f9-pulse 1400ms ease-in-out infinite alternate; }
+.u3f9-resonance.is-unstable .u3f9-hand-glow, .u3f9-resonance.is-gather .u3f9-hand-glow { animation: u3f9-flicker 170ms steps(2) infinite; }
+.u3f9-chest-glow { width: 13%; background: radial-gradient(circle, rgba(220, 150, 255, 0.75), rgba(140, 60, 220, 0.45) 40%, transparent 72%); animation: u3f9-pulse 1900ms ease-in-out infinite alternate; }
+.u3f9-link { position: absolute; height: 0.7%; transform-origin: 0 50%; border-radius: 999px; mix-blend-mode: screen;
+  background: linear-gradient(90deg, rgba(150, 200, 255, 0.95), rgba(190, 110, 255, 0.85)); box-shadow: 0 0 12px rgba(150, 120, 255, 0.9); animation: u3f9-link 900ms ease-in-out infinite alternate; }
+.u3f9-resonance.is-unstable .u3f9-link, .u3f9-resonance.is-gather .u3f9-link { animation: u3f9-link-unstable 120ms steps(2) infinite; }
+.u3f9-gather { width: 4%; opacity: 0; mix-blend-mode: normal; background: radial-gradient(circle, rgba(6, 0, 12, 0.98), rgba(40, 8, 70, 0.75) 45%, transparent 72%); transition: width 2200ms ease, opacity 1200ms ease; }
+.u3f9-resonance.is-gather .u3f9-gather { opacity: 1; width: 16%; }
+@keyframes u3f9-pulse { from { transform: translate(-50%, -50%) scale(0.9); opacity: 0.75; } to { transform: translate(-50%, -50%) scale(1.08); opacity: 1; } }
+@keyframes u3f9-flicker { from { opacity: 0.35; transform: translate(-50%, -50%) scale(0.85); } to { opacity: 1; transform: translate(-50%, -50%) scale(1.12); } }
+@keyframes u3f9-link { from { opacity: 0.65; } to { opacity: 1; } }
+@keyframes u3f9-link-unstable { from { opacity: 0.25; } to { opacity: 0.95; } }
+/* one dark shockwave from the figure toward 데네브 */
+.u3f9-shockwave { position: absolute; width: 9%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); opacity: 0; pointer-events: none;
+  background: radial-gradient(circle, transparent 40%, rgba(30, 6, 50, 0.9) 55%, rgba(120, 50, 200, 0.55) 62%, transparent 72%); }
+.u3f9-shockwave.is-shown { animation: u3f9-shockwave 900ms ease-out 1 both; }
+@keyframes u3f9-shockwave { 0% { opacity: 0.95; left: var(--u3f9-from-x); top: var(--u3f9-from-y); transform: translate(-50%, -50%) scale(0.4); } 100% { opacity: 0; left: var(--u3f9-to-x); top: var(--u3f9-to-y); transform: translate(-50%, -50%) scale(4.2); } }
+@media (prefers-reduced-motion: reduce) {
+  .u3f9-edges.is-level-2, .u3f9-center.is-red.is-shown, .u3f9-hand-glow, .u3f9-chest-glow, .u3f9-link { animation: none; }
+  html.u3f9-shake .dungeon-scene, html.u3f9-shake .u3f9-frame { animation: none; }
+}
+/* Phase 10 (G1): companions fade in during the first return from Floor 9 */
+.chapter3-base-camp-screen.is-floor9-return .base-camp-npc-view { animation: u3f9-npc-in 900ms ease-out both; }
+@keyframes u3f9-npc-in { from { opacity: 0; } to { opacity: 1; } }

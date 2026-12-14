@@ -30,6 +30,7 @@ const UNIT3_FLOOR_MONSTERS: Readonly<Record<string, readonly string[]>> = {
   "unit3-floor-5": ["unit3-f5-censorship-ink", "unit3-f5-watching-sunsa", "unit3-f5-imperial-pursuer"],
   "unit3-floor-6": ["unit3-f6-name-change-register", "unit3-f6-assimilation-enforcer"],
   "unit3-floor-8": ["unit3-f8-trusteeship-hand", "unit3-f8-parallel-38"],
+  "unit3-floor-9": ["unit3-f9-armed-black-figure", "unit3-f9-shadow-of-shellfire"],
 };
 const preloadedImages = new Set<string>();
 
@@ -98,6 +99,12 @@ export function scheduleUnit3DungeonPreload(enterableFloorIds: readonly string[]
           const stage = await import("./Unit3Floor8Stage");
           urls.push(...stage.UNIT3_FLOOR8_STAGE_IMAGE_URLS, ...stage.UNIT3_FLOOR8_PORTRAIT_URLS);
           (await import("./floor8Sfx")).preloadUnit3Floor8Sfx();
+        }
+        // Phase 10: Floor 9 illustrations, maps and portraits (download only) + its SFX.
+        if (storyFloorIds.includes("unit3-floor-9")) {
+          const stage = await import("./Unit3Floor9Stage");
+          urls.push(...stage.UNIT3_FLOOR9_STAGE_IMAGE_URLS, ...stage.UNIT3_FLOOR9_PORTRAIT_URLS);
+          (await import("./floor9Sfx")).preloadUnit3Floor9Sfx();
         }
         for (const url of urls) {
           if (cancelled) return;

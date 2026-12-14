@@ -112,10 +112,14 @@ export const CHAPTER3_BASE_CAMP_LUNA_X = 1565;
  */
 export const CHAPTER3_BASE_CAMP_ARON_X = 130;
 export const CHAPTER3_BASE_CAMP_THEO_X = 270;
-export function createChapter3BaseCampNpcs(options: { kaf?: boolean; luna?: boolean; aronTheo?: boolean } = {}): BaseCampNpcView[] {
+/** `aron` / `theo` default to `aronTheo` (Phase 10: the Floor 9 return scene shows 테오 before 아론). */
+export function createChapter3BaseCampNpcs(options: { kaf?: boolean; luna?: boolean; aronTheo?: boolean; aron?: boolean; theo?: boolean } = {}): BaseCampNpcView[] {
+  const aron = options.aron ?? options.aronTheo, theo = options.theo ?? options.aronTheo;
   return [
-    ...(options.aronTheo ? [
+    ...(aron ? [
       { id: "aron", displayName: "아론", displayRole: "정예 요원", placement: placement("aron", CHAPTER3_BASE_CAMP_ARON_X), idle: idle(CHAPTER3_STAGE_SPRITES.aron.images.R!) },
+    ] : []),
+    ...(theo ? [
       { id: "theo", displayName: "테오", displayRole: "보급 담당", placement: placement("theo", CHAPTER3_BASE_CAMP_THEO_X),
         idle: { ...idle(CHAPTER3_STAGE_SPRITES.theo.images.R!, CHAPTER3_STAGE_SPRITES.theo.blink!.images.R!, CHAPTER3_STAGE_SPRITES.theo.blink!.frames), blinkFrameDurationMs: CHAPTER3_STAGE_SPRITES.theo.blink!.frameMs } },
     ] : []),

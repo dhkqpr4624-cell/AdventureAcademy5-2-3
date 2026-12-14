@@ -23,7 +23,7 @@ import { createSeededRandom } from "./seededRandom";
  * rebuilds exactly the same map; seeds without that marker (saves from before this change) keep the old generation.
  */
 export const LAYOUT_VERSION_MARKER = "::layout-v2:";
-export const LAYOUT_PRESET_FLOORS = ["unit3-floor-1", "unit3-floor-2", "unit3-floor-3", "unit3-floor-5", "unit3-floor-6", "unit3-floor-8"] as const;
+export const LAYOUT_PRESET_FLOORS = ["unit3-floor-1", "unit3-floor-2", "unit3-floor-3", "unit3-floor-5", "unit3-floor-6", "unit3-floor-8", "unit3-floor-9"] as const;
 /** grid unit (logical) and the longer street variant; ×3 in the Gyeongseong visual map (48 / 60 world units) */
 export const LAYOUT_GRID = 16;
 export const LAYOUT_LONG_GAP = 20;

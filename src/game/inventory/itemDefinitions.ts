@@ -75,6 +75,13 @@ export const ITEM_DEFINITION_REGISTRY: Record<string, ItemDefinition> = {
     icon: `${import.meta.env.BASE_URL}assets/chapter3/floor7/items/liberation-taegeuk-cape.png`, stackable: false,
     equipmentStats: { maxHpBonus: getArmorMaxHpBonusForFloor(7) },
   },
+  // Phase 10: Unit 3 Floor 9 special reward — armor. Max HP by the same armor rule: getArmorMaxHpBonusForFloor(9) = +20.
+  "armor-korean-war-vest": {
+    id: "armor-korean-war-vest", name: "6·25 방탄복", type: "armor", rarity: "rare",
+    description: `다시 집으로 돌아가고 싶은 마음을 담은 방탄복. (최대 체력 +${getArmorMaxHpBonusForFloor(9)})`,
+    icon: `${import.meta.env.BASE_URL}assets/chapter3/floor9/items/korean-war-vest.png`, stackable: false,
+    equipmentStats: { maxHpBonus: getArmorMaxHpBonusForFloor(9) },
+  },
   // Phase 7: Unit 3 Floor 6 special reward — a weapon skin with NO stats (Unit 2 / Unit 3 weapons carry none; its
   // special effect is not decided yet); the existing hwando slash VFX is reused for now.
   "weapon-lunchbox-bomb": {

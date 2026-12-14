@@ -23,6 +23,7 @@ import { UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_QUEST_ID, finishUnit3
 import { UNIT3_FLOOR6_FLAGS, UNIT3_FLOOR6_ID, UNIT3_FLOOR6_QUEST_ID, finishUnit3Floor6Run } from "../game/chapter3/unit3Floor6";
 import { UNIT3_FLOOR7_FLAGS, UNIT3_FLOOR7_ID, UNIT3_FLOOR7_QUEST_ID, finishUnit3Floor7Run } from "../game/chapter3/unit3Floor7";
 import { UNIT3_FLOOR8_FLAGS, UNIT3_FLOOR8_ID, UNIT3_FLOOR8_QUEST_ID, finishUnit3Floor8Run } from "../game/chapter3/unit3Floor8";
+import { UNIT3_FLOOR9_FLAGS, UNIT3_FLOOR9_ID, UNIT3_FLOOR9_QUEST_ID, finishUnit3Floor9Run } from "../game/chapter3/unit3Floor9";
 import { recordUnit3HopeClear } from "../game/hope/hopeSystem";
 import { migrateUnit3SpecialRewards, recordUnit3CorrectAnswer } from "../game/chapter3/unit3Achievements";
 
@@ -46,6 +47,8 @@ const UNIT3_DUNGEON_FLOORS = {
   [UNIT3_FLOOR7_ID]: { questId: UNIT3_FLOOR7_QUEST_ID, finalFlag: UNIT3_FLOOR7_FLAGS.finalStory, finish: finishUnit3Floor7Run, bgm: "unit3-dungeon4" },
   // Phase 9: Floor 8 is a normal 3D dungeon with the usual dungeon theme (no Floor 8 BGM was supplied).
   [UNIT3_FLOOR8_ID]: { questId: UNIT3_FLOOR8_QUEST_ID, finalFlag: UNIT3_FLOOR8_FLAGS.finalStory, finish: finishUnit3Floor8Run, bgm: "unit3-dungeon" },
+  // Phase 10: Floor 9 — 3D dungeon with the supplied Dungeon9_BGM (no separate cutscene BGM was supplied).
+  [UNIT3_FLOOR9_ID]: { questId: UNIT3_FLOOR9_QUEST_ID, finalFlag: UNIT3_FLOOR9_FLAGS.finalStory, finish: finishUnit3Floor9Run, bgm: "unit3-dungeon9" },
 } as const satisfies Record<string, { bgm: BgmTrackId } & Record<string, unknown>>;
 type Unit3DungeonFloorId = keyof typeof UNIT3_DUNGEON_FLOORS;
 

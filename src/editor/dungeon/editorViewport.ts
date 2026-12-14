@@ -7,6 +7,7 @@ import { CELL, GROUND_Y, PLAZA_HALF_CELLS, type BuildingModelId } from "../../th
 import { createToonShading } from "../../three/toon/toonShading";
 import type { DungeonEditorObject, DungeonEditorTarget, DungeonPresetId, DungeonVisualOverride, Vec3 } from "../../three/dungeon/editor/dungeonEditorData";
 import { applyDungeonEnvironment, attachDungeonVisual, createPlacementObject, createSizeOf, type AttachedDungeonVisual, type VisualSource } from "../../three/dungeon/editor/dungeonVisualRuntime";
+import { FireSmokeSystem, anchorPoint, createDecalMesh } from "../../three/dungeon/editor/dungeonEffects";
 import { placementWorldPosition, resolveDungeonScene, type ResolvedPlacement, type ResolvedScene } from "../../three/dungeon/editor/dungeonSceneResolver";
 
 /**
@@ -33,8 +34,12 @@ export type TransformCommit = { id: string; position: Vec3; rotation: Vec3; scal
 export type WorldCollider = { min: THREE.Vector3; max: THREE.Vector3; label: string; roomId?: string; objectId?: string };
 export type AccessWarning = { roomId: string; preset: DungeonPresetId; objectId: string; text: string };
 
+/** Phase 10: a clicked surface point on an object, in the object's local frame (decal / emitter placement). */
+export type SurfacePick = { objectId: string; scopeKey: string; position: Vec3; normal: Vec3 };
+export type SurfaceMode = "decal" | "emitter" | null;
 type Callbacks = {
   onPick: (pick: PickResult, additive: boolean) => void;
+  onSurfacePick?: (pick: SurfacePick) => void;
   onTransformCommit: (changes: TransformCommit[]) => void;
   onWalkEnd: () => void;
 };
@@ -181,7 +186,7 @@ export class DungeonEditorViewport {
     this.source = source;
     if (!this.map || !this.target) return;
     if (this.replacementSignature(source) !== this.replacementKey || source.data.streetMode !== this.streetModeKey) this.rebuildEnvironment();
-    else if (this.env) applyDungeonEnvironment(this.env, source.data.environment);
+    else if (this.env) applyDungeonEnvironment(this.env, source.data.environment, (path) => source.urlOf(null, path));
     this.resolved = resolveDungeonScene(this.map, source.data, this.target.presetOfRoom, createSizeOf(source.data));
     this.lockedIds = new Set(Object.values(source.data.presets).flat().concat(Object.values(source.data.instanceOverrides).flatMap((o) => o.extra)).filter((object) => object.locked).map((object) => object.id));
     const alive = new Set<string>();
@@ -205,6 +210,7 @@ export class DungeonEditorViewport {
       this.pendingLoads.delete(key);
     }
     this.buildGhosts();
+    this.scheduleEffects();
     this.setSelection(this.selection.filter((id) => this.focusEntries(id).length > 0 || this.allEntries(id).length > 0));
   }
 
@@ -240,6 +246,7 @@ export class DungeonEditorViewport {
       this.entries.set(placement.key, { placement: current, frame, holder, signature });
       this.placed.add(frame);
       this.updateColliderHelper(holder, current.object);
+      this.scheduleEffects();
       if (this.selection.includes(placement.objectId)) this.setSelection(this.selection);
     });
   }
@@ -512,6 +519,7 @@ export class DungeonEditorViewport {
     if (moved > 4 || event.button !== 0 || this.tc.dragging) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const pointer = new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
+    if (this.surfaceMode) { this.pickSurface(pointer); return; }
     this.pick(pointer, event.shiftKey || event.ctrlKey);
   }
   /** Raycast at a normalised device point: data objects first (focus place preferred), then the planner's buildings. */
@@ -535,6 +543,132 @@ export class DungeonEditorViewport {
       }
     }
     this.callbacks.onPick(null, additive);
+  }
+
+  /* ------------------------------------------------------------------ Phase 10: decals / emitters */
+  private surfaceMode: SurfaceMode = null;
+  private effectsTimer: number | null = null;
+  private readonly decalMaterials = new Map<string, THREE.Material>();
+  private readonly decalMeshes: THREE.Mesh[] = [];
+  private readonly effectMarkers = new THREE.Group();
+  private fireSmoke: FireSmokeSystem | null = null;
+  private effectSelection: { kind: "decal" | "emitter"; id: string } | null = null;
+  /** decal ids whose recorded surface point no longer meets the model (replaced model): shown in the inspector */
+  unsnappedDecals: string[] = [];
+  setSurfaceMode(mode: SurfaceMode) { this.surfaceMode = mode; this.renderer.domElement.style.cursor = mode ? "crosshair" : ""; }
+  setEffectSelection(selection: { kind: "decal" | "emitter"; id: string } | null) { this.effectSelection = selection; this.buildEffectMarkers(); }
+  /** surface click → object-local point + normal (data objects only; tiles included) */
+  pickSurface(pointer: THREE.Vector2): SurfacePick | null {
+    this.raycaster.setFromCamera(pointer, this.camera);
+    const hit = this.raycaster.intersectObject(this.placed, true).find((candidate) => !candidate.object.userData.colliderHelper && !candidate.object.userData.decal && candidate.object.visible);
+    if (!hit) return null;
+    let entry: Entry | undefined;
+    for (let node: THREE.Object3D | null = hit.object; node && !entry; node = node.parent) if (node.userData.placementKey && node.userData.holder) entry = this.entries.get(node.userData.placementKey as string);
+    if (!entry) return null;
+    const normal = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
+    if (normal.dot(this.raycaster.ray.direction) > 0) normal.negate(); // the side the camera sees
+    entry.holder.updateMatrixWorld(true);
+    const inverse = new THREE.Matrix4().copy(entry.holder.matrixWorld).invert();
+    const local = hit.point.clone().applyMatrix4(inverse);
+    // normals transform with the inverse transpose: local = Wᵀ·n (the runtime applies the holder's normal matrix back)
+    const localNormal = normal.clone().applyMatrix3(new THREE.Matrix3().setFromMatrix4(entry.holder.matrixWorld).transpose()).normalize();
+    const pick: SurfacePick = { objectId: entry.placement.objectId, scopeKey: entry.placement.scopeKey, position: toVec3(local), normal: toVec3(localNormal) };
+    this.callbacks.onSurfacePick?.(pick);
+    return pick;
+  }
+  /** Automation / data building: the first object surface along a world ray (object-local point + normal), no callback. */
+  surfaceAlong(origin: Vec3, direction: Vec3, far = 80): SurfacePick | null {
+    this.raycaster.set(new THREE.Vector3(...origin), new THREE.Vector3(...direction).normalize());
+    this.raycaster.far = far;
+    const hit = this.raycaster.intersectObject(this.placed, true).find((candidate) => !candidate.object.userData.colliderHelper && !candidate.object.userData.decal && candidate.object.visible);
+    this.raycaster.far = Infinity;
+    if (!hit) return null;
+    let entry: Entry | undefined;
+    for (let node: THREE.Object3D | null = hit.object; node && !entry; node = node.parent) if (node.userData.placementKey && node.userData.holder) entry = this.entries.get(node.userData.placementKey as string);
+    if (!entry) return null;
+    const normal = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
+    if (normal.dot(this.raycaster.ray.direction) > 0) normal.negate();
+    entry.holder.updateMatrixWorld(true);
+    const local = hit.point.clone().applyMatrix4(new THREE.Matrix4().copy(entry.holder.matrixWorld).invert());
+    const localNormal = normal.clone().applyMatrix3(new THREE.Matrix3().setFromMatrix4(entry.holder.matrixWorld).transpose()).normalize();
+    return { objectId: entry.placement.objectId, scopeKey: entry.placement.scopeKey, position: toVec3(local), normal: toVec3(localNormal), world: toVec3(hit.point), category: entry.placement.object.category } as SurfacePick & { world: Vec3; category: string };
+  }
+  /** Automation: surface pick at a CSS pixel of the canvas (no callback). */
+  surfaceAt(x: number, y: number): SurfacePick | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const mode = this.surfaceMode; const callback = this.callbacks.onSurfacePick;
+    this.callbacks.onSurfacePick = undefined;
+    const pick = this.pickSurface(new THREE.Vector2((x / rect.width) * 2 - 1, -(y / rect.height) * 2 + 1));
+    this.callbacks.onSurfacePick = callback; this.surfaceMode = mode;
+    return pick;
+  }
+  private scheduleEffects() {
+    if (this.effectsTimer !== null) window.clearTimeout(this.effectsTimer);
+    this.effectsTimer = window.setTimeout(() => { this.effectsTimer = null; this.rebuildEffects(); }, 120);
+  }
+  /** Re-creates every decal / emitter from the data on the loaded placements (the game builds the same). */
+  private rebuildEffects() {
+    if (this.disposed || !this.source) return;
+    this.decalMeshes.forEach((mesh) => mesh.removeFromParent());
+    this.decalMeshes.length = 0;
+    this.fireSmoke?.dispose(); this.fireSmoke = null;
+    const data = this.source.data;
+    const fileUrl = (path: string) => this.source!.urlOf(null, path);
+    const unsnapped = new Set<string>();
+    for (const decal of data.decals ?? []) {
+      for (const entry of this.entries.values()) {
+        if (entry.placement.objectId !== decal.objectId || (decal.place && entry.placement.scopeKey !== decal.place)) continue;
+        const { mesh } = createDecalMesh(decal, { frame: entry.frame, holder: entry.holder }, fileUrl, this.decalMaterials);
+        if (mesh.userData.decalSnapped === false) unsnapped.add(decal.id);
+        this.decalMeshes.push(mesh);
+      }
+    }
+    this.unsnappedDecals = [...unsnapped];
+    const emitters = (data.emitters ?? []).filter((emitter) => emitter.enabled);
+    if (emitters.length) {
+      const system = new FireSmokeSystem();
+      this.scene.add(system.object);
+      for (const emitter of emitters) {
+        for (const entry of this.entries.values()) {
+          if (entry.placement.objectId !== emitter.objectId || (emitter.place && entry.placement.scopeKey !== emitter.place)) continue;
+          entry.frame.updateMatrixWorld(true);
+          system.emitters.push({ emitter, position: anchorPoint(entry.holder, emitter.position).applyMatrix4(entry.frame.matrixWorld), fireCarry: 0, smokeCarry: 0 });
+        }
+      }
+      this.fireSmoke = system;
+    }
+    this.buildEffectMarkers();
+  }
+  /** markers: every emitter of the focus place (small flame-coloured diamond), the selected decal / emitter outlined */
+  private buildEffectMarkers() {
+    this.effectMarkers.clear();
+    if (!this.effectMarkers.parent) this.scene.add(this.effectMarkers);
+    if (!this.source || !this.focus) return;
+    const scopeKey = scopeKeyOf(this.focus);
+    for (const emitter of this.source.data.emitters ?? []) {
+      const entry = [...this.entries.values()].find((candidate) => candidate.placement.objectId === emitter.objectId && candidate.placement.scopeKey === scopeKey && (!emitter.place || emitter.place === scopeKey));
+      if (!entry) continue;
+      const selected = this.effectSelection?.kind === "emitter" && this.effectSelection.id === emitter.id;
+      const marker = new THREE.Mesh(new THREE.OctahedronGeometry(selected ? 0.7 : 0.45), new THREE.MeshBasicMaterial({ color: selected ? 0xffe066 : emitter.enabled ? 0xff7a2a : 0x777777, wireframe: !selected, depthTest: false, transparent: true, opacity: 0.9, fog: false }));
+      entry.frame.updateMatrixWorld(true);
+      marker.position.copy(anchorPoint(entry.holder, emitter.position).applyMatrix4(entry.frame.matrixWorld));
+      marker.renderOrder = 12; marker.userData.noToon = true; marker.userData.emitterMarker = emitter.id;
+      this.effectMarkers.add(marker);
+    }
+    if (this.effectSelection?.kind === "decal") {
+      const id = this.effectSelection.id;
+      for (const mesh of this.decalMeshes) {
+        if (mesh.userData.decal !== id) continue;
+        const helper = new THREE.BoxHelper(mesh, 0xffe066);
+        (helper.material as THREE.LineBasicMaterial).depthTest = false;
+        helper.renderOrder = 12; helper.userData.noToon = true;
+        this.effectMarkers.add(helper);
+      }
+    }
+  }
+  /** Automation / checks: what the viewport built. */
+  effectsState() {
+    return { decals: this.decalMeshes.length, emitters: this.fireSmoke?.emitters.length ?? 0, particles: this.fireSmoke?.liveCount ?? 0, unsnapped: [...this.unsnappedDecals], surfaceMode: this.surfaceMode };
   }
 
   /* ------------------------------------------------------------------ views */
@@ -846,6 +980,7 @@ export class DungeonEditorViewport {
       this.persp.rotation.set(this.walk.pitch, this.walk.yaw, 0, "YXZ");
     } else this.orbit.update();
     this.env?.update(this.camera);
+    this.fireSmoke?.update(this.camera, time);
     this.toon.tick(this.scene);
     this.renderer.render(this.scene, this.camera);
   }
@@ -863,6 +998,8 @@ export class DungeonEditorViewport {
     this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
     this.tc.detach(); this.tc.dispose(); this.orbit.dispose();
+    if (this.effectsTimer !== null) window.clearTimeout(this.effectsTimer);
+    this.fireSmoke?.dispose();
     this.attached?.dispose();
     this.env?.dispose();
     const geometries = new Set<THREE.BufferGeometry>(); const materials = new Set<THREE.Material>();

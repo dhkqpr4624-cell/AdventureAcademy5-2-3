@@ -7,15 +7,15 @@ import { DUNGEON_LAYOUT_PRESETS, isLayoutPresetFloor, layoutSeedSuffix } from ".
 import { createSeededRandom } from "../../game/dungeon/generation/seededRandom";
 import { GYEONGSEONG_DEFAULT_ENVIRONMENT } from "../../three/dungeon/gyeongseong/GyeongseongEnvironment";
 import {
-  BUILTIN_TILE_IDS, DUNGEON_EDITOR_TARGETS, DUNGEON_PRESET_IDS, DUNGEON_PRESET_LABELS, EDITOR_CATEGORIES, ROOM_CORNERS, ROOM_SIDES, TEXTURE_SLOTS, corridorKey, createDefaultOverride, toDegrees, toRadians,
+  BUILTIN_TILE_IDS, DUNGEON_EDITOR_TARGETS, DUNGEON_PRESET_IDS, DUNGEON_PRESET_LABELS, EDITOR_CATEGORIES, ROOM_CORNERS, ROOM_SIDES, TEXTURE_SLOTS, corridorKey, createDefaultOverride, getDungeonEditorTarget, ownDataFiles, toDegrees, toRadians,
   type BuiltinTileId, type DungeonEditorAsset, type DungeonEditorObject, type DungeonEditorTarget, type DungeonPresetId, type DungeonVisualOverride, type EditorCategory,
-  type ObjectOverride, type PlacementRule, type RoomCorner, type RoomSide, type Vec3,
+  type DungeonDecal, type DungeonEmitter, type ObjectOverride, type PlacementRule, type RoomCorner, type RoomSide, type Vec3,
 } from "../../three/dungeon/editor/dungeonEditorData";
-import { createBuiltinBuilding, createBuiltinTile, createSizeOf, loadAssetModel, loadDeployedDungeonVisual, type VisualSource } from "../../three/dungeon/editor/dungeonVisualRuntime";
+import { assetFolderUrl, createBuiltinBuilding, createBuiltinTile, createSizeOf, loadAssetModel, loadDeployedDungeonVisual, type VisualSource } from "../../three/dungeon/editor/dungeonVisualRuntime";
 import { clearModelCache, instantiateModel } from "../../three/dungeon/editor/modelLoader";
 import { IMAGE_EXTENSIONS, MODEL_EXTENSIONS, buildExportZip, createAssetsFromImport, readExportedProject, readZip, stageFiles, stripCommonRoot, type StagedFile } from "./editorFiles";
 import { loadEditorProject, saveEditorProject } from "./editorStorage";
-import { DungeonEditorViewport, type AccessWarning, type GizmoMode, type PickResult, type TransformCommit, type ViewMode } from "./editorViewport";
+import { DungeonEditorViewport, type AccessWarning, type GizmoMode, type PickResult, type SurfacePick, type TransformCommit, type ViewMode } from "./editorViewport";
 import { convertProceduralStreet } from "./editorConvert";
 import "./dungeonEditor.css";
 
@@ -32,7 +32,15 @@ type Selection =
   | { kind: "layout" }
   | { kind: "marker"; name: string }
   | { kind: "asset"; id: string }
+  /** Phase 10: crack decals / fire-smoke emitters */
+  | { kind: "effects" }
+  | { kind: "decal"; id: string }
+  | { kind: "emitter"; id: string }
   | null;
+/** Phase 10: the next viewport surface click adds / re-places a decal or an emitter */
+type SurfaceAction = { mode: "add-decal" } | { mode: "move-decal"; id: string } | { mode: "add-emitter" } | { mode: "move-emitter"; id: string } | null;
+/** decal textures offered for new decals: the dungeon folder's decals/ files (Dungeon 9 ships four) */
+const DECAL_TEXTURE_CHOICES = ["decals/crack-01.png", "decals/crack-02.png", "decals/crack-03.png", "decals/crack-04.png"] as const;
 type AssetInfo = { thumbnail?: string; warnings: string[]; error?: string; loading?: boolean; size?: Vec3 };
 type ImportDialog = { staged: StagedFile[]; models: string[]; selected: Set<string>; category: EditorCategory };
 
@@ -147,16 +155,21 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
   const focusKey = focusRoom?.id ?? focusStreet ?? "";
 
   /* ------------------------------------------------------------------ files / source */
-  const urlOf = useCallback((_asset: DungeonEditorAsset | null, path: string) => {
+  const urlOf = useCallback((asset: DungeonEditorAsset | null, path: string, dungeonId = dataRef.current.dungeonId) => {
+    // Phase 10: models shared from another dungeon's folder (asset.library) are always that dungeon's server files
+    const library = assetFolderUrl(asset);
+    if (library) return `${library}${path}`;
     const entry = filesRef.current.get(path);
     if (entry?.blob) {
       let url = urlsRef.current.get(path);
       if (!url) { url = URL.createObjectURL(entry.blob); urlsRef.current.set(path, url); }
       return url;
     }
-    return `${import.meta.env.BASE_URL}${target.folder}/${path}`;
+    // the folder of the dungeon the data belongs to (while switching dungeons the previous data can still be in use)
+    const folder = getDungeonEditorTarget(dungeonId)?.folder ?? target.folder;
+    return `${import.meta.env.BASE_URL}${folder}/${path}`;
   }, [target]);
-  const source = useMemo<VisualSource>(() => ({ data, urlOf: (asset, path) => urlOf(asset, path), cacheTag: sessionRef.current }), [data, urlOf]);
+  const source = useMemo<VisualSource>(() => ({ data, urlOf: (asset, path) => urlOf(asset, path, data.dungeonId), cacheTag: sessionRef.current }), [data, urlOf]);
   const sourceRef = useRef(source);
   sourceRef.current = source;
 
@@ -224,7 +237,7 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
         const deployed = await loadDeployedDungeonVisual(target.dungeonId, true);
         if (cancelled) return;
         if (deployed) {
-          const entries = new Map<string, FileEntry>(deployed.data.assets.flatMap((asset) => asset.files).map((path) => [path, { blob: null, origin: "server" as const }]));
+          const entries = new Map<string, FileEntry>(ownDataFiles(deployed.data).map((path) => [path, { blob: null, origin: "server" as const }]));
           loadProjectData(deployed.data, entries, `배포된 ${target.label} 데이터를 불러왔습니다.`);
         } else loadProjectData(defaultData(target), new Map(), "새 프로젝트 (배포된 데이터 없음 — 원래 모습).");
       } finally { if (!cancelled) setBusy(""); }
@@ -253,6 +266,7 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
         editObjectsRef.current(changes.map((change) => [change.id, { position: change.position, rotation: change.rotation, scale: change.scale }]), "이동 / 회전 / 크기");
       },
       onWalkEnd: () => setWalking(false),
+      onSurfacePick: (pick: SurfacePick) => surfacePickRef.current(pick),
     });
     viewportRef.current = viewport;
     (window as unknown as { __dungeonEditor?: unknown }).__dungeonEditor = {
@@ -261,6 +275,9 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
     };
     return () => { viewport.dispose(); viewportRef.current = null; };
   }, []);
+  const [surfaceAction, setSurfaceAction] = useState<SurfaceAction>(null);
+  const [decalTexture, setDecalTexture] = useState<string>(DECAL_TEXTURE_CHOICES[0]);
+  const surfacePickRef = useRef((pick: SurfacePick) => { void pick; });
   const mutateRef = useRef(mutate);
   mutateRef.current = mutate;
   const previewRef = useRef(preview);
@@ -286,6 +303,8 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
   }, [focusRoom, focusStreet, revision, preview]);
   useEffect(() => { viewportRef.current?.setEditScope(editScope); }, [editScope]);
   useEffect(() => { viewportRef.current?.setSelection(selection?.kind === "objects" ? selection.ids : []); }, [selection, data]);
+  useEffect(() => { viewportRef.current?.setEffectSelection(selection?.kind === "decal" || selection?.kind === "emitter" ? { kind: selection.kind, id: selection.id } : null); }, [selection, data]);
+  useEffect(() => { viewportRef.current?.setSurfaceMode(surfaceAction ? (surfaceAction.mode.endsWith("decal") ? "decal" : "emitter") : null); }, [surfaceAction]);
   useEffect(() => { viewportRef.current?.setGizmoMode(gizmo); }, [gizmo, selection]);
   useEffect(() => { viewportRef.current?.setSnap(grid || null, rotationSnap || null); }, [grid, rotationSnap]);
   useEffect(() => { viewportRef.current?.setView(view); }, [view]);
@@ -461,8 +480,54 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
         for (const other of Object.values(draft.instanceOverrides)) delete other.objects[id];
       }
       for (const [placeKey, other] of Object.entries(draft.instanceOverrides)) if (!Object.keys(other.objects).length && !other.extra.length) delete draft.instanceOverrides[placeKey];
+      pruneEffects(draft);
     }, editScope === "instance" ? `이 곳에서 숨김/삭제 ${ids.size}개 (${focusKey})` : `삭제 ${ids.size}개`);
     setSelection(null);
+  };
+
+  /* ------------------------------------------------------------------ Phase 10: decals / emitters */
+  surfacePickRef.current = (pick: SurfacePick) => {
+    const action = surfaceAction;
+    if (!action) return;
+    const lift = (position: Vec3, normal: Vec3, by: number): Vec3 => [position[0] + normal[0] * by, position[1] + normal[1] * by, position[2] + normal[2] * by];
+    if (action.mode === "add-decal") {
+      const id = newId("crack");
+      const ground = pick.normal[1] > 0.7;
+      mutate((draft) => { (draft.decals ??= []).push({ id, texture: decalTexture, objectId: pick.objectId, position: pick.position, normal: pick.normal, rotation: Math.round(Math.random() * 360), size: ground ? [3, 3] : [2.4, 2.4], opacity: 0.9 }); }, `데칼 추가: ${pick.objectId}`);
+      setSelection({ kind: "decal", id });
+    } else if (action.mode === "move-decal") {
+      mutate((draft) => { const decal = draft.decals?.find((candidate) => candidate.id === action.id); if (decal) Object.assign(decal, { objectId: pick.objectId, position: pick.position, normal: pick.normal }); }, "데칼 다시 찍기");
+    } else if (action.mode === "add-emitter") {
+      const id = newId("fire");
+      mutate((draft) => { (draft.emitters ??= []).push({ id, objectId: pick.objectId, position: lift(pick.position, pick.normal, 0.3), fire: true, smoke: true, fireSize: 1.6, smokeSize: 3, rate: 10, riseSpeed: 1.6, enabled: true }); }, `불·연기 추가: ${pick.objectId}`);
+      setSelection({ kind: "emitter", id });
+    } else if (action.mode === "move-emitter") {
+      mutate((draft) => { const emitter = draft.emitters?.find((candidate) => candidate.id === action.id); if (emitter) Object.assign(emitter, { objectId: pick.objectId, position: lift(pick.position, pick.normal, 0.3) }); }, "불·연기 다시 찍기");
+    }
+    setSurfaceAction(null);
+  };
+  const editDecal = (id: string, patch: Partial<DungeonDecal>, label: string) => mutate((draft) => { const decal = draft.decals?.find((candidate) => candidate.id === id); if (decal) Object.assign(decal, patch); }, label);
+  const editEmitter = (id: string, patch: Partial<DungeonEmitter>, label: string) => mutate((draft) => { const emitter = draft.emitters?.find((candidate) => candidate.id === id); if (emitter) Object.assign(emitter, patch); }, label);
+  const duplicateEffect = (kind: "decal" | "emitter", id: string) => {
+    const copyId = newId(kind === "decal" ? "crack" : "fire");
+    mutate((draft) => {
+      if (kind === "decal") { const decal = draft.decals?.find((candidate) => candidate.id === id); if (decal) draft.decals!.push({ ...clone(decal), id: copyId, rotation: (decal.rotation + 47) % 360 }); }
+      else { const emitter = draft.emitters?.find((candidate) => candidate.id === id); if (emitter) draft.emitters!.push({ ...clone(emitter), id: copyId, position: [emitter.position[0] + 1, emitter.position[1], emitter.position[2]] }); }
+    }, kind === "decal" ? "데칼 복제" : "불·연기 복제");
+    setSelection({ kind, id: copyId });
+  };
+  const deleteEffect = (kind: "decal" | "emitter", id: string) => {
+    mutate((draft) => {
+      if (kind === "decal") draft.decals = (draft.decals ?? []).filter((candidate) => candidate.id !== id);
+      else draft.emitters = (draft.emitters ?? []).filter((candidate) => candidate.id !== id);
+    }, kind === "decal" ? "데칼 삭제" : "불·연기 삭제");
+    setSelection({ kind: "effects" });
+  };
+  /** decals / emitters of objects that no longer exist go with them */
+  const pruneEffects = (draft: DungeonVisualOverride) => {
+    const alive = new Set([...Object.values(draft.presets).flat(), ...Object.values(draft.instanceOverrides).flatMap((place) => place.extra)].map((object) => object.id));
+    if (draft.decals) draft.decals = draft.decals.filter((decal) => alive.has(decal.objectId));
+    if (draft.emitters) draft.emitters = draft.emitters.filter((emitter) => alive.has(emitter.objectId));
   };
 
   /** Converts the planner's street of the preview run into editable data (once; Undo restores). */
@@ -481,7 +546,10 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
       const key = event.key.toLowerCase();
       if ((event.ctrlKey || event.metaKey) && key === "z") { event.preventDefault(); if (event.shiftKey) redo(); else undo(); return; }
       if ((event.ctrlKey || event.metaKey) && key === "y") { event.preventDefault(); redo(); return; }
-      if ((event.ctrlKey || event.metaKey) && key === "d") { event.preventDefault(); duplicateSelected(); return; }
+      const effect = selectionRef.current;
+      if ((event.ctrlKey || event.metaKey) && key === "d") { event.preventDefault(); if (effect?.kind === "decal" || effect?.kind === "emitter") duplicateEffect(effect.kind, effect.id); else duplicateSelected(); return; }
+      if ((effect?.kind === "decal" || effect?.kind === "emitter") && (key === "delete" || key === "backspace") && !event.ctrlKey && !event.metaKey) { event.preventDefault(); deleteEffect(effect.kind, effect.id); return; }
+      if (key === "escape" && surfaceAction) { setSurfaceAction(null); return; }
       if ((event.ctrlKey || event.metaKey) && key === "s") { event.preventDefault(); void saveProject(); return; }
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (key === "w") setGizmo("translate");
@@ -559,7 +627,7 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
     if (dirty && !window.confirm("저장하지 않은 변경 사항이 있습니다. 배포된 데이터를 불러올까요?")) return;
     const deployed = await loadDeployedDungeonVisual(target.dungeonId, true);
     if (!deployed) { loadProjectData(defaultData(target), new Map(), "배포된 데이터가 없습니다 — 기본값으로 시작합니다."); return; }
-    loadProjectData(deployed.data, new Map(deployed.data.assets.flatMap((asset) => asset.files).map((path) => [path, { blob: null, origin: "server" as const }])), `배포된 ${target.label} 데이터를 불러왔습니다.`);
+    loadProjectData(deployed.data, new Map(ownDataFiles(deployed.data).map((path) => [path, { blob: null, origin: "server" as const }])), `배포된 ${target.label} 데이터를 불러왔습니다.`);
   };
   const exportZip = async () => {
     const includeUnchanged = [...filesRef.current.values()].some((file) => file.origin === "server")
@@ -567,7 +635,7 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
     setBusy("Export ZIP 만드는 중…");
     try {
       const bytes = new Map<string, { bytes: Uint8Array | null; origin: "imported" | "server" }>();
-      for (const path of new Set(dataRef.current.assets.flatMap((asset) => asset.files))) {
+      for (const path of ownDataFiles(dataRef.current)) {
         const entry = filesRef.current.get(path);
         let blob = entry?.blob ?? null;
         if (!blob && includeUnchanged) blob = await fetch(urlOf(null, path)).then((response) => response.ok ? response.blob() : null).catch(() => null);
@@ -585,7 +653,8 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
     finally { setBusy(""); }
   };
   const testPlayGame = () => {
-    onTestPlay({ data: clone(dataRef.current), urlOf: (asset, path) => urlOf(asset, path), cacheTag: sessionRef.current }, preview.runSeed);
+    const testData = clone(dataRef.current);
+    onTestPlay({ data: testData, urlOf: (asset, path) => urlOf(asset, path, testData.dungeonId), cacheTag: sessionRef.current }, preview.runSeed);
   };
   const startWalk = () => { setSelection(null); setWalking(true); viewportRef.current?.startWalk(); };
 
@@ -606,7 +675,90 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
   const worldSize = single ? viewportRef.current?.measureWorld(single.id) ?? null : null;
   const replacementRatio = selection?.kind === "building" ? viewportRef.current?.getReplacementRatio(selection.model) ?? null : null;
 
-  const inspector = (() => {
+  const effectsInspector = (() => {
+    if (!selection || (selection.kind !== "effects" && selection.kind !== "decal" && selection.kind !== "emitter")) return null;
+    const decals = data.decals ?? [], emitters = data.emitters ?? [];
+    const objectName = (id: string) => Object.values(data.presets).flat().concat(Object.values(data.instanceOverrides).flatMap((place) => place.extra)).find((object) => object.id === id)?.name ?? id;
+    const unsnapped = viewportRef.current?.unsnappedDecals ?? [];
+    const placeToggle = (current: string | undefined, onChange: (place: string | undefined) => void) => (
+      <label className="de-row"><span>적용 범위</span><select value={current ? "place" : "all"} onChange={(event) => onChange(event.target.value === "place" ? focusKey || undefined : undefined)}>
+        <option value="all">이 오브젝트가 있는 모든 곳 (레이아웃 공통)</option><option value="place" disabled={!focusKey}>이 곳만 ({current ?? focusKey})</option></select></label>
+    );
+    const armed = (mode: NonNullable<SurfaceAction>["mode"]) => surfaceAction?.mode === mode;
+    if (selection.kind === "decal") {
+      const decal = decals.find((candidate) => candidate.id === selection.id);
+      if (!decal) return <p className="de-hint">삭제된 데칼입니다.</p>;
+      return (
+        <Section title={`균열 데칼 · ${decal.id}`}>
+          <p className="de-hint">대상: {objectName(decal.objectId)} ({decal.objectId}) — 오브젝트의 로컬 좌표에 붙어 함께 움직이고, 오브젝트를 지우면 함께 지워집니다.</p>
+          {unsnapped.includes(decal.id) && <p className="de-warn">⚠ 모델 표면을 찾지 못해 숨겨졌습니다 (모델 교체?). [다시 찍기]로 표면에 다시 붙이세요.</p>}
+          <label className="de-row"><span>텍스처</span><select value={decal.texture} onChange={(event) => editDecal(decal.id, { texture: event.target.value }, "데칼 텍스처")} data-testid="de-decal-texture">
+            {[...new Set([...DECAL_TEXTURE_CHOICES, decal.texture])].map((path) => <option key={path} value={path}>{path}</option>)}</select></label>
+          {placeToggle(decal.place, (place) => editDecal(decal.id, { place }, "데칼 적용 범위"))}
+          <Vec3Field label="위치 (오브젝트 로컬)" value={decal.position} step={0.05} onCommit={(position) => editDecal(decal.id, { position }, "데칼 이동")} />
+          <NumberField label="회전 (°)" value={decal.rotation} step={5} onCommit={(rotation) => editDecal(decal.id, { rotation }, "데칼 회전")} />
+          <NumberField label="가로 (m)" value={decal.size[0]} step={0.1} onCommit={(value) => editDecal(decal.id, { size: [Math.max(0.05, value), decal.size[1]] }, "데칼 크기")} />
+          <NumberField label="세로 (m)" value={decal.size[1]} step={0.1} onCommit={(value) => editDecal(decal.id, { size: [decal.size[0], Math.max(0.05, value)] }, "데칼 크기")} />
+          <NumberField label="투명도 (0~1)" value={decal.opacity} step={0.05} onCommit={(value) => editDecal(decal.id, { opacity: Math.min(1, Math.max(0, value)) }, "데칼 투명도")} />
+          <NumberField label="보라빛 (0~1)" value={decal.glow ?? 0} step={0.1} onCommit={(value) => editDecal(decal.id, { glow: Math.min(1, Math.max(0, value)) || undefined }, "데칼 보라빛")} />
+          <div className="de-buttons">
+            <button type="button" className={armed("move-decal") ? "is-on" : ""} onClick={() => setSurfaceAction(armed("move-decal") ? null : { mode: "move-decal", id: decal.id })} data-testid="de-decal-move">다시 찍기 (표면 클릭)</button>
+            <button type="button" onClick={() => duplicateEffect("decal", decal.id)} data-testid="de-decal-duplicate">복제</button>
+            <button type="button" className="is-danger" onClick={() => deleteEffect("decal", decal.id)} data-testid="de-decal-delete">삭제</button>
+            <button type="button" onClick={() => setSelection({ kind: "effects" })}>목록</button>
+          </div>
+        </Section>
+      );
+    }
+    if (selection.kind === "emitter") {
+      const emitter = emitters.find((candidate) => candidate.id === selection.id);
+      if (!emitter) return <p className="de-hint">삭제된 이미터입니다.</p>;
+      return (
+        <Section title={`불 · 검은 연기 · ${emitter.id}`}>
+          <p className="de-hint">대상 건물: {objectName(emitter.objectId)} ({emitter.objectId}) — 건물과 함께 움직이고 함께 지워집니다.</p>
+          <label className="de-check"><input type="checkbox" checked={emitter.enabled} onChange={(event) => editEmitter(emitter.id, { enabled: event.target.checked }, "이미터 사용")} data-testid="de-emitter-enabled" />사용</label>
+          <label className="de-check"><input type="checkbox" checked={emitter.fire} onChange={(event) => editEmitter(emitter.id, { fire: event.target.checked }, "불")} />불</label>
+          <label className="de-check"><input type="checkbox" checked={emitter.smoke} onChange={(event) => editEmitter(emitter.id, { smoke: event.target.checked }, "연기")} />검은 연기</label>
+          {placeToggle(emitter.place, (place) => editEmitter(emitter.id, { place }, "이미터 적용 범위"))}
+          <Vec3Field label="위치 (건물 로컬)" value={emitter.position} step={0.1} onCommit={(position) => editEmitter(emitter.id, { position }, "이미터 이동")} />
+          <NumberField label="불 크기 (m)" value={emitter.fireSize} step={0.1} onCommit={(fireSize) => editEmitter(emitter.id, { fireSize: Math.max(0.1, fireSize) }, "불 크기")} />
+          <NumberField label="연기 크기 (m)" value={emitter.smokeSize} step={0.2} onCommit={(smokeSize) => editEmitter(emitter.id, { smokeSize: Math.max(0.1, smokeSize) }, "연기 크기")} />
+          <NumberField label="생성량 (/초)" value={emitter.rate} step={1} onCommit={(rate) => editEmitter(emitter.id, { rate: Math.min(60, Math.max(0.5, rate)) }, "생성량")} />
+          <NumberField label="상승 속도 (m/초)" value={emitter.riseSpeed} step={0.1} onCommit={(riseSpeed) => editEmitter(emitter.id, { riseSpeed: Math.max(0.1, riseSpeed) }, "상승 속도")} />
+          <div className="de-buttons">
+            <button type="button" className={armed("move-emitter") ? "is-on" : ""} onClick={() => setSurfaceAction(armed("move-emitter") ? null : { mode: "move-emitter", id: emitter.id })}>다시 찍기 (표면 클릭)</button>
+            <button type="button" onClick={() => duplicateEffect("emitter", emitter.id)} data-testid="de-emitter-duplicate">복제</button>
+            <button type="button" className="is-danger" onClick={() => deleteEffect("emitter", emitter.id)} data-testid="de-emitter-delete">삭제</button>
+            <button type="button" onClick={() => setSelection({ kind: "effects" })}>목록</button>
+          </div>
+        </Section>
+      );
+    }
+    const here = (place: string | undefined, objectId: string) => (!place || place === focusKey) && objects.some((object) => object.id === objectId);
+    return (
+      <Section title="균열 데칼 · 불/연기">
+        <p className="de-hint">오브젝트 표면을 클릭해 찍습니다. 프리셋 오브젝트에 찍으면 그 오브젝트가 나오는 모든 방·통로(모든 레이아웃)에 함께 나옵니다.</p>
+        <label className="de-row"><span>새 데칼 텍스처</span><select value={decalTexture} onChange={(event) => setDecalTexture(event.target.value)} data-testid="de-decal-new-texture">{DECAL_TEXTURE_CHOICES.map((path) => <option key={path} value={path}>{path}</option>)}</select></label>
+        <div className="de-buttons">
+          <button type="button" className={armed("add-decal") ? "is-on" : ""} onClick={() => setSurfaceAction(armed("add-decal") ? null : { mode: "add-decal" })} data-testid="de-decal-add">＋ 데칼 찍기</button>
+          <button type="button" className={armed("add-emitter") ? "is-on" : ""} onClick={() => setSurfaceAction(armed("add-emitter") ? null : { mode: "add-emitter" })} data-testid="de-emitter-add">＋ 불·연기 찍기</button>
+        </div>
+        {surfaceAction && <p className="de-hint">뷰포트에서 표면을 클릭하세요 (Esc 취소).</p>}
+        <h4>이 곳의 데칼 ({decals.filter((decal) => here(decal.place, decal.objectId)).length} / 전체 {decals.length})</h4>
+        {decals.filter((decal) => here(decal.place, decal.objectId)).map((decal) => (
+          <button key={decal.id} type="button" className="de-item" onClick={() => setSelection({ kind: "decal", id: decal.id })} data-decal-id={decal.id}>
+            ▨ {decal.texture.replace("decals/", "")} · {objectName(decal.objectId)}{unsnapped.includes(decal.id) ? " ⚠" : ""}</button>
+        ))}
+        <h4>이 곳의 불·연기 ({emitters.filter((emitter) => here(emitter.place, emitter.objectId)).length} / 전체 {emitters.length})</h4>
+        {emitters.filter((emitter) => here(emitter.place, emitter.objectId)).map((emitter) => (
+          <button key={emitter.id} type="button" className="de-item" onClick={() => setSelection({ kind: "emitter", id: emitter.id })} data-emitter-id={emitter.id}>
+            🔥 {objectName(emitter.objectId)}{emitter.enabled ? "" : " (꺼짐)"}</button>
+        ))}
+      </Section>
+    );
+  })();
+
+  const inspector = effectsInspector ?? (() => {
     if (!selection) return <p className="de-hint">오브젝트, 생성 건물, 에셋 또는 Environment를 선택하세요.</p>;
     if (selection.kind === "environment") {
       const env = data.environment;
@@ -618,7 +770,14 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
         <Section title={`Environment · ${target.label}`}>
           <p className="de-hint">Editor · Test Play · 실제 던전이 같은 값을 씁니다.</p>
           <p className="de-hint">이 던전에만 적용됩니다 (다른 층의 조명·안개는 그대로).</p>
-          <label className="de-row"><span>하늘</span><select value={env.sky} onChange={(event) => setEnv({ sky: event.target.value as "gyeongseong" | "sunset" | "none" })} data-testid="de-sky"><option value="gyeongseong">기존 경성 하늘 (그라데이션)</option><option value="sunset">노을 하늘 (3단 그라데이션 + 해)</option><option value="none">하늘 없음 (배경색)</option></select></label>
+          <label className="de-row"><span>하늘</span><select value={env.sky} onChange={(event) => setEnv({ sky: event.target.value as "gyeongseong" | "sunset" | "none" | "texture", ...(event.target.value === "texture" && !env.skyTexture ? { skyTexture: "sky/skysphere.png" } : {}) })} data-testid="de-sky"><option value="gyeongseong">기존 경성 하늘 (그라데이션)</option><option value="sunset">노을 하늘 (3단 그라데이션 + 해)</option><option value="texture">이미지 하늘 (SkySphere)</option><option value="none">하늘 없음 (배경색)</option></select></label>
+          {env.sky === "texture" && <>
+            <label className="de-row"><span>하늘 이미지</span><input type="text" value={env.skyTexture ?? ""} onChange={(event) => setEnv({ skyTexture: event.target.value })} data-testid="de-sky-texture" /></label>
+            <NumberField label="지평선 위치 (0=위 1=아래)" value={env.skyHorizonV ?? 0.86} step={0.01} onCommit={(value) => setEnv({ skyHorizonV: Math.min(1, Math.max(0.3, value)) })} />
+            <NumberField label="하늘 회전 (°)" value={env.skyYaw ?? 0} step={5} onCommit={(value) => setEnv({ skyYaw: value })} />
+            <NumberField label="하늘 밝기" value={env.skyBrightness ?? 1} step={0.05} onCommit={(value) => setEnv({ skyBrightness: Math.max(0, value) })} />
+            <label className="de-check"><input type="checkbox" checked={Boolean(env.skyMirror)} onChange={(event) => setEnv({ skyMirror: event.target.checked || undefined })} />좌우 반전</label>
+          </>}
           {color("skyTop", "하늘 위")}
           {env.sky === "sunset" && <label className="de-color"><span>하늘 중간 (노을)</span><input type="color" value={env.skyMid ?? env.skyTop} onChange={(event) => setEnv({ skyMid: event.target.value })} /></label>}
           {color("skyHorizon", "하늘 지평선")}
@@ -903,6 +1062,7 @@ export function DungeonEditorScreen({ onExit, onTestPlay }: { onExit: () => void
               </button>
             ))}
             {category === "environment" && <button type="button" className={`de-item ${selection?.kind === "environment" ? "is-selected" : ""}`} onClick={() => setSelection({ kind: "environment" })} data-testid="de-environment">☀ Sky · Light · Fog</button>}
+            {category === "environment" && <button type="button" className={`de-item ${selection?.kind === "effects" || selection?.kind === "decal" || selection?.kind === "emitter" ? "is-selected" : ""}`} onClick={() => setSelection({ kind: "effects" })} data-testid="de-effects">🔥 균열 데칼 · 불/연기 ({data.decals?.length ?? 0} / {data.emitters?.length ?? 0})</button>}
             {category === "environment" && <button type="button" className={`de-item ${selection?.kind === "layout" ? "is-selected" : ""}`} onClick={() => setSelection({ kind: "layout" })} data-testid="de-layout-panel">🗺 Street · Layout ({data.streetMode === "data" ? "편집 데이터" : "기존 자동 배치"})</button>}
             {items.map((object) => (
               <div key={object.id} className={`de-item ${selection?.kind === "objects" && selection.ids.includes(object.id) ? "is-selected" : ""} ${object.visible ? "" : "is-hidden"}`} data-object-id={object.id}>

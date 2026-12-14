@@ -1,6 +1,6 @@
 import * as fflateModule from "three/examples/jsm/libs/fflate.module.js";
 import {
-  DEFAULT_IMPORT_TRANSFORM, dungeonDataRepoPath, parseDungeonVisualOverride, serializeDungeonVisualOverride,
+  DEFAULT_IMPORT_TRANSFORM, dungeonDataRepoPath, ownDataFiles, parseDungeonVisualOverride, serializeDungeonVisualOverride,
   type DungeonEditorAsset, type DungeonEditorTarget, type DungeonVisualOverride, type EditorCategory, type ModelFormat,
 } from "../../three/dungeon/editor/dungeonEditorData";
 
@@ -87,7 +87,7 @@ export function buildExportZip(
   const zip: Zippable = {};
   const paths: string[] = [];
   const skipped: string[] = [];
-  const referenced = new Set(data.assets.flatMap((asset) => asset.files));
+  const referenced = new Set(ownDataFiles(data));
   const dataPath = dungeonDataRepoPath(target);
   zip[dataPath] = strToU8(serializeDungeonVisualOverride(data));
   paths.push(dataPath);

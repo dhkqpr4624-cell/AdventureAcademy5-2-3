@@ -92,6 +92,7 @@ import type { QuestionResult } from "../../types/question";
 import { QuestionScreen } from "../QuestionScreen/QuestionScreen";
 import { MonsterAnimationController } from "../../three/monster/MonsterAnimationController";
 import { DungeonCameraController } from "../../three/dungeon/DungeonCameraController";
+import { registerUnit3Floor9SkyLook } from "../../game/chapter3/floor9Camera";
 import {
   getSwordDefinitionForEquippedItem,
   SwordViewModel,
@@ -957,6 +958,37 @@ export function DungeonScreen({
     camera.lookAt(...initialRoom.explorationCameraPose.lookAt);
     scene.add(camera);
     const dungeonCamera = new DungeonCameraController(camera);
+    // Phase 10 (Floor 9 start room): look up at the corrupted sky and back (story-driven; restore() on any end / skip)
+    let skyLook: { frame: number; saved: THREE.Quaternion } | null = null;
+    const restoreSkyLook = () => {
+      if (!skyLook) return;
+      window.cancelAnimationFrame(skyLook.frame);
+      camera.quaternion.copy(skyLook.saved);
+      skyLook = null;
+      delete document.documentElement.dataset.u3f9SkyLook;
+    };
+    registerUnit3Floor9SkyLook({
+      start: (durationMs) => {
+        restoreSkyLook();
+        const saved = camera.quaternion.clone();
+        const up = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(58));
+        const target = saved.clone().multiply(up);
+        const begin = performance.now();
+        const ramp = Math.min(700, durationMs / 3);
+        const step = () => {
+          const t = performance.now() - begin;
+          const k = t < ramp ? t / ramp : t > durationMs - ramp ? Math.max(0, (durationMs - t) / ramp) : 1;
+          const eased = k * k * (3 - 2 * k);
+          camera.quaternion.copy(saved).slerp(target, eased);
+          document.documentElement.dataset.u3f9SkyLook = eased.toFixed(2);
+          if (t >= durationMs) { camera.quaternion.copy(saved); skyLook = null; delete document.documentElement.dataset.u3f9SkyLook; return; }
+          if (skyLook) skyLook.frame = window.requestAnimationFrame(step);
+        };
+        skyLook = { frame: window.requestAnimationFrame(step), saved };
+        document.documentElement.dataset.u3f9SkyLook = "0"; // automation / diagnostics: the look is running (value = tilt 0…1)
+      },
+      restore: restoreSkyLook,
+    });
     // 3× longer streets: walk ~2.2× faster so a move takes about 1.4× the Phase 2 time.
     if (unit3Floor) dungeonCamera.speedMultiplier = 2.2;
 
@@ -1223,6 +1255,8 @@ export function DungeonScreen({
       window.cancelAnimationFrame(animationFrameId);
       window.removeEventListener("resize", updateViewport);
       visualsRef.current = null;
+      restoreSkyLook();
+      registerUnit3Floor9SkyLook(null);
       dungeonCamera.dispose();
       bossPresentation.dispose();
       dungeon10EntranceTokenRef.current += 1;
@@ -2388,6 +2422,12 @@ export function DungeonScreen({
       movementProcessingRef.current ||
       activeCombatRoomIdRef.current
     ) {
+      return;
+    }
+    // Phase 10 (Floor 9): a room that cannot be entered yet (the elite dead end before event 2) — message, no move
+    const roomBlocked = unit3Floor?.roomGate?.(route.targetRoomId, u3FlagsRef.current);
+    if (roomBlocked) {
+      setExplorationMessage(roomBlocked);
       return;
     }
     if (unit3Floor && isFinalRoom(dungeonMap, route.targetRoomId)) {

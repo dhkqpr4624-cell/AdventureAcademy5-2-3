@@ -1,0 +1,7445 @@
+{
+  "schemaVersion": 2,
+  "dungeonId": "unit3-floor-9",
+  "streetMode": "data",
+  "assets": [
+    {
+      "id": "gs8-building-01",
+      "name": "경성상업회관 (벽돌 3층)",
+      "category": "building",
+      "format": "glb",
+      "entry": "models/gs8-building-01/gs8-building-01.glb",
+      "files": [
+        "models/gs8-building-01/gs8-building-01.glb",
+        "models/gs8-building-01/gs8-building-01-far.glb",
+        "textures/Brick.jpg",
+        "textures/Timber.jpg",
+        "textures/Limestone.jpg",
+        "textures/Copper.jpg",
+        "textures/Glass.jpg",
+        "textures/Paving.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 47650,
+        "triangles": 27344,
+        "bytes": 1134192,
+        "maxTexture": 1024,
+        "size": [
+          10.816,
+          12.557,
+          8.448
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-building-01/gs8-building-01-far.glb",
+        "distance": 70
+      },
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-building-02",
+      "name": "조선신탁은행",
+      "category": "building",
+      "format": "glb",
+      "entry": "models/gs8-building-02/gs8-building-02.glb",
+      "files": [
+        "models/gs8-building-02/gs8-building-02.glb",
+        "models/gs8-building-02/gs8-building-02-far.glb",
+        "textures/Timber.jpg",
+        "textures/Limestone.jpg",
+        "textures/Glass.jpg",
+        "textures/Paving.jpg",
+        "textures/Plaster.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 23604,
+        "triangles": 13136,
+        "bytes": 591884,
+        "maxTexture": 1024,
+        "size": [
+          8.816,
+          11.602,
+          6.07
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-building-02/gs8-building-02-far.glb",
+        "distance": 70
+      },
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-building-03",
+      "name": "서적점·잡화점 (2층)",
+      "category": "building",
+      "format": "glb",
+      "entry": "models/gs8-building-03/gs8-building-03.glb",
+      "files": [
+        "models/gs8-building-03/gs8-building-03.glb",
+        "models/gs8-building-03/gs8-building-03-far.glb",
+        "textures/Limestone.jpg",
+        "textures/Brick.jpg",
+        "textures/Glass.jpg",
+        "textures/Timber.jpg",
+        "textures/Plaster.jpg",
+        "textures/Paving.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 30381,
+        "triangles": 17403,
+        "bytes": 755812,
+        "maxTexture": 1024,
+        "size": [
+          10.816,
+          9.023,
+          6.613
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-building-03/gs8-building-03-far.glb",
+        "distance": 70
+      },
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-building-04",
+      "name": "조선도기상회 (기와)",
+      "category": "building",
+      "format": "glb",
+      "entry": "models/gs8-building-04/gs8-building-04.glb",
+      "files": [
+        "models/gs8-building-04/gs8-building-04.glb",
+        "models/gs8-building-04/gs8-building-04-far.glb",
+        "textures/Slate.jpg",
+        "textures/Limestone.jpg",
+        "textures/Timber.jpg",
+        "textures/Brick.jpg",
+        "textures/Paving.jpg",
+        "textures/Glass.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 28896,
+        "triangles": 17682,
+        "bytes": 742684,
+        "maxTexture": 1024,
+        "size": [
+          9.3,
+          7.543,
+          7.28
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-building-04/gs8-building-04-far.glb",
+        "distance": 70
+      },
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-building-05",
+      "name": "약국·이발 (벽돌)",
+      "category": "building",
+      "format": "glb",
+      "entry": "models/gs8-building-05/gs8-building-05.glb",
+      "files": [
+        "models/gs8-building-05/gs8-building-05.glb",
+        "models/gs8-building-05/gs8-building-05-far.glb",
+        "textures/Timber.jpg",
+        "textures/Brick.jpg",
+        "textures/Glass.jpg",
+        "textures/Limestone.jpg",
+        "textures/Paving.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 18441,
+        "triangles": 9643,
+        "bytes": 471820,
+        "maxTexture": 1024,
+        "size": [
+          7.816,
+          8.752,
+          5.452
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-building-05/gs8-building-05-far.glb",
+        "distance": 70
+      },
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-building-06",
+      "name": "경성시장 (기와 단층)",
+      "category": "building",
+      "format": "glb",
+      "entry": "models/gs8-building-06/gs8-building-06.glb",
+      "files": [
+        "models/gs8-building-06/gs8-building-06.glb",
+        "models/gs8-building-06/gs8-building-06-far.glb",
+        "textures/Limestone.jpg",
+        "textures/Slate.jpg",
+        "textures/Glass.jpg",
+        "textures/Timber.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 69967,
+        "triangles": 46401,
+        "bytes": 1613796,
+        "maxTexture": 1024,
+        "size": [
+          12.3,
+          5.29,
+          7.1
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-building-06/gs8-building-06-far.glb",
+        "distance": 70
+      },
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-building-07",
+      "name": "학교 (붉은 벽돌 대형)",
+      "category": "building",
+      "format": "glb",
+      "entry": "models/gs8-building-07/gs8-building-07.glb",
+      "files": [
+        "models/gs8-building-07/gs8-building-07.glb",
+        "models/gs8-building-07/gs8-building-07-far.glb",
+        "textures/Paving.jpg",
+        "textures/Brick.jpg",
+        "textures/Slate.jpg",
+        "textures/Glass.jpg",
+        "textures/Limestone.jpg",
+        "textures/Timber.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 133668,
+        "triangles": 77004,
+        "bytes": 2858332,
+        "maxTexture": 1024,
+        "size": [
+          30,
+          14.042,
+          14.663
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-building-07/gs8-building-07-far.glb",
+        "distance": 70
+      },
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-building-08",
+      "name": "기와 연립 주택",
+      "category": "building",
+      "format": "glb",
+      "entry": "models/gs8-building-08/gs8-building-08.glb",
+      "files": [
+        "models/gs8-building-08/gs8-building-08.glb",
+        "models/gs8-building-08/gs8-building-08-far.glb",
+        "textures/Paving.jpg",
+        "textures/Slate.jpg",
+        "textures/Limestone.jpg",
+        "textures/Plaster.jpg",
+        "textures/Glass.jpg",
+        "textures/Timber.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 129300,
+        "triangles": 85856,
+        "bytes": 3225252,
+        "maxTexture": 1024,
+        "size": [
+          19.85,
+          5.063,
+          5.2
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-building-08/gs8-building-08-far.glb",
+        "distance": 70
+      },
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-pole",
+      "name": "전신주·가로등",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-pole/gs8-pole.glb",
+      "files": [
+        "models/gs8-pole/gs8-pole.glb",
+        "models/gs8-pole/gs8-pole-far.glb",
+        "textures/Iron.jpg",
+        "textures/Timber.jpg",
+        "textures/Paving.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 21018,
+        "triangles": 20365,
+        "bytes": 486488,
+        "maxTexture": 1024,
+        "size": [
+          1.919,
+          3.33,
+          0.68
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-pole/gs8-pole-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-wires",
+      "name": "전선 기둥",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-wires/gs8-wires.glb",
+      "files": [
+        "models/gs8-wires/gs8-wires.glb",
+        "models/gs8-wires/gs8-wires-far.glb",
+        "textures/Iron.jpg",
+        "textures/Paving.jpg",
+        "textures/Timber.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 23096,
+        "triangles": 21776,
+        "bytes": 518172,
+        "maxTexture": 1024,
+        "size": [
+          4.12,
+          1.695,
+          0.427
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-wires/gs8-wires-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-road-2x2",
+      "name": "포석 도로 2×2",
+      "category": "road",
+      "format": "glb",
+      "entry": "models/gs8-road-2x2/gs8-road-2x2.glb",
+      "files": [
+        "models/gs8-road-2x2/gs8-road-2x2.glb",
+        "textures/Paving.jpg"
+      ],
+      "importTransform": {
+        "scale": 1.5,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": false,
+        "center": false
+      },
+      "stats": {
+        "vertices": 24,
+        "triangles": 12,
+        "bytes": 2044,
+        "maxTexture": 1024,
+        "size": [
+          2,
+          0.3,
+          2
+        ]
+      },
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-curb-2x1",
+      "name": "보도 연석 2×1",
+      "category": "road",
+      "format": "glb",
+      "entry": "models/gs8-curb-2x1/gs8-curb-2x1.glb",
+      "files": [
+        "models/gs8-curb-2x1/gs8-curb-2x1.glb",
+        "textures/Paving.jpg"
+      ],
+      "importTransform": {
+        "scale": 1.5,
+        "rotation": [
+          0,
+          90,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": false,
+        "center": false
+      },
+      "stats": {
+        "vertices": 1016,
+        "triangles": 470,
+        "bytes": 25324,
+        "maxTexture": 1024,
+        "size": [
+          2,
+          0.3,
+          1
+        ]
+      },
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-sign-barber",
+      "name": "간판 이발관",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-sign-barber/gs8-sign-barber.glb",
+      "files": [
+        "models/gs8-sign-barber/gs8-sign-barber.glb",
+        "models/gs8-sign-barber/gs8-sign-barber-far.glb",
+        "textures/Timber.jpg",
+        "textures/Iron.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 6488,
+        "triangles": 6425,
+        "bytes": 154392,
+        "maxTexture": 1024,
+        "size": [
+          1.98,
+          1.254,
+          0.141
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-sign-barber/gs8-sign-barber-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-sign-bookshop",
+      "name": "간판 경성서점",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-sign-bookshop/gs8-sign-bookshop.glb",
+      "files": [
+        "models/gs8-sign-bookshop/gs8-sign-bookshop.glb",
+        "models/gs8-sign-bookshop/gs8-sign-bookshop-far.glb",
+        "textures/Iron.jpg",
+        "textures/Timber.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 5092,
+        "triangles": 4901,
+        "bytes": 123600,
+        "maxTexture": 1024,
+        "size": [
+          0.63,
+          1.505,
+          0.141
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-sign-bookshop/gs8-sign-bookshop-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-sign-general-store",
+      "name": "간판 동양잡화점",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-sign-general-store/gs8-sign-general-store.glb",
+      "files": [
+        "models/gs8-sign-general-store/gs8-sign-general-store.glb",
+        "models/gs8-sign-general-store/gs8-sign-general-store-far.glb",
+        "textures/Iron.jpg",
+        "textures/Timber.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 6881,
+        "triangles": 6553,
+        "bytes": 159812,
+        "maxTexture": 1024,
+        "size": [
+          1.98,
+          0.914,
+          0.141
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-sign-general-store/gs8-sign-general-store-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-sign-haircut",
+      "name": "간판 이발",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-sign-haircut/gs8-sign-haircut.glb",
+      "files": [
+        "models/gs8-sign-haircut/gs8-sign-haircut.glb",
+        "models/gs8-sign-haircut/gs8-sign-haircut-far.glb",
+        "textures/Iron.jpg",
+        "textures/Timber.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 4843,
+        "triangles": 4580,
+        "bytes": 118032,
+        "maxTexture": 1024,
+        "size": [
+          1.08,
+          0.874,
+          0.141
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-sign-haircut/gs8-sign-haircut-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-bicycle",
+      "name": "자전거",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-bicycle/gs8-bicycle.glb",
+      "files": [
+        "models/gs8-bicycle/gs8-bicycle.glb",
+        "models/gs8-bicycle/gs8-bicycle-far.glb",
+        "textures/Tyre.jpg",
+        "textures/Iron.jpg",
+        "textures/Timber.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 10392,
+        "triangles": 11708,
+        "bytes": 257608,
+        "maxTexture": 1024,
+        "size": [
+          1.895,
+          1.215,
+          0.64
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-bicycle/gs8-bicycle-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-handcart",
+      "name": "손수레",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-handcart/gs8-handcart.glb",
+      "files": [
+        "models/gs8-handcart/gs8-handcart.glb",
+        "models/gs8-handcart/gs8-handcart-far.glb",
+        "textures/Iron.jpg",
+        "textures/Tyre.jpg",
+        "textures/Timber.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 16355,
+        "triangles": 16189,
+        "bytes": 383548,
+        "maxTexture": 1024,
+        "size": [
+          3.435,
+          1.069,
+          1.416
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-handcart/gs8-handcart-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-ox-cart",
+      "name": "소달구지 (통나무)",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-ox-cart/gs8-ox-cart.glb",
+      "files": [
+        "models/gs8-ox-cart/gs8-ox-cart.glb",
+        "models/gs8-ox-cart/gs8-ox-cart-far.glb",
+        "textures/Timber.jpg",
+        "textures/Hide.jpg",
+        "textures/Horn.jpg",
+        "textures/Iron.jpg",
+        "textures/Tyre.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 39533,
+        "triangles": 48381,
+        "bytes": 982892,
+        "maxTexture": 1024,
+        "size": [
+          4.544,
+          1.712,
+          1.416
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-ox-cart/gs8-ox-cart-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-market-stall",
+      "name": "노점 좌판",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-market-stall/gs8-market-stall.glb",
+      "files": [
+        "models/gs8-market-stall/gs8-market-stall.glb",
+        "models/gs8-market-stall/gs8-market-stall-far.glb",
+        "textures/Iron.jpg",
+        "textures/Timber.jpg",
+        "textures/Linen.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 65355,
+        "triangles": 67777,
+        "bytes": 1519492,
+        "maxTexture": 1024,
+        "size": [
+          2.73,
+          2.647,
+          1.402
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-market-stall/gs8-market-stall-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-jars",
+      "name": "항아리 묶음",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-jars/gs8-jars.glb",
+      "files": [
+        "models/gs8-jars/gs8-jars.glb",
+        "models/gs8-jars/gs8-jars-far.glb",
+        "textures/Glaze.jpg",
+        "textures/Paving.jpg",
+        "textures/Porcelain.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 22830,
+        "triangles": 43376,
+        "bytes": 707228,
+        "maxTexture": 1024,
+        "size": [
+          1.949,
+          1.352,
+          1.779
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-jars/gs8-jars-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-jar-large",
+      "name": "큰 항아리",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-jar-large/gs8-jar-large.glb",
+      "files": [
+        "models/gs8-jar-large/gs8-jar-large.glb",
+        "models/gs8-jar-large/gs8-jar-large-far.glb",
+        "textures/Glaze.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 3943,
+        "triangles": 7888,
+        "bytes": 133396,
+        "maxTexture": 1024,
+        "size": [
+          1.127,
+          1.352,
+          0.97
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-jar-large/gs8-jar-large-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-baskets-crates",
+      "name": "바구니·나무상자",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-baskets-crates/gs8-baskets-crates.glb",
+      "files": [
+        "models/gs8-baskets-crates/gs8-baskets-crates.glb",
+        "models/gs8-baskets-crates/gs8-baskets-crates-far.glb",
+        "textures/Timber.jpg",
+        "textures/Iron.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 51129,
+        "triangles": 53368,
+        "bytes": 1214680,
+        "maxTexture": 1024,
+        "size": [
+          2.46,
+          1.167,
+          1.772
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-baskets-crates/gs8-baskets-crates-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-crate",
+      "name": "나무상자",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-crate/gs8-crate.glb",
+      "files": [
+        "models/gs8-crate/gs8-crate.glb",
+        "models/gs8-crate/gs8-crate-far.glb",
+        "textures/Iron.jpg",
+        "textures/Timber.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 2698,
+        "triangles": 1494,
+        "bytes": 68072,
+        "maxTexture": 1024,
+        "size": [
+          0.923,
+          0.849,
+          0.992
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-crate/gs8-crate-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-fountain",
+      "name": "공동 수도",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-fountain/gs8-fountain.glb",
+      "files": [
+        "models/gs8-fountain/gs8-fountain.glb",
+        "models/gs8-fountain/gs8-fountain-far.glb",
+        "textures/Paving.jpg",
+        "textures/Timber.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 5718,
+        "triangles": 4370,
+        "bytes": 140144,
+        "maxTexture": 1024,
+        "size": [
+          1.844,
+          1.641,
+          1.606
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-fountain/gs8-fountain-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-stone-post",
+      "name": "돌기둥",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-stone-post/gs8-stone-post.glb",
+      "files": [
+        "models/gs8-stone-post/gs8-stone-post.glb",
+        "textures/Paving.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 810,
+        "triangles": 380,
+        "bytes": 17792,
+        "maxTexture": 1024,
+        "size": [
+          0.692,
+          1.535,
+          0.692
+        ]
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-brick-wall",
+      "name": "벽돌 담장",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-brick-wall/gs8-brick-wall.glb",
+      "files": [
+        "models/gs8-brick-wall/gs8-brick-wall.glb",
+        "models/gs8-brick-wall/gs8-brick-wall-far.glb",
+        "textures/Brick.jpg",
+        "textures/Paving.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 6330,
+        "triangles": 3012,
+        "bytes": 142612,
+        "maxTexture": 1024,
+        "size": [
+          2.913,
+          1.618,
+          0.47
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-brick-wall/gs8-brick-wall-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    },
+    {
+      "id": "gs8-tree",
+      "name": "앙상한 나무",
+      "category": "prop",
+      "format": "glb",
+      "entry": "models/gs8-tree/gs8-tree.glb",
+      "files": [
+        "models/gs8-tree/gs8-tree.glb",
+        "models/gs8-tree/gs8-tree-far.glb",
+        "textures/Paving.jpg",
+        "textures/Timber.jpg"
+      ],
+      "importTransform": {
+        "scale": 2,
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "upAxis": "y",
+        "groundAlign": true,
+        "center": true
+      },
+      "stats": {
+        "vertices": 40175,
+        "triangles": 34672,
+        "bytes": 884536,
+        "maxTexture": 1024,
+        "size": [
+          2.823,
+          2.565,
+          0.924
+        ]
+      },
+      "far": {
+        "entry": "models/gs8-tree/gs8-tree-far.glb",
+        "distance": 34
+      },
+      "cull": 120,
+      "library": "unit3-floor-8"
+    }
+  ],
+  "presets": {
+    "start": [
+      {
+        "id": "start-floor",
+        "name": "광장 포석 바닥",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            24,
+            24
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "start-pavement",
+        "name": "보도 (주변 바닥)",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          -0.08,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            48,
+            48
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "start-lamp-ne",
+        "name": "가로등 NE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          3.927,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "start-lamp-nw",
+        "name": "가로등 NW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          5.4978,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "start-lamp-se",
+        "name": "가로등 SE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          2.3562,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "start-lamp-sw",
+        "name": "가로등 SW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          0.7854,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "start-facade-n",
+        "name": "경성상업회관 (벽돌 3층) · N변",
+        "category": "building",
+        "asset": "gs8-building-01",
+        "position": [
+          0,
+          0,
+          -21.048
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            12.557,
+            0
+          ],
+          "size": [
+            21.632,
+            25.114,
+            16.896
+          ]
+        },
+        "when": "closed",
+        "side": "n"
+      },
+      {
+        "id": "start-facade-e",
+        "name": "약국·이발 (벽돌) · E변",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          18.052,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          -1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "closed",
+        "side": "e"
+      },
+      {
+        "id": "start-facade-s",
+        "name": "조선도기상회 (기와) · S변",
+        "category": "building",
+        "asset": "gs8-building-04",
+        "position": [
+          0,
+          0,
+          19.88
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            7.543,
+            0
+          ],
+          "size": [
+            18.6,
+            15.086,
+            14.56
+          ]
+        },
+        "when": "closed",
+        "side": "s"
+      },
+      {
+        "id": "start-facade-w",
+        "name": "조선신탁은행 · W변",
+        "category": "building",
+        "asset": "gs8-building-02",
+        "position": [
+          -18.67,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            11.602,
+            0
+          ],
+          "size": [
+            17.632,
+            23.204,
+            12.14
+          ]
+        },
+        "when": "closed",
+        "side": "w"
+      },
+      {
+        "id": "start-corner-ne",
+        "name": "조선신탁은행 · 모서리 NE",
+        "category": "building",
+        "asset": "gs8-building-02",
+        "position": [
+          21.416,
+          0,
+          -18.67
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            11.602,
+            0
+          ],
+          "size": [
+            17.632,
+            23.204,
+            12.14
+          ]
+        },
+        "when": "corner",
+        "corner": "ne"
+      },
+      {
+        "id": "start-corner-nw",
+        "name": "약국·이발 (벽돌) · 모서리 NW",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          -20.416,
+          0,
+          -18.052
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "corner",
+        "corner": "nw"
+      },
+      {
+        "id": "start-corner-se",
+        "name": "서적점·잡화점 (2층) · 모서리 SE",
+        "category": "building",
+        "asset": "gs8-building-03",
+        "position": [
+          23.416,
+          0,
+          19.213
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            9.023,
+            0
+          ],
+          "size": [
+            21.632,
+            18.046,
+            13.226
+          ]
+        },
+        "when": "corner",
+        "corner": "se"
+      },
+      {
+        "id": "start-corner-sw",
+        "name": "약국·이발 (벽돌) · 모서리 SW",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          -20.416,
+          0,
+          18.052
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "corner",
+        "corner": "sw"
+      },
+      {
+        "id": "start-handcart",
+        "name": "손수레",
+        "category": "prop",
+        "asset": "gs8-handcart",
+        "position": [
+          -7.5,
+          0,
+          7.5
+        ],
+        "rotation": [
+          0,
+          0.5236,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.069,
+            0
+          ],
+          "size": [
+            6.87,
+            2.138,
+            2.832
+          ]
+        }
+      },
+      {
+        "id": "start-crates",
+        "name": "바구니·나무상자",
+        "category": "prop",
+        "asset": "gs8-baskets-crates",
+        "position": [
+          7.8,
+          0,
+          8
+        ],
+        "rotation": [
+          0,
+          -0.3491,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.167,
+            0
+          ],
+          "size": [
+            4.92,
+            2.334,
+            3.544
+          ]
+        }
+      }
+    ],
+    "rescue": [
+      {
+        "id": "rescue-floor",
+        "name": "광장 포석 바닥",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            24,
+            24
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "rescue-pavement",
+        "name": "보도 (주변 바닥)",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          -0.08,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            48,
+            48
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "rescue-lamp-ne",
+        "name": "가로등 NE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          3.927,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "rescue-lamp-nw",
+        "name": "가로등 NW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          5.4978,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "rescue-lamp-se",
+        "name": "가로등 SE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          2.3562,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "rescue-lamp-sw",
+        "name": "가로등 SW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          0.7854,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "rescue-facade-n",
+        "name": "경성시장 (기와 단층) · N변",
+        "category": "building",
+        "asset": "gs8-building-06",
+        "position": [
+          0,
+          0,
+          -19.7
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            5.29,
+            0
+          ],
+          "size": [
+            24.6,
+            10.58,
+            14.2
+          ]
+        },
+        "when": "closed",
+        "side": "n"
+      },
+      {
+        "id": "rescue-facade-e",
+        "name": "서적점·잡화점 (2층) · E변",
+        "category": "building",
+        "asset": "gs8-building-03",
+        "position": [
+          19.213,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          -1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            9.023,
+            0
+          ],
+          "size": [
+            21.632,
+            18.046,
+            13.226
+          ]
+        },
+        "when": "closed",
+        "side": "e"
+      },
+      {
+        "id": "rescue-facade-s",
+        "name": "약국·이발 (벽돌) · S변",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          0,
+          0,
+          18.052
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "closed",
+        "side": "s"
+      },
+      {
+        "id": "rescue-facade-w",
+        "name": "조선도기상회 (기와) · W변",
+        "category": "building",
+        "asset": "gs8-building-04",
+        "position": [
+          -19.88,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            7.543,
+            0
+          ],
+          "size": [
+            18.6,
+            15.086,
+            14.56
+          ]
+        },
+        "when": "closed",
+        "side": "w"
+      },
+      {
+        "id": "rescue-corner-ne",
+        "name": "약국·이발 (벽돌) · 모서리 NE",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          20.416,
+          0,
+          -18.052
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "corner",
+        "corner": "ne"
+      },
+      {
+        "id": "rescue-corner-nw",
+        "name": "조선신탁은행 · 모서리 NW",
+        "category": "building",
+        "asset": "gs8-building-02",
+        "position": [
+          -21.416,
+          0,
+          -18.67
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            11.602,
+            0
+          ],
+          "size": [
+            17.632,
+            23.204,
+            12.14
+          ]
+        },
+        "when": "corner",
+        "corner": "nw"
+      },
+      {
+        "id": "rescue-corner-se",
+        "name": "기존 Tripo gs-hanok · 모서리 SE",
+        "category": "building",
+        "asset": "builtin:gs-hanok",
+        "position": [
+          21.154,
+          0,
+          21.028
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          14,
+          14,
+          14
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            0.5,
+            0
+          ],
+          "size": [
+            1.222,
+            1,
+            1.204
+          ]
+        },
+        "when": "corner",
+        "corner": "se"
+      },
+      {
+        "id": "rescue-corner-sw",
+        "name": "서적점·잡화점 (2층) · 모서리 SW",
+        "category": "building",
+        "asset": "gs8-building-03",
+        "position": [
+          -23.416,
+          0,
+          19.213
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            9.023,
+            0
+          ],
+          "size": [
+            21.632,
+            18.046,
+            13.226
+          ]
+        },
+        "when": "corner",
+        "corner": "sw"
+      },
+      {
+        "id": "rescue-stall",
+        "name": "노점 좌판",
+        "category": "prop",
+        "asset": "gs8-market-stall",
+        "position": [
+          -8,
+          0,
+          -8
+        ],
+        "rotation": [
+          0,
+          0.7854,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            2.647,
+            0
+          ],
+          "size": [
+            5.46,
+            5.294,
+            2.804
+          ]
+        }
+      },
+      {
+        "id": "rescue-jars",
+        "name": "항아리 묶음",
+        "category": "prop",
+        "asset": "gs8-jars",
+        "position": [
+          8.2,
+          0,
+          -8.2
+        ],
+        "rotation": [
+          0,
+          -0.6981,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.352,
+            0
+          ],
+          "size": [
+            3.898,
+            2.704,
+            3.558
+          ]
+        }
+      },
+      {
+        "id": "rescue-basket",
+        "name": "바구니·나무상자",
+        "category": "prop",
+        "asset": "gs8-baskets-crates",
+        "position": [
+          -8.5,
+          0,
+          8.2
+        ],
+        "rotation": [
+          0,
+          2.7925,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.167,
+            0
+          ],
+          "size": [
+            4.92,
+            2.334,
+            3.544
+          ]
+        }
+      }
+    ],
+    "event": [
+      {
+        "id": "event-floor",
+        "name": "광장 포석 바닥",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            24,
+            24
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "event-pavement",
+        "name": "보도 (주변 바닥)",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          -0.08,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            48,
+            48
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "event-lamp-ne",
+        "name": "가로등 NE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          3.927,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "event-lamp-nw",
+        "name": "가로등 NW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          5.4978,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "event-lamp-se",
+        "name": "가로등 SE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          2.3562,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "event-lamp-sw",
+        "name": "가로등 SW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          0.7854,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "event-facade-n",
+        "name": "조선도기상회 (기와) · N변",
+        "category": "building",
+        "asset": "gs8-building-04",
+        "position": [
+          0,
+          0,
+          -19.88
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            7.543,
+            0
+          ],
+          "size": [
+            18.6,
+            15.086,
+            14.56
+          ]
+        },
+        "when": "closed",
+        "side": "n"
+      },
+      {
+        "id": "event-facade-e",
+        "name": "조선신탁은행 · E변",
+        "category": "building",
+        "asset": "gs8-building-02",
+        "position": [
+          18.67,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          -1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            11.602,
+            0
+          ],
+          "size": [
+            17.632,
+            23.204,
+            12.14
+          ]
+        },
+        "when": "closed",
+        "side": "e"
+      },
+      {
+        "id": "event-facade-s",
+        "name": "경성상업회관 (벽돌 3층) · S변",
+        "category": "building",
+        "asset": "gs8-building-01",
+        "position": [
+          0,
+          0,
+          21.048
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            12.557,
+            0
+          ],
+          "size": [
+            21.632,
+            25.114,
+            16.896
+          ]
+        },
+        "when": "closed",
+        "side": "s"
+      },
+      {
+        "id": "event-facade-w",
+        "name": "약국·이발 (벽돌) · W변",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          -18.052,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "closed",
+        "side": "w"
+      },
+      {
+        "id": "event-corner-ne",
+        "name": "서적점·잡화점 (2층) · 모서리 NE",
+        "category": "building",
+        "asset": "gs8-building-03",
+        "position": [
+          23.416,
+          0,
+          -19.213
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            9.023,
+            0
+          ],
+          "size": [
+            21.632,
+            18.046,
+            13.226
+          ]
+        },
+        "when": "corner",
+        "corner": "ne"
+      },
+      {
+        "id": "event-corner-nw",
+        "name": "약국·이발 (벽돌) · 모서리 NW",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          -20.416,
+          0,
+          -18.052
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "corner",
+        "corner": "nw"
+      },
+      {
+        "id": "event-corner-se",
+        "name": "조선신탁은행 · 모서리 SE",
+        "category": "building",
+        "asset": "gs8-building-02",
+        "position": [
+          21.416,
+          0,
+          18.67
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            11.602,
+            0
+          ],
+          "size": [
+            17.632,
+            23.204,
+            12.14
+          ]
+        },
+        "when": "corner",
+        "corner": "se"
+      },
+      {
+        "id": "event-corner-sw",
+        "name": "기존 Tripo gs-mansion · 모서리 SW",
+        "category": "building",
+        "asset": "builtin:gs-mansion",
+        "position": [
+          -23.477,
+          0,
+          20.286
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          19,
+          19,
+          19
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            0.5,
+            0
+          ],
+          "size": [
+            1.145,
+            1,
+            0.809
+          ]
+        },
+        "when": "corner",
+        "corner": "sw"
+      },
+      {
+        "id": "event-fountain",
+        "name": "공동 수도",
+        "category": "prop",
+        "asset": "gs8-fountain",
+        "position": [
+          8.4,
+          0,
+          -8.4
+        ],
+        "rotation": [
+          0,
+          -0.7854,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.641,
+            0
+          ],
+          "size": [
+            3.688,
+            3.282,
+            3.212
+          ]
+        }
+      },
+      {
+        "id": "event-wall",
+        "name": "벽돌 담장",
+        "category": "prop",
+        "asset": "gs8-brick-wall",
+        "position": [
+          -8.6,
+          0,
+          -8.6
+        ],
+        "rotation": [
+          0,
+          0.7854,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.618,
+            0
+          ],
+          "size": [
+            5.826,
+            3.236,
+            0.94
+          ]
+        }
+      },
+      {
+        "id": "event-jar",
+        "name": "큰 항아리",
+        "category": "prop",
+        "asset": "gs8-jar-large",
+        "position": [
+          -8.5,
+          0,
+          8.3
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.352,
+            0
+          ],
+          "size": [
+            2.254,
+            2.704,
+            1.94
+          ]
+        }
+      }
+    ],
+    "final": [
+      {
+        "id": "final-floor",
+        "name": "광장 포석 바닥",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            24,
+            24
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "final-pavement",
+        "name": "보도 (주변 바닥)",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          -0.08,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            48,
+            48
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "final-lamp-ne",
+        "name": "가로등 NE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          3.927,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "final-lamp-nw",
+        "name": "가로등 NW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          5.4978,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "final-lamp-se",
+        "name": "가로등 SE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          2.3562,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "final-lamp-sw",
+        "name": "가로등 SW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          0.7854,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "final-facade-n",
+        "name": "학교 (붉은 벽돌 대형) · N변",
+        "category": "building",
+        "asset": "gs8-building-07",
+        "position": [
+          0,
+          0,
+          -22.864
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.7,
+          0.7,
+          0.7
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            14.042,
+            0
+          ],
+          "size": [
+            60,
+            28.084,
+            29.326
+          ]
+        },
+        "when": "closed",
+        "side": "n"
+      },
+      {
+        "id": "final-facade-e",
+        "name": "기와 연립 주택 · E변",
+        "category": "building",
+        "asset": "gs8-building-08",
+        "position": [
+          15.824,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          -1.5708,
+          0
+        ],
+        "scale": [
+          0.62,
+          0.62,
+          0.62
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            5.063,
+            0
+          ],
+          "size": [
+            39.7,
+            10.126,
+            10.4
+          ]
+        },
+        "when": "closed",
+        "side": "e"
+      },
+      {
+        "id": "final-facade-s",
+        "name": "서적점·잡화점 (2층) · S변",
+        "category": "building",
+        "asset": "gs8-building-03",
+        "position": [
+          0,
+          0,
+          19.213
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            9.023,
+            0
+          ],
+          "size": [
+            21.632,
+            18.046,
+            13.226
+          ]
+        },
+        "when": "closed",
+        "side": "s"
+      },
+      {
+        "id": "final-facade-w",
+        "name": "기와 연립 주택 · W변",
+        "category": "building",
+        "asset": "gs8-building-08",
+        "position": [
+          -15.824,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          1.5708,
+          0
+        ],
+        "scale": [
+          0.62,
+          0.62,
+          0.62
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            5.063,
+            0
+          ],
+          "size": [
+            39.7,
+            10.126,
+            10.4
+          ]
+        },
+        "when": "closed",
+        "side": "w"
+      },
+      {
+        "id": "final-corner-ne",
+        "name": "조선도기상회 (기와) · 모서리 NE",
+        "category": "building",
+        "asset": "gs8-building-04",
+        "position": [
+          21.9,
+          0,
+          -19.88
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            7.543,
+            0
+          ],
+          "size": [
+            18.6,
+            15.086,
+            14.56
+          ]
+        },
+        "when": "corner",
+        "corner": "ne"
+      },
+      {
+        "id": "final-corner-nw",
+        "name": "조선도기상회 (기와) · 모서리 NW",
+        "category": "building",
+        "asset": "gs8-building-04",
+        "position": [
+          -21.9,
+          0,
+          -19.88
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            7.543,
+            0
+          ],
+          "size": [
+            18.6,
+            15.086,
+            14.56
+          ]
+        },
+        "when": "corner",
+        "corner": "nw"
+      },
+      {
+        "id": "final-corner-se",
+        "name": "약국·이발 (벽돌) · 모서리 SE",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          20.416,
+          0,
+          18.052
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "corner",
+        "corner": "se"
+      },
+      {
+        "id": "final-corner-sw",
+        "name": "조선신탁은행 · 모서리 SW",
+        "category": "building",
+        "asset": "gs8-building-02",
+        "position": [
+          -21.416,
+          0,
+          18.67
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            11.602,
+            0
+          ],
+          "size": [
+            17.632,
+            23.204,
+            12.14
+          ]
+        },
+        "when": "corner",
+        "corner": "sw"
+      },
+      {
+        "id": "final-tree-a",
+        "name": "앙상한 나무",
+        "category": "prop",
+        "asset": "gs8-tree",
+        "position": [
+          -8.2,
+          0,
+          -8.6
+        ],
+        "rotation": [
+          0,
+          0.3491,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            2.565,
+            0
+          ],
+          "size": [
+            5.646,
+            5.13,
+            1.848
+          ]
+        }
+      },
+      {
+        "id": "final-tree-b",
+        "name": "앙상한 나무",
+        "category": "prop",
+        "asset": "gs8-tree",
+        "position": [
+          8.4,
+          0,
+          -8.2
+        ],
+        "rotation": [
+          0,
+          -2.618,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            2.565,
+            0
+          ],
+          "size": [
+            5.646,
+            5.13,
+            1.848
+          ]
+        }
+      },
+      {
+        "id": "final-post-a",
+        "name": "돌기둥",
+        "category": "prop",
+        "asset": "gs8-stone-post",
+        "position": [
+          -9.6,
+          0,
+          8.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.535,
+            0
+          ],
+          "size": [
+            1.384,
+            3.07,
+            1.384
+          ]
+        }
+      },
+      {
+        "id": "final-post-b",
+        "name": "돌기둥",
+        "category": "prop",
+        "asset": "gs8-stone-post",
+        "position": [
+          9.6,
+          0,
+          8.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.535,
+            0
+          ],
+          "size": [
+            1.384,
+            3.07,
+            1.384
+          ]
+        }
+      }
+    ],
+    "combat": [
+      {
+        "id": "combat-floor",
+        "name": "광장 포석 바닥",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            24,
+            24
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "combat-pavement",
+        "name": "보도 (주변 바닥)",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          -0.08,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            48,
+            48
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "combat-lamp-ne",
+        "name": "가로등 NE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          3.927,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "combat-lamp-nw",
+        "name": "가로등 NW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          5.4978,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "combat-lamp-se",
+        "name": "가로등 SE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          2.3562,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "combat-lamp-sw",
+        "name": "가로등 SW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          0.7854,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "combat-facade-n",
+        "name": "서적점·잡화점 (2층) · N변",
+        "category": "building",
+        "asset": "gs8-building-03",
+        "position": [
+          0,
+          0,
+          -19.213
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            9.023,
+            0
+          ],
+          "size": [
+            21.632,
+            18.046,
+            13.226
+          ]
+        },
+        "when": "closed",
+        "side": "n"
+      },
+      {
+        "id": "combat-facade-e",
+        "name": "경성상업회관 (벽돌 3층) · E변",
+        "category": "building",
+        "asset": "gs8-building-01",
+        "position": [
+          21.048,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          -1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            12.557,
+            0
+          ],
+          "size": [
+            21.632,
+            25.114,
+            16.896
+          ]
+        },
+        "when": "closed",
+        "side": "e"
+      },
+      {
+        "id": "combat-facade-s",
+        "name": "조선신탁은행 · S변",
+        "category": "building",
+        "asset": "gs8-building-02",
+        "position": [
+          0,
+          0,
+          18.67
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            11.602,
+            0
+          ],
+          "size": [
+            17.632,
+            23.204,
+            12.14
+          ]
+        },
+        "when": "closed",
+        "side": "s"
+      },
+      {
+        "id": "combat-facade-w",
+        "name": "조선도기상회 (기와) · W변",
+        "category": "building",
+        "asset": "gs8-building-04",
+        "position": [
+          -19.88,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            7.543,
+            0
+          ],
+          "size": [
+            18.6,
+            15.086,
+            14.56
+          ]
+        },
+        "when": "closed",
+        "side": "w"
+      },
+      {
+        "id": "combat-corner-ne",
+        "name": "기존 Tripo gs-hanok · 모서리 NE",
+        "category": "building",
+        "asset": "builtin:gs-hanok",
+        "position": [
+          21.154,
+          0,
+          -21.028
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          14,
+          14,
+          14
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            0.5,
+            0
+          ],
+          "size": [
+            1.222,
+            1,
+            1.204
+          ]
+        },
+        "when": "corner",
+        "corner": "ne"
+      },
+      {
+        "id": "combat-corner-nw",
+        "name": "약국·이발 (벽돌) · 모서리 NW",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          -20.416,
+          0,
+          -18.052
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "corner",
+        "corner": "nw"
+      },
+      {
+        "id": "combat-corner-se",
+        "name": "약국·이발 (벽돌) · 모서리 SE",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          20.416,
+          0,
+          18.052
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "corner",
+        "corner": "se"
+      },
+      {
+        "id": "combat-corner-sw",
+        "name": "서적점·잡화점 (2층) · 모서리 SW",
+        "category": "building",
+        "asset": "gs8-building-03",
+        "position": [
+          -23.416,
+          0,
+          19.213
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            9.023,
+            0
+          ],
+          "size": [
+            21.632,
+            18.046,
+            13.226
+          ]
+        },
+        "when": "corner",
+        "corner": "sw"
+      },
+      {
+        "id": "combat-crate-a",
+        "name": "나무상자",
+        "category": "prop",
+        "asset": "gs8-crate",
+        "position": [
+          -9,
+          0,
+          -8.6
+        ],
+        "rotation": [
+          0,
+          0.2618,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            0.849,
+            0
+          ],
+          "size": [
+            1.846,
+            1.698,
+            1.984
+          ]
+        }
+      },
+      {
+        "id": "combat-crate-b",
+        "name": "나무상자",
+        "category": "prop",
+        "asset": "gs8-crate",
+        "position": [
+          -7.7,
+          0,
+          -9.3
+        ],
+        "rotation": [
+          0,
+          -0.4363,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            0.849,
+            0
+          ],
+          "size": [
+            1.846,
+            1.698,
+            1.984
+          ]
+        }
+      },
+      {
+        "id": "combat-bicycle",
+        "name": "자전거",
+        "category": "prop",
+        "asset": "gs8-bicycle",
+        "position": [
+          9.2,
+          0,
+          7.6
+        ],
+        "rotation": [
+          0,
+          1.3963,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.215,
+            0
+          ],
+          "size": [
+            3.79,
+            2.43,
+            1.28
+          ]
+        }
+      }
+    ],
+    "elite": [
+      {
+        "id": "elite-floor",
+        "name": "광장 포석 바닥",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            24,
+            24
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "elite-pavement",
+        "name": "보도 (주변 바닥)",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          -0.08,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            48,
+            48
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "elite-lamp-ne",
+        "name": "가로등 NE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          3.927,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "elite-lamp-nw",
+        "name": "가로등 NW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          5.4978,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "elite-lamp-se",
+        "name": "가로등 SE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          2.3562,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "elite-lamp-sw",
+        "name": "가로등 SW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          0.7854,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "elite-facade-n",
+        "name": "조선신탁은행 · N변",
+        "category": "building",
+        "asset": "gs8-building-02",
+        "position": [
+          0,
+          0,
+          -18.67
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            11.602,
+            0
+          ],
+          "size": [
+            17.632,
+            23.204,
+            12.14
+          ]
+        },
+        "when": "closed",
+        "side": "n"
+      },
+      {
+        "id": "elite-facade-e",
+        "name": "경성시장 (기와 단층) · E변",
+        "category": "building",
+        "asset": "gs8-building-06",
+        "position": [
+          19.7,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          -1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            5.29,
+            0
+          ],
+          "size": [
+            24.6,
+            10.58,
+            14.2
+          ]
+        },
+        "when": "closed",
+        "side": "e"
+      },
+      {
+        "id": "elite-facade-s",
+        "name": "약국·이발 (벽돌) · S변",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          0,
+          0,
+          18.052
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "closed",
+        "side": "s"
+      },
+      {
+        "id": "elite-facade-w",
+        "name": "서적점·잡화점 (2층) · W변",
+        "category": "building",
+        "asset": "gs8-building-03",
+        "position": [
+          -19.213,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            9.023,
+            0
+          ],
+          "size": [
+            21.632,
+            18.046,
+            13.226
+          ]
+        },
+        "when": "closed",
+        "side": "w"
+      },
+      {
+        "id": "elite-corner-ne",
+        "name": "조선도기상회 (기와) · 모서리 NE",
+        "category": "building",
+        "asset": "gs8-building-04",
+        "position": [
+          21.9,
+          0,
+          -19.88
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            7.543,
+            0
+          ],
+          "size": [
+            18.6,
+            15.086,
+            14.56
+          ]
+        },
+        "when": "corner",
+        "corner": "ne"
+      },
+      {
+        "id": "elite-corner-nw",
+        "name": "경성상업회관 (벽돌 3층) · 모서리 NW",
+        "category": "building",
+        "asset": "gs8-building-01",
+        "position": [
+          -23.416,
+          0,
+          -21.048
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            12.557,
+            0
+          ],
+          "size": [
+            21.632,
+            25.114,
+            16.896
+          ]
+        },
+        "when": "corner",
+        "corner": "nw"
+      },
+      {
+        "id": "elite-corner-se",
+        "name": "조선신탁은행 · 모서리 SE",
+        "category": "building",
+        "asset": "gs8-building-02",
+        "position": [
+          21.416,
+          0,
+          18.67
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            11.602,
+            0
+          ],
+          "size": [
+            17.632,
+            23.204,
+            12.14
+          ]
+        },
+        "when": "corner",
+        "corner": "se"
+      },
+      {
+        "id": "elite-corner-sw",
+        "name": "약국·이발 (벽돌) · 모서리 SW",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          -20.416,
+          0,
+          18.052
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "corner",
+        "corner": "sw"
+      },
+      {
+        "id": "elite-oxcart",
+        "name": "소달구지 (통나무)",
+        "category": "prop",
+        "asset": "gs8-ox-cart",
+        "position": [
+          -7.2,
+          0,
+          8.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.712,
+            0
+          ],
+          "size": [
+            9.088,
+            3.424,
+            2.832
+          ]
+        }
+      },
+      {
+        "id": "elite-jars",
+        "name": "항아리 묶음",
+        "category": "prop",
+        "asset": "gs8-jars",
+        "position": [
+          8.4,
+          0,
+          -8.4
+        ],
+        "rotation": [
+          0,
+          3.4907,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.352,
+            0
+          ],
+          "size": [
+            3.898,
+            2.704,
+            3.558
+          ]
+        }
+      }
+    ],
+    "empty": [
+      {
+        "id": "empty-floor",
+        "name": "광장 포석 바닥",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            24,
+            24
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "empty-pavement",
+        "name": "보도 (주변 바닥)",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          -0.08,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "tiling": {
+          "size": [
+            48,
+            48
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "empty-lamp-ne",
+        "name": "가로등 NE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          3.927,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "empty-lamp-nw",
+        "name": "가로등 NW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          -10.8
+        ],
+        "rotation": [
+          0,
+          5.4978,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "empty-lamp-se",
+        "name": "가로등 SE",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          2.3562,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "empty-lamp-sw",
+        "name": "가로등 SW",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.8,
+          0,
+          10.8
+        ],
+        "rotation": [
+          0,
+          0.7854,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        }
+      },
+      {
+        "id": "empty-facade-n",
+        "name": "기와 연립 주택 · N변",
+        "category": "building",
+        "asset": "gs8-building-08",
+        "position": [
+          0,
+          0,
+          -15.824
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.62,
+          0.62,
+          0.62
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            5.063,
+            0
+          ],
+          "size": [
+            39.7,
+            10.126,
+            10.4
+          ]
+        },
+        "when": "closed",
+        "side": "n"
+      },
+      {
+        "id": "empty-facade-e",
+        "name": "조선도기상회 (기와) · E변",
+        "category": "building",
+        "asset": "gs8-building-04",
+        "position": [
+          19.88,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          -1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            7.543,
+            0
+          ],
+          "size": [
+            18.6,
+            15.086,
+            14.56
+          ]
+        },
+        "when": "closed",
+        "side": "e"
+      },
+      {
+        "id": "empty-facade-s",
+        "name": "경성상업회관 (벽돌 3층) · S변",
+        "category": "building",
+        "asset": "gs8-building-01",
+        "position": [
+          0,
+          0,
+          21.048
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            12.557,
+            0
+          ],
+          "size": [
+            21.632,
+            25.114,
+            16.896
+          ]
+        },
+        "when": "closed",
+        "side": "s"
+      },
+      {
+        "id": "empty-facade-w",
+        "name": "약국·이발 (벽돌) · W변",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          -18.052,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "when": "closed",
+        "side": "w"
+      },
+      {
+        "id": "empty-corner-ne",
+        "name": "서적점·잡화점 (2층) · 모서리 NE",
+        "category": "building",
+        "asset": "gs8-building-03",
+        "position": [
+          23.416,
+          0,
+          -19.213
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            9.023,
+            0
+          ],
+          "size": [
+            21.632,
+            18.046,
+            13.226
+          ]
+        },
+        "when": "corner",
+        "corner": "ne"
+      },
+      {
+        "id": "empty-corner-nw",
+        "name": "기존 Tripo gs-mansion · 모서리 NW",
+        "category": "building",
+        "asset": "builtin:gs-mansion",
+        "position": [
+          -23.477,
+          0,
+          -20.285
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          19,
+          19,
+          19
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            0.5,
+            0
+          ],
+          "size": [
+            1.145,
+            1,
+            0.809
+          ]
+        },
+        "when": "corner",
+        "corner": "nw"
+      },
+      {
+        "id": "empty-corner-se",
+        "name": "조선도기상회 (기와) · 모서리 SE",
+        "category": "building",
+        "asset": "gs8-building-04",
+        "position": [
+          21.9,
+          0,
+          19.88
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            7.543,
+            0
+          ],
+          "size": [
+            18.6,
+            15.086,
+            14.56
+          ]
+        },
+        "when": "corner",
+        "corner": "se"
+      },
+      {
+        "id": "empty-corner-sw",
+        "name": "조선신탁은행 · 모서리 SW",
+        "category": "building",
+        "asset": "gs8-building-02",
+        "position": [
+          -21.416,
+          0,
+          18.67
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            11.602,
+            0
+          ],
+          "size": [
+            17.632,
+            23.204,
+            12.14
+          ]
+        },
+        "when": "corner",
+        "corner": "sw"
+      },
+      {
+        "id": "empty-bicycle",
+        "name": "자전거",
+        "category": "prop",
+        "asset": "gs8-bicycle",
+        "position": [
+          -8.8,
+          0,
+          -8.2
+        ],
+        "rotation": [
+          0,
+          0.5236,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.215,
+            0
+          ],
+          "size": [
+            3.79,
+            2.43,
+            1.28
+          ]
+        }
+      },
+      {
+        "id": "empty-jar",
+        "name": "큰 항아리",
+        "category": "prop",
+        "asset": "gs8-jar-large",
+        "position": [
+          8.8,
+          0,
+          8.6
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            1.352,
+            0
+          ],
+          "size": [
+            2.254,
+            2.704,
+            1.94
+          ]
+        }
+      }
+    ],
+    "street": [
+      {
+        "id": "street-floor",
+        "name": "통로 포석 바닥",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "stretch": true,
+        "tiling": {
+          "size": [
+            18,
+            1
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "street-pavement",
+        "name": "통로 보도",
+        "category": "ground",
+        "asset": "gs8-road-2x2",
+        "position": [
+          0,
+          -0.08,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "stretch": true,
+        "tiling": {
+          "size": [
+            48,
+            1
+          ],
+          "step": [
+            3,
+            3
+          ]
+        }
+      },
+      {
+        "id": "street-curb-r",
+        "name": "연석 (오른쪽)",
+        "category": "ground",
+        "asset": "gs8-curb-2x1",
+        "position": [
+          9.75,
+          0.02,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "stretch": true,
+        "tiling": {
+          "size": [
+            1.5,
+            1
+          ],
+          "step": [
+            1.5,
+            3
+          ]
+        }
+      },
+      {
+        "id": "street-curb-l",
+        "name": "연석 (왼쪽)",
+        "category": "ground",
+        "asset": "gs8-curb-2x1",
+        "position": [
+          -9.75,
+          0.02,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": false,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            1
+          ]
+        },
+        "stretch": true,
+        "tiling": {
+          "size": [
+            1.5,
+            1
+          ],
+          "step": [
+            1.5,
+            3
+          ]
+        }
+      },
+      {
+        "id": "street-lamp-r",
+        "name": "가로등 (오른쪽)",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          10.9,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          3.1416,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        },
+        "repeat": 24
+      },
+      {
+        "id": "street-lamp-l",
+        "name": "가로등 (왼쪽)",
+        "category": "prop",
+        "asset": "gs8-pole",
+        "position": [
+          -10.9,
+          0,
+          12
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            3.33,
+            0
+          ],
+          "size": [
+            3.838,
+            6.66,
+            1.36
+          ]
+        },
+        "repeat": 24
+      },
+      {
+        "id": "street-building-r",
+        "name": "조선신탁은행 · 길 오른쪽",
+        "category": "building",
+        "asset": "gs8-building-02",
+        "position": [
+          18.67,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          -1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            11.602,
+            0
+          ],
+          "size": [
+            17.632,
+            23.204,
+            12.14
+          ]
+        },
+        "repeat": 24
+      },
+      {
+        "id": "street-building-l",
+        "name": "약국·이발 (벽돌) · 길 왼쪽",
+        "category": "building",
+        "asset": "gs8-building-05",
+        "position": [
+          -18.052,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          1.5708,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "visible": true,
+        "locked": false,
+        "collider": {
+          "enabled": true,
+          "center": [
+            0,
+            8.752,
+            0
+          ],
+          "size": [
+            15.632,
+            17.504,
+            10.904
+          ]
+        },
+        "repeat": 24
+      }
+    ]
+  },
+  "instanceOverrides": {},
+  "modelReplacements": {},
+  "environment": {
+    "sky": "texture",
+    "skyTexture": "sky/skysphere.png",
+    "skyHorizonV": 0.86,
+    "skyYaw": 0,
+    "skyBrightness": 0.9,
+    "skyTop": "#3e1a4c",
+    "skyHorizon": "#6e2c55",
+    "ambientColor": "#a998c4",
+    "ambientGroundColor": "#3a2836",
+    "ambientIntensity": 1.25,
+    "sunColor": "#c98aa8",
+    "sunIntensity": 0.8,
+    "sunAzimuth": 200,
+    "sunElevation": 35,
+    "fogColor": "#341d3b",
+    "fogNear": 34,
+    "fogFar": 160,
+    "groundColor": "#3f3740"
+  },
+  "decals": [
+    {
+      "id": "d9-crack-1",
+      "texture": "decals/crack-01.png",
+      "objectId": "start-facade-s",
+      "position": [
+        -3.2001,
+        3,
+        4.0936
+      ],
+      "normal": [
+        1,
+        0,
+        0
+      ],
+      "rotation": 331,
+      "size": [
+        5.95,
+        8.92
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-2",
+      "texture": "decals/crack-02.png",
+      "objectId": "start-corner-se",
+      "position": [
+        10.2601,
+        5.5,
+        4.3217
+      ],
+      "normal": [
+        1,
+        0,
+        0
+      ],
+      "rotation": 263,
+      "size": [
+        6.54,
+        2.18
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-3",
+      "texture": "decals/crack-03.png",
+      "objectId": "start-facade-e",
+      "position": [
+        4.4931,
+        8,
+        4.6553
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 271,
+      "size": [
+        6.87,
+        4.58
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-4",
+      "texture": "decals/crack-04.png",
+      "objectId": "start-facade-e",
+      "position": [
+        -2.9052,
+        3,
+        3.72
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 246,
+      "size": [
+        7.47,
+        3.73
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-5",
+      "texture": "decals/crack-01.png",
+      "objectId": "start-facade-w",
+      "position": [
+        4.2473,
+        8,
+        6.0061
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 87,
+      "size": [
+        8.24,
+        12.35
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-6",
+      "texture": "decals/crack-02.png",
+      "objectId": "start-floor",
+      "position": [
+        3,
+        0,
+        2
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 251,
+      "size": [
+        8.5,
+        2.83
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-7",
+      "texture": "decals/crack-03.png",
+      "objectId": "start-floor",
+      "position": [
+        -5,
+        0,
+        -4
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 168,
+      "size": [
+        8.43,
+        5.62
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-8",
+      "texture": "decals/crack-04.png",
+      "objectId": "start-floor",
+      "position": [
+        6,
+        0,
+        -7
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 44,
+      "size": [
+        8.8,
+        4.4
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-9",
+      "texture": "decals/crack-01.png",
+      "objectId": "start-lamp-ne",
+      "position": [
+        0.2185,
+        0.8,
+        0
+      ],
+      "normal": [
+        0.9991,
+        0.0373,
+        0.0184
+      ],
+      "rotation": 248,
+      "size": [
+        2.19,
+        3.29
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-10",
+      "texture": "decals/crack-02.png",
+      "objectId": "rescue-facade-e",
+      "position": [
+        4.5939,
+        8,
+        5.5157
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 55,
+      "size": [
+        6.88,
+        2.29
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-11",
+      "texture": "decals/crack-03.png",
+      "objectId": "rescue-facade-e",
+      "position": [
+        -2.9705,
+        3,
+        4.5591
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 106,
+      "size": [
+        7.15,
+        4.77
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-12",
+      "texture": "decals/crack-04.png",
+      "objectId": "rescue-floor",
+      "position": [
+        3,
+        0,
+        2
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 263,
+      "size": [
+        8.05,
+        4.02
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-13",
+      "texture": "decals/crack-01.png",
+      "objectId": "rescue-floor",
+      "position": [
+        -5,
+        0,
+        -4
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 98,
+      "size": [
+        6.55,
+        9.82
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-14",
+      "texture": "decals/crack-02.png",
+      "objectId": "rescue-floor",
+      "position": [
+        6,
+        0,
+        -7
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 152,
+      "size": [
+        7.9,
+        2.63
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-15",
+      "texture": "decals/crack-03.png",
+      "objectId": "rescue-lamp-se",
+      "position": [
+        0.2185,
+        0.8,
+        0
+      ],
+      "normal": [
+        0.9991,
+        0.0373,
+        0.0184
+      ],
+      "rotation": 20,
+      "size": [
+        2.18,
+        1.46
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-16",
+      "texture": "decals/crack-04.png",
+      "objectId": "combat-facade-w",
+      "position": [
+        5.3031,
+        8,
+        4.068
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 185,
+      "size": [
+        8.54,
+        4.27
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-17",
+      "texture": "decals/crack-01.png",
+      "objectId": "combat-facade-w",
+      "position": [
+        -3.2001,
+        3,
+        4.0935
+      ],
+      "normal": [
+        1,
+        0,
+        0
+      ],
+      "rotation": 102,
+      "size": [
+        7.09,
+        10.62
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-18",
+      "texture": "decals/crack-02.png",
+      "objectId": "combat-floor",
+      "position": [
+        3,
+        0,
+        2
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 120,
+      "size": [
+        7.65,
+        2.55
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-19",
+      "texture": "decals/crack-03.png",
+      "objectId": "combat-floor",
+      "position": [
+        -5,
+        0,
+        -4
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 84,
+      "size": [
+        8.22,
+        5.48
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-20",
+      "texture": "decals/crack-04.png",
+      "objectId": "combat-floor",
+      "position": [
+        6,
+        0,
+        -7
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 311,
+      "size": [
+        7.75,
+        3.87
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-21",
+      "texture": "decals/crack-01.png",
+      "objectId": "combat-lamp-ne",
+      "position": [
+        0.2185,
+        0.8,
+        0
+      ],
+      "normal": [
+        0.9991,
+        0.0373,
+        0.0184
+      ],
+      "rotation": 186,
+      "size": [
+        1.99,
+        2.98
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-22",
+      "texture": "decals/crack-02.png",
+      "objectId": "final-facade-e",
+      "position": [
+        -4.1687,
+        4.8387,
+        4.9578
+      ],
+      "normal": [
+        0,
+        -0.0656,
+        0.9978
+      ],
+      "rotation": 255,
+      "size": [
+        7.06,
+        2.35
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-23",
+      "texture": "decals/crack-03.png",
+      "objectId": "final-corner-ne",
+      "position": [
+        -4.5136,
+        5.5,
+        4.5199
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 126,
+      "size": [
+        7.59,
+        5.06
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-24",
+      "texture": "decals/crack-04.png",
+      "objectId": "final-corner-nw",
+      "position": [
+        7.8884,
+        5.5,
+        4.02
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 286,
+      "size": [
+        7.05,
+        3.52
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-25",
+      "texture": "decals/crack-01.png",
+      "objectId": "final-facade-w",
+      "position": [
+        -4.1687,
+        4.8387,
+        4.9578
+      ],
+      "normal": [
+        0,
+        -0.0656,
+        0.9978
+      ],
+      "rotation": 295,
+      "size": [
+        6.26,
+        9.39
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-26",
+      "texture": "decals/crack-02.png",
+      "objectId": "final-floor",
+      "position": [
+        3,
+        0,
+        2
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 55,
+      "size": [
+        7.6,
+        2.53
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-27",
+      "texture": "decals/crack-03.png",
+      "objectId": "final-floor",
+      "position": [
+        -5,
+        0,
+        -4
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 79,
+      "size": [
+        9.36,
+        6.25
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-28",
+      "texture": "decals/crack-04.png",
+      "objectId": "final-floor",
+      "position": [
+        6,
+        0,
+        -7
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 165,
+      "size": [
+        6.81,
+        3.4
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-29",
+      "texture": "decals/crack-01.png",
+      "objectId": "final-tree-a",
+      "position": [
+        0.045,
+        0.8,
+        0.1028
+      ],
+      "normal": [
+        0.7775,
+        0.6288,
+        0.012
+      ],
+      "rotation": 332,
+      "size": [
+        1.63,
+        2.44
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-30",
+      "texture": "decals/crack-02.png",
+      "objectId": "empty-facade-s",
+      "position": [
+        -2.6999,
+        3,
+        7.7293
+      ],
+      "normal": [
+        -0.7384,
+        0,
+        0.6744
+      ],
+      "rotation": 4,
+      "size": [
+        6.72,
+        2.24
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-31",
+      "texture": "decals/crack-03.png",
+      "objectId": "elite-facade-n",
+      "position": [
+        4.2473,
+        8,
+        6.0061
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 1,
+      "size": [
+        6.16,
+        4.11
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-32",
+      "texture": "decals/crack-04.png",
+      "objectId": "elite-facade-n",
+      "position": [
+        -2.5813,
+        3,
+        5.9361
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 267,
+      "size": [
+        6.6,
+        3.3
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-33",
+      "texture": "decals/crack-01.png",
+      "objectId": "elite-facade-s",
+      "position": [
+        4.4931,
+        8,
+        4.6553
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 86,
+      "size": [
+        7.88,
+        11.81
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-34",
+      "texture": "decals/crack-02.png",
+      "objectId": "elite-floor",
+      "position": [
+        3,
+        0,
+        2
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 135,
+      "size": [
+        7.08,
+        2.36
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-35",
+      "texture": "decals/crack-03.png",
+      "objectId": "elite-floor",
+      "position": [
+        -5,
+        0,
+        -4
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 176,
+      "size": [
+        6.73,
+        4.49
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-36",
+      "texture": "decals/crack-04.png",
+      "objectId": "elite-floor",
+      "position": [
+        6,
+        0,
+        -7
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 229,
+      "size": [
+        9.11,
+        4.56
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-37",
+      "texture": "decals/crack-01.png",
+      "objectId": "empty-bicycle",
+      "position": [
+        0.0549,
+        0.8,
+        0.1794
+      ],
+      "normal": [
+        -0.6089,
+        -0.736,
+        0.2959
+      ],
+      "rotation": 324,
+      "size": [
+        1.55,
+        2.32
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-38",
+      "texture": "decals/crack-02.png",
+      "objectId": "event-facade-s",
+      "position": [
+        -2.6999,
+        3,
+        7.7293
+      ],
+      "normal": [
+        -0.7384,
+        0,
+        0.6744
+      ],
+      "rotation": 204,
+      "size": [
+        8.66,
+        2.88
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-39",
+      "texture": "decals/crack-03.png",
+      "objectId": "event-facade-n",
+      "position": [
+        5.3032,
+        8,
+        4.068
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 80,
+      "size": [
+        6.7,
+        4.47
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-40",
+      "texture": "decals/crack-04.png",
+      "objectId": "event-facade-n",
+      "position": [
+        -3.2001,
+        3,
+        4.0934
+      ],
+      "normal": [
+        1,
+        0,
+        0
+      ],
+      "rotation": 19,
+      "size": [
+        7.53,
+        3.77
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-41",
+      "texture": "decals/crack-01.png",
+      "objectId": "event-corner-nw",
+      "position": [
+        7.26,
+        5.5,
+        3.1604
+      ],
+      "normal": [
+        1,
+        0,
+        0
+      ],
+      "rotation": 257,
+      "size": [
+        7.91,
+        11.86
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-42",
+      "texture": "decals/crack-02.png",
+      "objectId": "event-facade-w",
+      "position": [
+        4.4931,
+        8,
+        4.6553
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 40,
+      "size": [
+        6.04,
+        2.01
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-43",
+      "texture": "decals/crack-03.png",
+      "objectId": "event-floor",
+      "position": [
+        3,
+        0,
+        2
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 248,
+      "size": [
+        6.77,
+        4.51
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-44",
+      "texture": "decals/crack-04.png",
+      "objectId": "event-floor",
+      "position": [
+        -5,
+        0,
+        -4
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 318,
+      "size": [
+        6.49,
+        3.24
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-45",
+      "texture": "decals/crack-01.png",
+      "objectId": "event-floor",
+      "position": [
+        6,
+        0,
+        -7
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 344,
+      "size": [
+        9.35,
+        14.02
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-46",
+      "texture": "decals/crack-02.png",
+      "objectId": "event-lamp-se",
+      "position": [
+        0.2185,
+        0.8,
+        0
+      ],
+      "normal": [
+        0.9991,
+        0.0373,
+        0.0184
+      ],
+      "rotation": 89,
+      "size": [
+        1.83,
+        0.61
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-47",
+      "texture": "decals/crack-03.png",
+      "objectId": "event-corner-se",
+      "position": [
+        8,
+        5.5,
+        3.4842
+      ],
+      "normal": [
+        1,
+        0,
+        0
+      ],
+      "rotation": 146,
+      "size": [
+        6.61,
+        4.41
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-48",
+      "texture": "decals/crack-04.png",
+      "objectId": "event-facade-e",
+      "position": [
+        4.2473,
+        8,
+        6.0061
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 127,
+      "size": [
+        7.51,
+        3.76
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-49",
+      "texture": "decals/crack-01.png",
+      "objectId": "event-facade-e",
+      "position": [
+        -2.5813,
+        3,
+        5.9361
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 121,
+      "size": [
+        8.01,
+        12.01
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-50",
+      "texture": "decals/crack-02.png",
+      "objectId": "event-corner-ne",
+      "position": [
+        -6.829,
+        5.5,
+        4.5591
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 72,
+      "size": [
+        7.13,
+        2.38
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-51",
+      "texture": "decals/crack-03.png",
+      "objectId": "elite-oxcart",
+      "position": [
+        -0.3733,
+        0.8,
+        0.4459
+      ],
+      "normal": [
+        0.9996,
+        0.0225,
+        0.0169
+      ],
+      "rotation": 358,
+      "size": [
+        2.24,
+        1.49
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-52",
+      "texture": "decals/crack-04.png",
+      "objectId": "street-building-r",
+      "position": [
+        4.2473,
+        8,
+        6.0061
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 232,
+      "size": [
+        6.51,
+        3.25
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-53",
+      "texture": "decals/crack-01.png",
+      "objectId": "street-building-r",
+      "position": [
+        -2.5813,
+        3,
+        5.9361
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "rotation": 201,
+      "size": [
+        7.34,
+        11.01
+      ],
+      "opacity": 1
+    },
+    {
+      "id": "d9-crack-54",
+      "texture": "decals/crack-02.png",
+      "objectId": "street-floor",
+      "position": [
+        3,
+        0,
+        2
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 174,
+      "size": [
+        9.21,
+        3.07
+      ],
+      "opacity": 1,
+      "glow": 0.5
+    },
+    {
+      "id": "d9-crack-55",
+      "texture": "decals/crack-03.png",
+      "objectId": "street-floor",
+      "position": [
+        -5,
+        0,
+        -4
+      ],
+      "normal": [
+        0,
+        1,
+        0
+      ],
+      "rotation": 60,
+      "size": [
+        7.72,
+        5.15
+      ],
+      "opacity": 1
+    }
+  ],
+  "emitters": [
+    {
+      "id": "d9-fire-1",
+      "objectId": "start-facade-e",
+      "position": [
+        0,
+        14.1001,
+        2.1662
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 4.8,
+      "smokeSize": 9.8,
+      "rate": 14,
+      "riseSpeed": 2.6,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-2",
+      "objectId": "start-facade-s",
+      "position": [
+        0,
+        11.0754,
+        2.3856
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 5.1000000000000005,
+      "smokeSize": 8.7,
+      "rate": 14,
+      "riseSpeed": 2.6,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-3",
+      "objectId": "start-facade-w",
+      "position": [
+        0,
+        16.8999,
+        2.2404
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 4.5,
+      "smokeSize": 9.7,
+      "rate": 14,
+      "riseSpeed": 2.6,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-4",
+      "objectId": "start-corner-se",
+      "position": [
+        10.35,
+        6.5,
+        -2.669
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 2.6,
+      "smokeSize": 5,
+      "rate": 11,
+      "riseSpeed": 1.9,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-5",
+      "objectId": "rescue-facade-e",
+      "position": [
+        0,
+        14.8999,
+        2.3056
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 4.5,
+      "smokeSize": 9.3,
+      "rate": 14,
+      "riseSpeed": 2.6,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-6",
+      "objectId": "rescue-facade-e",
+      "position": [
+        7.5114,
+        6.84321,
+        5.44003
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 2.6,
+      "smokeSize": 5,
+      "rate": 11,
+      "riseSpeed": 1.9,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-7",
+      "objectId": "combat-facade-w",
+      "position": [
+        0,
+        11.0754,
+        2.3856
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 4.9,
+      "smokeSize": 9.9,
+      "rate": 14,
+      "riseSpeed": 2.6,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-8",
+      "objectId": "combat-facade-w",
+      "position": [
+        -0.3877,
+        6.5,
+        5.55
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 2.6,
+      "smokeSize": 5,
+      "rate": 11,
+      "riseSpeed": 1.9,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-9",
+      "objectId": "final-facade-e",
+      "position": [
+        0,
+        6.8203,
+        3.0627
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 5.1000000000000005,
+      "smokeSize": 9.8,
+      "rate": 14,
+      "riseSpeed": 2.6,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-10",
+      "objectId": "final-facade-w",
+      "position": [
+        0,
+        6.8203,
+        3.0627
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 5.1000000000000005,
+      "smokeSize": 9.5,
+      "rate": 14,
+      "riseSpeed": 2.6,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-11",
+      "objectId": "final-corner-ne",
+      "position": [
+        2.0437,
+        6.5,
+        5.55
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 2.6,
+      "smokeSize": 5,
+      "rate": 11,
+      "riseSpeed": 1.9,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-12",
+      "objectId": "event-facade-n",
+      "position": [
+        0,
+        11.0754,
+        2.3856
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 5.1000000000000005,
+      "smokeSize": 8.8,
+      "rate": 14,
+      "riseSpeed": 2.6,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-13",
+      "objectId": "event-facade-s",
+      "position": [
+        -8.369900000000001,
+        6.5,
+        6.8254
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 2.6,
+      "smokeSize": 5,
+      "rate": 11,
+      "riseSpeed": 1.9,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-14",
+      "objectId": "elite-facade-n",
+      "position": [
+        0,
+        16.8999,
+        2.2404
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 5.1000000000000005,
+      "smokeSize": 9.8,
+      "rate": 14,
+      "riseSpeed": 2.6,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-15",
+      "objectId": "event-facade-s",
+      "position": [
+        -8.369900000000001,
+        6.5,
+        6.8254
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 2.6,
+      "smokeSize": 5,
+      "rate": 11,
+      "riseSpeed": 1.9,
+      "enabled": true
+    },
+    {
+      "id": "d9-fire-16",
+      "objectId": "street-building-r",
+      "position": [
+        0,
+        16.8999,
+        2.2404
+      ],
+      "fire": true,
+      "smoke": true,
+      "fireSize": 4.7,
+      "smokeSize": 9.1,
+      "rate": 14,
+      "riseSpeed": 2.6,
+      "enabled": true
+    }
+  ]
+}

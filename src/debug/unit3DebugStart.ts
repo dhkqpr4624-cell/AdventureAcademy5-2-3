@@ -15,6 +15,7 @@ import { findCartRoomId } from "../game/chapter3/unit3Floor1";
 import { UNIT3_FLOOR6_ID, UNIT3_FLOOR6_TITLE, acceptUnit3Floor6Quest, completeUnit3Floor6Quest, finishUnit3Floor6Run } from "../game/chapter3/unit3Floor6";
 import { UNIT3_FLOOR7_ID, UNIT3_FLOOR7_TITLE, acceptUnit3Floor7Quest, completeUnit3Floor7Quest, finishUnit3Floor7Run } from "../game/chapter3/unit3Floor7";
 import { UNIT3_FLOOR8_ID, UNIT3_FLOOR8_TITLE, acceptUnit3Floor8Quest, completeUnit3Floor8Quest, finishUnit3Floor8Run } from "../game/chapter3/unit3Floor8";
+import { UNIT3_FLOOR9_FLAGS, UNIT3_FLOOR9_ID, UNIT3_FLOOR9_TITLE, acceptUnit3Floor9Quest, completeUnit3Floor9Quest, finishUnit3Floor9Run } from "../game/chapter3/unit3Floor9";
 import { HOPE_INTRO_FLAG, getHopeTotal, markHopeShown, recordUnit3HopeClear } from "../game/hope/hopeSystem";
 import { createInitialGameSaveState, type GameSaveState } from "../save/saveStateAdapter";
 
@@ -44,6 +45,10 @@ export const UNIT3_DEBUG_FLOORS: readonly Unit3DebugFloor[] = [
   // newspaper + events 1–3 done (every event room flag written), every other room resolved, one room before the final
   // room (the generic late start below).
   { floorId: UNIT3_FLOOR8_ID, label: "던전 8층", title: UNIT3_FLOOR8_TITLE, accept: acceptUnit3Floor8Quest, complete: completeUnit3Floor8Quest, finish: finishUnit3Floor8Run },
+  // Phase 10: Floor 9 — Early = Floors 1–8 done, right before 카이든's quest offer; Late = quest accepted, start +
+  // rescue + events 1–2 done, every other room (the elite included) resolved, one room before the final room — the
+  // final cutscene is the next room.
+  { floorId: UNIT3_FLOOR9_ID, label: "던전 9층", title: UNIT3_FLOOR9_TITLE, accept: acceptUnit3Floor9Quest, complete: completeUnit3Floor9Quest, finish: finishUnit3Floor9Run, afterRunFlags: [UNIT3_FLOOR9_FLAGS.baseCampReturn] },
 ];
 export type Unit3DebugPhase = "early" | "late" | "escort";
 

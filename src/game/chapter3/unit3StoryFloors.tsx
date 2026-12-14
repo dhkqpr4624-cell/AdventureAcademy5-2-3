@@ -29,6 +29,17 @@ import { Unit3Floor3EventMap, U3EM_IMAGE_URLS } from "./eventMap/Unit3Floor3Even
 import { Unit3Floor1Stage } from "./Unit3Floor1Stage";
 import { Unit3Floor2Stage, preloadUnit3Floor2StageImages } from "./Unit3Floor2Stage";
 import { playCartCrash, playDistantShout, playFootsteps } from "../audio/chapter3ProceduralSfx";
+import {
+  UNIT3_FLOOR9_ELITE_ROOM_ID, UNIT3_FLOOR9_FLAGS, UNIT3_FLOOR9_ID, UNIT3_FLOOR9_STORY_FLAGS, UNIT3_FLOOR9_STORY_ROOM_IDS, applyUnit3Floor9Progress,
+  getUnit3Floor9NextStoryIndex, getUnit3Floor9RoomCompletionFlags, getUnit3Floor9RoomGate, getUnit3Floor9StoryGate, isUnit3Floor9EventRoomDone, prepareUnit3Floor9Map,
+} from "./unit3Floor9";
+import {
+  UNIT3_FLOOR9_FINAL_STORY, UNIT3_FLOOR9_POST_EVENTS_STORY, UNIT3_FLOOR9_RESCUE_AFTER_STORY, UNIT3_FLOOR9_RESCUE_INTRO_STORY, UNIT3_FLOOR9_SKY_LOOK_CUE,
+  UNIT3_FLOOR9_SKY_LOOK_MS, UNIT3_FLOOR9_STAGE_ID, UNIT3_FLOOR9_START_STORY, UNIT3_FLOOR9_STORY_ROOM_STORIES,
+} from "../../data/chapter3/floor9Stories";
+import { Unit3Floor9Stage, UNIT3_FLOOR9_PORTRAIT_URLS, UNIT3_FLOOR9_STAGE_IMAGE_URLS } from "./Unit3Floor9Stage";
+import { handleUnit3Floor9Cue, preloadUnit3Floor9Sfx, stopUnit3Floor9Sfx } from "./floor9Sfx";
+import { requestUnit3Floor9SkyLook, restoreUnit3Floor9SkyLook } from "./floor9Camera";
 import type { GyeongseongProfile } from "../../three/dungeon/gyeongseong/gyeongseongLayout";
 import {
   UNIT3_FLOOR5_FLAGS, UNIT3_FLOOR5_ID, UNIT3_FLOOR5_ROUTE_PLACES, UNIT3_FLOOR5_STORY_FLAGS, UNIT3_FLOOR5_STORY_ROOM_IDS, applyUnit3Floor5Progress, getUnit3Floor5NextStoryIndex, getUnit3Floor5RoomCompletionFlags, isUnit3Floor5EventRoomDone,
@@ -69,7 +80,7 @@ import { handleUnit3Floor8Cue, preloadUnit3Floor8Sfx, stopUnit3Floor8Sfx } from 
  * Everything floor-specific (flags, stories, stage, SFX cues, layout rules, street profile) lives here.
  */
 export type Unit3StoryFloor = {
-  floorId: typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID | typeof UNIT3_FLOOR5_ID | typeof UNIT3_FLOOR6_ID | typeof UNIT3_FLOOR8_ID;
+  floorId: typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID | typeof UNIT3_FLOOR5_ID | typeof UNIT3_FLOOR6_ID | typeof UNIT3_FLOOR8_ID | typeof UNIT3_FLOOR9_ID;
   flags: { startEvent: string; mainFight: string; postEventTalk: string; finalStory: string };
   storyFlags: readonly string[];
   prepareMap: (map: DungeonMapDefinition, seed: string) => DungeonMapDefinition;
@@ -117,6 +128,11 @@ export type Unit3StoryFloor = {
   storyRoomCombat?: Readonly<Record<number, { after: StorySequence }>>;
   /** Phase 9B: this floor's street can be restyled with Dungeon Editor data (dungeon.json of this dungeon id). */
   visualOverrideId?: string;
+  /**
+   * Phase 10 (Floor 9): moving into room `roomId` is not possible yet — returns the exploration message (the move is
+   * cancelled, the player stays), else null. Checked before the final-room gate.
+   */
+  roomGate?: (roomId: string, flags: Unit3Flags) => string | null;
 };
 
 export const UNIT3_STORY_FLOORS: Record<string, Unit3StoryFloor> = {
@@ -290,6 +306,43 @@ UNIT3_STORY_FLOORS[UNIT3_FLOOR8_ID] = {
   storyRooms: { isDone: isUnit3Floor8EventRoomDone, nextStory: getUnit3Floor8NextStoryIndex, completionFlags: getUnit3Floor8RoomCompletionFlags },
   onStoryEnd: () => stopUnit3Floor8Sfx(),
   visualOverrideId: UNIT3_FLOOR8_ID,
+};
+
+// Phase 10 · Floor 9: the Floor 8 flow — rescue (아이) on the main route, two dead-end story rooms in any physical
+// order ("?" markers), then the third dead end opens (포화의 그림자, gated until event 2 — the "!" marker shows it
+// locked) and a story-only final room. The street is the Dungeon 9 editor data (dungeon.json: the Dungeon 8 models
+// by reference + the corruption sky / cracks / fire / smoke).
+UNIT3_STORY_FLOORS[UNIT3_FLOOR9_ID] = {
+  floorId: UNIT3_FLOOR9_ID,
+  flags: { startEvent: UNIT3_FLOOR9_FLAGS.startEvent, mainFight: UNIT3_FLOOR9_FLAGS.rescue, postEventTalk: UNIT3_FLOOR9_FLAGS.story2, finalStory: UNIT3_FLOOR9_FLAGS.finalStory },
+  storyFlags: UNIT3_FLOOR9_STORY_FLAGS,
+  prepareMap: prepareUnit3Floor9Map,
+  applyProgress: applyUnit3Floor9Progress,
+  stories: {
+    start: UNIT3_FLOOR9_START_STORY, fightIntro: UNIT3_FLOOR9_RESCUE_INTRO_STORY, fightAfter: UNIT3_FLOOR9_RESCUE_AFTER_STORY,
+    rooms: UNIT3_FLOOR9_STORY_ROOM_STORIES, postEvents: UNIT3_FLOOR9_POST_EVENTS_STORY, final: UNIT3_FLOOR9_FINAL_STORY,
+  },
+  stageId: UNIT3_FLOOR9_STAGE_ID,
+  renderStage: (phase) => <Unit3Floor9Stage phase={phase} />,
+  onCheckpoint: (checkpointId) => {
+    if (checkpointId === UNIT3_FLOOR9_SKY_LOOK_CUE) requestUnit3Floor9SkyLook(UNIT3_FLOOR9_SKY_LOOK_MS);
+    else handleUnit3Floor9Cue(checkpointId);
+  },
+  afterFightMessage: "아이를 무사히 구했다. 이동할 길을 선택하자.",
+  streetProfile: "floor1",
+  preload: () => { preloadImages([...UNIT3_FLOOR9_STAGE_IMAGE_URLS, ...UNIT3_FLOOR9_PORTRAIT_URLS]); preloadUnit3Floor9Sfx(); },
+  storyGate: (index, flags) => getUnit3Floor9StoryGate(index, flags),
+  roomGate: getUnit3Floor9RoomGate,
+  minimapMarkers: (map, flags) => {
+    const markers: Record<string, { label: string; locked: boolean }> = {};
+    const next = getUnit3Floor9NextStoryIndex(flags);
+    UNIT3_FLOOR9_STORY_ROOM_IDS.forEach((roomId) => { markers[roomId] = { label: "?", locked: next < 0 || getUnit3Floor9StoryGate(next, flags) !== null }; });
+    if (map.rooms.some((room) => room.id === UNIT3_FLOOR9_ELITE_ROOM_ID)) markers[UNIT3_FLOOR9_ELITE_ROOM_ID] = { label: "!", locked: getUnit3Floor9RoomGate(UNIT3_FLOOR9_ELITE_ROOM_ID, flags) !== null };
+    return markers;
+  },
+  storyRooms: { isDone: isUnit3Floor9EventRoomDone, nextStory: getUnit3Floor9NextStoryIndex, completionFlags: getUnit3Floor9RoomCompletionFlags },
+  onStoryEnd: () => { stopUnit3Floor9Sfx(); restoreUnit3Floor9SkyLook(); },
+  visualOverrideId: UNIT3_FLOOR9_ID,
 };
 
 /** Is the physical story room `roomIndex` finished? (Floors 1–3: room i ↔ story i.) */

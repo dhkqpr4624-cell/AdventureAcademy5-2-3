@@ -147,7 +147,7 @@ export async function runChapter3Phase9Checks(): Promise<void> {
 
   /* ---------------- 9B editor data */
   const target = getDungeonEditorTarget(UNIT3_FLOOR8_ID)!;
-  assert(target && DUNGEON_EDITOR_TARGETS.length === 1 && target.folder === "assets/chapter3/editor/dungeons/unit3-floor-8", "editor target: Floor 8 only");
+  assert(target && DUNGEON_EDITOR_TARGETS.length === 2 && target.folder === "assets/chapter3/editor/dungeons/unit3-floor-8" && DUNGEON_EDITOR_TARGETS[1].dungeonId === "unit3-floor-9", "editor targets: Floor 8, Floor 9 (Phase 10)");
   const visual = toGyeongseongVisualMap(map);
   const presets = new Map(visual.rooms.map((room) => [room.id, target.presetOfRoom(visual, room.id)]));
   assert(presets.get(visual.startRoomId) === "start" && presets.get(findCartRoomId(visual)) === "rescue" && presets.get(final.id) === "final", "presets: start / rescue / final");

@@ -111,6 +111,7 @@ export function runDungeonRunQuestionAllocatorChecks() {
     "unit3-floor-6": 20, // Phase 7 interim: same verified pool (separate module floor6Questions.ts)
     "unit3-floor-7": 20, // Phase 8 interim: same verified pool (separate module floor7Questions.ts)
     "unit3-floor-8": 20, // Phase 9 interim: same verified pool (separate module floor8Questions.ts)
+    "unit3-floor-9": 20, // Phase 10 interim: same verified pool (separate module floor9Questions.ts)
   };
   for (const [floorId, expectedPoolCount] of Object.entries(expectedPoolCounts) as Array<[Exclude<FloorId, "floor-10">, number]>) {
     const pool = FLOOR_QUESTION_POOLS[floorId];
