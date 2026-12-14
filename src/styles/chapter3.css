@@ -722,7 +722,6 @@
 .u3f9-fog-sprite.is-right { right: -360px; transform: scaleX(-1); }
 /* 검은 인영 */
 .u3f9-figure-box { position: absolute; left: 62%; bottom: 8%; height: 72%; aspect-ratio: 400 / 700; transform: translateX(-50%); opacity: 0; pointer-events: none; transition: opacity 1600ms ease; }
-.u3f9-figure-box.is-alley { left: 58%; bottom: 25%; height: 34%; }
 .u3f9-figure-box.is-in, .u3f9-figure-box.is-distort { opacity: 0.94; }
 .u3f9-figure-box.is-fade { opacity: 0; transition-duration: 2600ms; }
 .u3f9-figure-box.is-gone { opacity: 0; transition-duration: 900ms; }

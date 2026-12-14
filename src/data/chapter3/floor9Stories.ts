@@ -27,8 +27,6 @@ export const UNIT3_FLOOR9_ILLUST = {
   resonance: asset("floor9/illust/resonance.png"),
   resonanceImpact: asset("floor9/illust/resonance-impact.png"),
   kaidenCatch: asset("floor9/illust/kaiden-catch.png"),
-  /** substitute for the missing "검은 안개 너머의 인영" illustration: the Floor 8 foggy alley (+ fog + figure PNG) */
-  alley: asset("floor8/illust/foggy-empty-alley.png"),
 } as const;
 export const UNIT3_FLOOR9_MAPS = {
   initialWar: asset("floor9/maps/initial-war.png"),
@@ -316,7 +314,7 @@ export const UNIT3_FLOOR9_FINAL_STORY = sequence("unit3-floor9-final", "돌아�
   stage("resonance-purple", 900), // 인영 위치에 보랏빛 VFX가 약하게
   d("deneb", "default", "무슨 말을 하려는 건지, 듣고 싶어요."),
   stage("resonance-reach", 1600), // 손의 푸른빛 → 가슴까지 천천히
-  cue("noise-low"),
+  // Phase 10 hotfix 2: no looping low noise from "…전부 잊어야 해." on (removed on request)
   stage("resonance-link", 1400), // 반투명 검은 레이어, 잡음 낮게
   stage("resonance-voice-1", 2600),
   stage("resonance-link", 900), // 잠시 정적

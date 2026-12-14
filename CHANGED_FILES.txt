@@ -1,14 +1,4 @@
-DUNGEON_EDITOR_GUIDE.md
-public/assets/audio/sfx/unit3-f9/boss-scream.mp3
-public/assets/audio/sfx/unit3-f9/magic-clash.mp3
-src/chapter3Phase10Checks.ts
 src/data/chapter3/floor9Stories.ts
 src/game/chapter3/Unit3Floor9Stage.tsx
-src/game/chapter3/Unit3MonsterAttackVfx.tsx
-src/game/chapter3/floor9Camera.ts
 src/game/chapter3/floor9Sfx.ts
-src/game/chapter3/unit3StoryFloors.tsx
-src/screens/DungeonScreen/DungeonScreen.tsx
-src/three/dungeon/editor/dungeonEffects.ts
-src/three/dungeon/editor/dungeonVisualRuntime.ts
-src/three/toon/toonShading.ts
+src/styles/chapter3.css

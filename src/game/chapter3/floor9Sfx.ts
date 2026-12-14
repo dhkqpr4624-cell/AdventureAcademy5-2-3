@@ -57,10 +57,6 @@ export function handleUnit3Floor9Cue(checkpointId: string): void {
     case "noise-fade": // 데네브 stops them: nothing loops any more — only make sure no noise loop is left
       stopNoiseLoop();
       break;
-    case "noise-low": // resonance: the script's low noise under the scene (quiet, until "noise-stop")
-      stopNoiseLoop();
-      noiseLoop = window.setInterval(() => keep(playStaticNoise(0.035, 620)), 900);
-      break;
     case "noise-cut": // the voice is cut by overlapping noise
       keep(playStaticNoise(0.2, 700));
       break;

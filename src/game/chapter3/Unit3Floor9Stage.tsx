@@ -30,10 +30,8 @@ type PhaseSpec = {
   blackout?: boolean;
   /** black fog in front of the 3D view */
   fog?: boolean;
-  /** 검은 인영 over the 3D view / the alley */
+  /** 검은 인영 standing over the 3D view (Phase 10 hotfix 2: the final room shows no background illustration) */
   figure?: "in" | "distort" | "fade" | "gone";
-  /** the substitute alley illustration behind the figure (final cutscene) */
-  alley?: boolean;
   center?: CenterText;
   /** sharp-noise screen edges: 2 = strong, 1 = weakening, 0 = none */
   edges?: 0 | 1 | 2;
@@ -92,10 +90,11 @@ export const UNIT3_FLOOR9_STAGE_PHASES: Record<string, PhaseSpec> = {
   "ruined-village": { layer: "ruinedVillage" },
   // final room — cutscene over the 3D view
   fog: { fog: true },
-  "fog-alley": { fog: true, alley: true },
-  "fog-figure": { fog: true, alley: true, figure: "distort" },
-  "fog-alert": { fog: true, alley: true, figure: "distort", center: T.alert, edges: 2, shake: true },
-  "fog-tense": { fog: true, alley: true, figure: "distort", edges: 2 },
+  // Phase 10 hotfix 2: no "검은 안개 너머의 인영" background — black fog over the 3D view, then the figure standing alone
+  "fog-alley": { fog: true },
+  "fog-figure": { fog: true, figure: "distort" },
+  "fog-alert": { fog: true, figure: "distort", center: T.alert, edges: 2, shake: true },
+  "fog-tense": { fog: true, figure: "distort", edges: 2 },
   "prepare-attack": { layer: "prepareAttack", edges: 2 },
   "prepare-attack-calm": { layer: "prepareAttack", edges: 1 },
   // resonance: D9_Resonance already shows the figure — no extra PNG; edges stay weak until the figure is gone
@@ -111,9 +110,9 @@ export const UNIT3_FLOOR9_STAGE_PHASES: Record<string, PhaseSpec> = {
   impact: { layer: "resonanceImpact", shockwave: true, shake: true, edges: 1 },
   "impact-hold": { layer: "resonanceImpact", edges: 1 },
   "kaiden-catch": { layer: "kaidenCatch", edges: 1 },
-  "fog-figure-after": { fog: true, alley: true, figure: "distort", edges: 1 },
-  "fog-figure-fade": { fog: true, alley: true, figure: "fade", wisp: true, edges: 1 },
-  "fog-empty": { fog: true, alley: true, figure: "gone" },
+  "fog-figure-after": { fog: true, figure: "distort", edges: 1 },
+  "fog-figure-fade": { fog: true, figure: "fade", wisp: true, edges: 1 },
+  "fog-empty": { fog: true, figure: "gone" },
   // what the resonance told (illustration not supplied: the catch illustration)
   "deneb-tells": { layer: "kaidenCatch" },
   "final-dim": { layer: "kaidenCatch", dim: true },
@@ -158,8 +157,7 @@ export function Unit3Floor9Stage({ phase }: { phase: string }) {
         </>}
       </div>
       <div className="u3f1-stage-frame u3f9-frame">
-        <img className={`u3f1-stage-illust u3f9-alley ${spec.alley && !spec.layer ? "is-current" : ""}`} src={UNIT3_FLOOR9_ILLUST.alley} alt="" draggable={false} decoding="async" />
-        {PLAIN_LAYERS.filter((layer) => layer !== "alley").map((layer) => (
+        {PLAIN_LAYERS.map((layer) => (
           <img key={layer} className={`u3f1-stage-illust u3f9-illust is-${layer} ${spec.layer === layer ? "is-current" : ""} ${spec.layer === layer && spec.dim ? "is-dimmed" : ""}`}
             src={UNIT3_FLOOR9_ILLUST[layer]} alt="" draggable={false} decoding="async" />
         ))}
@@ -174,7 +172,7 @@ export function Unit3Floor9Stage({ phase }: { phase: string }) {
         <span className={`u3f9-shockwave ${spec.shockwave ? "is-shown" : ""}`} data-testid="u3f9-shockwave"
           style={{ left: pct(A.impactFrom.x), top: pct(A.impactFrom.y), ["--u3f9-from-x" as string]: pct(A.impactFrom.x), ["--u3f9-from-y" as string]: pct(A.impactFrom.y), ["--u3f9-to-x" as string]: pct(A.impactTo.x), ["--u3f9-to-y" as string]: pct(A.impactTo.y) }} />
         {/* 검은 인영 (3D view / alley) — never attacks, no HP bar, no combat UI */}
-        <div className={`u3f9-figure-box ${spec.figure ? `is-${spec.figure}` : ""} ${spec.alley ? "is-alley" : ""}`} data-testid="u3f9-figure" data-state={spec.figure ?? "none"}>
+        <div className={`u3f9-figure-box ${spec.figure ? `is-${spec.figure}` : ""}`} data-testid="u3f9-figure" data-state={spec.figure ?? "none"}>
           <div className="u3f9-figure-glow" />
           <img className="u3f9-figure" src={UNIT3_FLOOR9_FIGURE} alt="" draggable={false} decoding="async" />
           {(spec.figure === "distort" || spec.figure === "fade") && (
