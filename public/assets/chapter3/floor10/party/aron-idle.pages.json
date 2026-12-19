@@ -1,0 +1,19 @@
+{
+ "frameW": 443,
+ "frameH": 443,
+ "frames": 8,
+ "pages": [
+  {
+   "image": "aron-idle.png",
+   "cols": 8,
+   "rows": 1,
+   "frames": 8
+  }
+ ],
+ "fps": 8,
+ "loop": true,
+ "foot": 425,
+ "cx": 237.5,
+ "bodyH": 401,
+ "displayScale": 1.0
+}

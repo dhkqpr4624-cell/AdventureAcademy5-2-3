@@ -1,0 +1,19 @@
+{
+ "frameW": 443,
+ "frameH": 443,
+ "frames": 16,
+ "pages": [
+  {
+   "image": "aron-skill.png",
+   "cols": 9,
+   "rows": 2,
+   "frames": 16
+  }
+ ],
+ "fps": 12,
+ "loop": false,
+ "foot": 401,
+ "cx": 224.5,
+ "bodyH": 361,
+ "displayScale": 1.0
+}

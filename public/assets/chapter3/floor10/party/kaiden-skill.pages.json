@@ -1,0 +1,19 @@
+{
+ "frameW": 443,
+ "frameH": 443,
+ "frames": 12,
+ "pages": [
+  {
+   "image": "kaiden-skill.png",
+   "cols": 9,
+   "rows": 2,
+   "frames": 12
+  }
+ ],
+ "fps": 12,
+ "loop": false,
+ "foot": 414,
+ "cx": 240.5,
+ "bodyH": 391,
+ "displayScale": 1.0
+}

@@ -1,0 +1,19 @@
+{
+ "frameW": 443,
+ "frameH": 443,
+ "frames": 12,
+ "pages": [
+  {
+   "image": "deneb-skill.png",
+   "cols": 9,
+   "rows": 2,
+   "frames": 12
+  }
+ ],
+ "fps": 12,
+ "loop": false,
+ "foot": 428,
+ "cx": 202.5,
+ "bodyH": 422,
+ "displayScale": 1.0
+}

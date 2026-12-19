@@ -1,0 +1,19 @@
+{
+ "frameW": 443,
+ "frameH": 443,
+ "frames": 12,
+ "pages": [
+  {
+   "image": "luna-skill.png",
+   "cols": 9,
+   "rows": 2,
+   "frames": 12
+  }
+ ],
+ "fps": 12,
+ "loop": false,
+ "foot": 406,
+ "cx": 189.0,
+ "bodyH": 381,
+ "displayScale": 1.0
+}

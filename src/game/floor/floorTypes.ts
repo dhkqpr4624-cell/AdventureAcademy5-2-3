@@ -12,7 +12,9 @@ export type FloorId = "floor-1" | "floor-2" | "floor-3" | "floor-4" | "floor-5" 
   | "unit3-floor-7"
   /** Unit 3 Floor 8 (Phase 9) — 대한민국 정부 수립 과정 (3D dungeon). */
   | "unit3-floor-8"
-  | "unit3-floor-9";
+  | "unit3-floor-9"
+  /** Unit 3 Floor 10 (Phase 11) — 최종 결전 (own screen; no 3D run). */
+  | "unit3-floor-10";
 
 export type FloorDefinition = {
   id: FloorId;

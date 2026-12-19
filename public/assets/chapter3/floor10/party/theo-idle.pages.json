@@ -1,0 +1,19 @@
+{
+ "frameW": 443,
+ "frameH": 443,
+ "frames": 8,
+ "pages": [
+  {
+   "image": "theo-idle.png",
+   "cols": 8,
+   "rows": 1,
+   "frames": 8
+  }
+ ],
+ "fps": 8,
+ "loop": true,
+ "foot": 426,
+ "cx": 223.0,
+ "bodyH": 406,
+ "displayScale": 1.0
+}

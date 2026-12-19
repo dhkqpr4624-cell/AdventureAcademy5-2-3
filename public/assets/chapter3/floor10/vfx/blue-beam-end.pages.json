@@ -1,0 +1,22 @@
+{
+ "frameW": 480,
+ "frameH": 270,
+ "frames": 12,
+ "pages": [
+  {
+   "image": "blue-beam-end.png",
+   "cols": 8,
+   "rows": 2,
+   "frames": 12
+  }
+ ],
+ "fps": 24,
+ "loop": false,
+ "hitPoint": [
+  240,
+  135
+ ],
+ "hitPointNote": "1920x1080 hit point (960, 540) at 1/4",
+ "pixelGrid": 1,
+ "hitSfxFrame": null
+}

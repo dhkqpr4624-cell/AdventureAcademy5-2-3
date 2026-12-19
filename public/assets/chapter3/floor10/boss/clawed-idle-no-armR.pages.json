@@ -1,0 +1,25 @@
+{
+ "frameW": 713,
+ "frameH": 585,
+ "frames": 48,
+ "pages": [
+  {
+   "image": "clawed-idle-no-armR-p1.png",
+   "cols": 5,
+   "rows": 7,
+   "frames": 35
+  },
+  {
+   "image": "clawed-idle-no-armR-p2.png",
+   "cols": 5,
+   "rows": 3,
+   "frames": 13
+  }
+ ],
+ "fps": 12,
+ "loop": true,
+ "pivot": [
+  355,
+  196.5
+ ]
+}

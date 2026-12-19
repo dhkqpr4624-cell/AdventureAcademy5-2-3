@@ -1,0 +1,47 @@
+{
+ "frameW": 480,
+ "frameH": 270,
+ "frames": 24,
+ "pages": [
+  {
+   "image": "claw-hand.png",
+   "cols": 8,
+   "rows": 3,
+   "frames": 24
+  }
+ ],
+ "fps": 24,
+ "loop": false,
+ "pivot": [
+  240,
+  135
+ ],
+ "hitFrame": 8,
+ "sfxFrame": 8,
+ "frameTags": [
+  {
+   "name": "entry",
+   "from": 0,
+   "to": 3,
+   "direction": "forward"
+  },
+  {
+   "name": "sweep",
+   "from": 4,
+   "to": 11,
+   "direction": "forward"
+  },
+  {
+   "name": "exit",
+   "from": 12,
+   "to": 15,
+   "direction": "forward"
+  },
+  {
+   "name": "fade",
+   "from": 16,
+   "to": 23,
+   "direction": "forward"
+  }
+ ]
+}

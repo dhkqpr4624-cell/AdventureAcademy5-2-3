@@ -1,0 +1,19 @@
+{
+ "frameW": 443,
+ "frameH": 443,
+ "frames": 12,
+ "pages": [
+  {
+   "image": "kapp-skill.png",
+   "cols": 9,
+   "rows": 2,
+   "frames": 12
+  }
+ ],
+ "fps": 12,
+ "loop": false,
+ "foot": 419,
+ "cx": 231.5,
+ "bodyH": 393,
+ "displayScale": 1.0
+}

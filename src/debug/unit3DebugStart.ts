@@ -17,6 +17,8 @@ import { UNIT3_FLOOR7_ID, UNIT3_FLOOR7_TITLE, acceptUnit3Floor7Quest, completeUn
 import { UNIT3_FLOOR8_ID, UNIT3_FLOOR8_TITLE, acceptUnit3Floor8Quest, completeUnit3Floor8Quest, finishUnit3Floor8Run } from "../game/chapter3/unit3Floor8";
 import { UNIT3_FLOOR9_FLAGS, UNIT3_FLOOR9_ID, UNIT3_FLOOR9_TITLE, acceptUnit3Floor9Quest, completeUnit3Floor9Quest, finishUnit3Floor9Run } from "../game/chapter3/unit3Floor9";
 import { HOPE_INTRO_FLAG, getHopeTotal, markHopeShown, recordUnit3HopeClear } from "../game/hope/hopeSystem";
+import { UNIT3_FLOOR10_ID, UNIT3_FLOOR10_TITLE, acceptUnit3Floor10Quest } from "../game/chapter3/unit3Floor10";
+import type { Floor10DebugStart } from "../game/chapter3/floor10/Unit3Floor10Screen";
 import { createInitialGameSaveState, type GameSaveState } from "../save/saveStateAdapter";
 
 /**
@@ -26,7 +28,19 @@ import { createInitialGameSaveState, type GameSaveState } from "../save/saveStat
  */
 type Op = (state: GameSaveState) => GameSaveState;
 /** `afterRunFlags`: one-time camp scenes that normally play after the floor's run (seen when the floor is done). */
-export type Unit3DebugFloor = { floorId: FloorId; label: string; title: string; accept: Op; complete: Op; finish: Op; afterRunFlags?: readonly string[]; extraPhase?: { id: string; label: string } };
+export type Unit3DebugFloor = { floorId: FloorId; label: string; title: string; accept: Op; complete: Op; finish: Op; afterRunFlags?: readonly string[]; extraPhase?: { id: string; label: string };
+  /** Phase 11: several extra entries (Floor 10 scenes) */
+  extraPhases?: readonly { id: string; label: string }[] };
+/**
+ * Phase 11 · Floor 10 debug scenes (session-only save; never the real save / achievements / 소망 / endings).
+ * The ending entries run with a fixed 소망 score inside the band of that ending.
+ */
+export const UNIT3_FLOOR10_DEBUG_PHASES: readonly { id: Floor10DebugStart; label: string; hope?: number }[] = [
+  { id: "encounter", label: "10층 조우 이벤트" }, { id: "p1", label: "1페이즈" }, { id: "p2", label: "2페이즈" }, { id: "white", label: "흰 공간" },
+  { id: "p3", label: "3페이즈" }, { id: "final", label: "마지막 공격" },
+  { id: "endingA", label: "엔딩 A", hope: 20 }, { id: "endingB", label: "엔딩 B", hope: 50 }, { id: "endingC", label: "엔딩 C", hope: 80 }, { id: "endingD", label: "엔딩 D", hope: 90 },
+  { id: "epilogue", label: "특별 에필로그 확인", hope: 90 },
+];
 export const UNIT3_DEBUG_FLOORS: readonly Unit3DebugFloor[] = [
   { floorId: UNIT3_FLOOR1_ID, label: "던전 1층", title: UNIT3_FLOOR1_TITLE, accept: acceptUnit3Floor1Quest, complete: completeUnit3Floor1Quest, finish: finishUnit3Floor1Run, afterRunFlags: [UNIT3_FLOOR1_FLAGS.baseCampReturn, HOPE_INTRO_FLAG] },
   { floorId: UNIT3_FLOOR2_ID, label: "던전 2층", title: UNIT3_FLOOR2_TITLE, accept: acceptUnit3Floor2Quest, complete: completeUnit3Floor2Quest, finish: finishUnit3Floor2Run },
@@ -49,8 +63,12 @@ export const UNIT3_DEBUG_FLOORS: readonly Unit3DebugFloor[] = [
   // rescue + events 1–2 done, every other room (the elite included) resolved, one room before the final room — the
   // final cutscene is the next room.
   { floorId: UNIT3_FLOOR9_ID, label: "던전 9층", title: UNIT3_FLOOR9_TITLE, accept: acceptUnit3Floor9Quest, complete: completeUnit3Floor9Quest, finish: finishUnit3Floor9Run, afterRunFlags: [UNIT3_FLOOR9_FLAGS.baseCampReturn] },
+  // Phase 11: Floor 10 — 초반 = Floors 1–9 done, right before 데네브's offer; the scene entries start the final battle
+  // screen at that scene (quest accepted; nothing of the attempt is saved).
+  { floorId: UNIT3_FLOOR10_ID, label: "던전 10층", title: UNIT3_FLOOR10_TITLE, accept: acceptUnit3Floor10Quest, complete: (state) => state, finish: (state) => state,
+    extraPhases: UNIT3_FLOOR10_DEBUG_PHASES.map(({ id, label }) => ({ id, label })) },
 ];
-export type Unit3DebugPhase = "early" | "late" | "escort";
+export type Unit3DebugPhase = "early" | "late" | "escort" | Floor10DebugStart;
 
 /** Every in-dungeon story flag of a floor except the final room's (start, main event, 3 rooms, post-event talk). */
 function markDungeonStoriesBeforeFinal(state: GameSaveState, floorId: FloorId): GameSaveState {
@@ -95,7 +113,7 @@ export function createUnit3EditorTestPlayStart(floorId: FloorId, seed = `editor-
   return { state, floorRun: { floorId, seed: run.seed, currentRoomId: map.startRoomId, roomProgress, minimapVisible: true } };
 }
 
-export function createUnit3DebugStart(floorId: FloorId, phase: Unit3DebugPhase): { state: GameSaveState; floorRun: DungeonFloorRunState | null; enterDungeon?: boolean; floor7Start?: "escort" | "liberation" } {
+export function createUnit3DebugStart(floorId: FloorId, phase: Unit3DebugPhase): { state: GameSaveState; floorRun: DungeonFloorRunState | null; enterDungeon?: boolean; floor7Start?: "escort" | "liberation"; floor10Start?: { start: Floor10DebugStart; hope?: number } } {
   const index = UNIT3_DEBUG_FLOORS.findIndex((floor) => floor.floorId === floorId);
   if (index < 0) throw new Error(`[debug] not a Unit 3 floor: ${floorId}`);
   const initial = createInitialGameSaveState();
@@ -106,6 +124,10 @@ export function createUnit3DebugStart(floorId: FloorId, phase: Unit3DebugPhase):
   if (potions < 5) state = { ...state, inventoryState: changeItemQuantity(state.inventoryState, "potion-small", 5 - potions) };
   state = { ...state, playerState: { ...state.playerState, currentHp: state.playerState.maxHp }, currentFloorId: null, currentFloorRun: null };
   if (phase === "early") return { state, floorRun: null };
+  if (floorId === UNIT3_FLOOR10_ID) {
+    const scene = UNIT3_FLOOR10_DEBUG_PHASES.find((entry) => entry.id === phase) ?? UNIT3_FLOOR10_DEBUG_PHASES[0];
+    return { state: acceptUnit3Floor10Quest(state), floorRun: null, enterDungeon: true, floor10Start: { start: scene.id, hope: scene.hope } };
+  }
   if (floorId === UNIT3_FLOOR7_ID) {
     // 후반 / 호위: quest accepted; the screen starts at the scene (no rescue, no reward, nothing saved for the run).
     return { state: acceptUnit3Floor7Quest(state), floorRun: null, enterDungeon: true, floor7Start: phase === "escort" ? "escort" : "liberation" };

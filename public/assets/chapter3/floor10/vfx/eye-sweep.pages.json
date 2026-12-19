@@ -1,0 +1,109 @@
+{
+ "frameW": 960,
+ "frameH": 540,
+ "frames": 30,
+ "pages": [
+  {
+   "image": "eye-sweep-p1.png",
+   "cols": 4,
+   "rows": 7,
+   "frames": 28
+  },
+  {
+   "image": "eye-sweep-p2.png",
+   "cols": 4,
+   "rows": 1,
+   "frames": 2
+  }
+ ],
+ "fps": 24,
+ "loop": false,
+ "pivot": [
+  480,
+  270
+ ],
+ "markers": {
+  "reachRightEdge": 13,
+  "traceStart": 14,
+  "burstStart": 19,
+  "burstBrightest": 23
+ },
+ "eye": [
+  480,
+  135
+ ],
+ "cut": {
+  "from": [
+   0,
+   324
+  ],
+  "to": [
+   959,
+   216
+  ],
+  "note": "left edge at 60 % of the height, right edge at 40 %, measured from the top"
+ },
+ "bursts": [
+  {
+   "x": 96,
+   "y": 313.2,
+   "startFrame": 19,
+   "peakFrame": 20,
+   "onCut": true
+  },
+  {
+   "x": 288,
+   "y": 291.6,
+   "startFrame": 21,
+   "peakFrame": 21,
+   "onCut": true
+  },
+  {
+   "x": 480,
+   "y": 269.9,
+   "startFrame": 22,
+   "peakFrame": 22,
+   "onCut": true
+  },
+  {
+   "x": 671,
+   "y": 248.4,
+   "startFrame": 23,
+   "peakFrame": 23,
+   "onCut": true
+  },
+  {
+   "x": 863,
+   "y": 226.8,
+   "startFrame": 24,
+   "peakFrame": 24,
+   "onCut": true
+  }
+ ],
+ "frameTags": [
+  {
+   "name": "reach",
+   "from": 0,
+   "to": 3,
+   "direction": "forward"
+  },
+  {
+   "name": "sweep",
+   "from": 4,
+   "to": 12,
+   "direction": "forward"
+  },
+  {
+   "name": "trace",
+   "from": 13,
+   "to": 17,
+   "direction": "forward"
+  },
+  {
+   "name": "burst",
+   "from": 18,
+   "to": 29,
+   "direction": "forward"
+  }
+ ]
+}

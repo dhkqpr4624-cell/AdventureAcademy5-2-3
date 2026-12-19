@@ -16,7 +16,12 @@ export type BgmTrackId =
   /** Phase 8 Hotfix 1: supplied Dungeon7_Escape_BGM (collapse → escort) */
   | "unit3-dungeon7-escape"
   /** Phase 10: supplied Dungeon9_BGM (Dungeon 9 exploration / combat / story) */
-  | "unit3-dungeon9";
+  | "unit3-dungeon9"
+  /** Phase 11: supplied Floor 10 tracks (boss phases 1–2, phase 3, ending credits, special epilogue) */
+  | "unit3-boss12"
+  | "unit3-boss3"
+  | "unit3-ending-credit"
+  | "unit3-epilogue";
 
 export type BgmOptions = {
   loop?: boolean;
@@ -26,6 +31,10 @@ export type BgmOptions = {
   exclusive?: boolean;
   /** Ramp the volume up from 0 over this many ms. */
   fadeInMs?: number;
+  /** Phase 11: start playback at this second (instead of the loop start / 0). */
+  startAt?: number;
+  /** Phase 11: loop region [start, end] s for this playback (overrides BGM_LOOP_REGIONS; can be changed later with setBgmLoopRegion). */
+  loopRegion?: readonly [number, number];
 };
 
 export const BGM_URLS: Readonly<Record<BgmTrackId, string>> = {
@@ -50,6 +59,10 @@ export const BGM_URLS: Readonly<Record<BgmTrackId, string>> = {
   "unit3-dungeon4": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-dungeon4.wav`,
   "unit3-dungeon7-escape": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-dungeon7-escape.wav`,
   "unit3-dungeon9": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-dungeon9.wav`,
+  "unit3-boss12": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-boss-phase12.wav`,
+  "unit3-boss3": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-boss-phase3.wav`,
+  "unit3-ending-credit": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-ending-credit.wav`,
+  "unit3-epilogue": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-epilogue.mp3`,
 };
 
 /**
@@ -62,6 +75,10 @@ export const BGM_URLS: Readonly<Record<BgmTrackId, string>> = {
  *   unit3-dungeon4.wav          -25.3 LUFS  ->  10^((-25.5 + 25.3) / 20) = 0.977   (Phase 5)
  *   unit3-dungeon7-escape.wav   -13.6 LUFS  ->  10^((-25.5 + 13.6) / 20) = 0.254   (Phase 8 Hotfix 1)
  *   unit3-dungeon9.wav          -18.5 LUFS  ->  10^((-25.5 + 18.5) / 20) = 0.447   (Phase 10)
+ *   unit3-boss-phase12.wav      -24.5 LUFS  ->  10^((-25.5 + 24.5) / 20) = 0.891   (Phase 11)
+ *   unit3-boss-phase3.wav       -23.1 LUFS  ->  10^((-25.5 + 23.1) / 20) = 0.759   (Phase 11)
+ *   unit3-ending-credit.wav     -23.0 LUFS  ->  10^((-25.5 + 23.0) / 20) = 0.750   (Phase 11)
+ *   unit3-epilogue.mp3          -26.8 LUFS  ->  10^((-25.5 + 26.8) / 20) = 1.161   (Phase 11)
  */
 export const BGM_LOUDNESS_TRIM: Readonly<Partial<Record<BgmTrackId, number>>> = {
   "unit3-hq": 0.216,
@@ -70,6 +87,10 @@ export const BGM_LOUDNESS_TRIM: Readonly<Partial<Record<BgmTrackId, number>>> = 
   "unit3-dungeon4": 0.977,
   "unit3-dungeon7-escape": 0.254,
   "unit3-dungeon9": 0.447,
+  "unit3-boss12": 0.891,
+  "unit3-boss3": 0.759,
+  "unit3-ending-credit": 0.75,
+  "unit3-epilogue": 1.161,
 };
 
 /**
@@ -84,7 +105,16 @@ export const BGM_LOOP_REGIONS: Readonly<Partial<Record<BgmTrackId, readonly [num
   "unit3-dungeon7-escape": [1.15, 119.7],
   // Dungeon9_BGM: 0.85 s of silence before the first note (file 119.8 s)
   "unit3-dungeon9": [0.82, 119.7],
+  // Phase 11 (silence measured at -60 dBFS): Boss_Phase1and2 0.67 s lead-in, tail silent from 118.0 s
+  "unit3-boss12": [0.64, 118.0],
+  // Boss_Phase3: 1.24 s lead-in, file 120.77 s (the screen switches the region for the white space / 소망의 빛)
+  "unit3-boss3": [1.2, 120.0],
+  "unit3-ending-credit": [1.7, 120.2],
+  "unit3-epilogue": [1.7, 120.4],
 };
+
+/** Phase 11: per-playback loop region (set by playBgm({ loopRegion }) / setBgmLoopRegion) */
+const loopOverride = new WeakMap<HTMLAudioElement, readonly [number, number]>();
 
 /** When another track replaces one of these, the outgoing track fades out over this many ms instead of cutting. */
 const BGM_RELEASE_MS: Readonly<Partial<Record<BgmTrackId, number>>> = {
@@ -190,12 +220,22 @@ export function playBgm(
   activeBgm = { id, audio, restartDelayMs, restartDelayRangeMs, exclusive: Boolean(options.exclusive), restartTimer: null, rampTimer: null, targetVolume, fadingOut: false };
   if (options.fadeInMs) rampVolume(activeBgm, targetVolume, options.fadeInMs);
 
-  const loopRegion = audio.loop ? BGM_LOOP_REGIONS[id] : undefined;
+  if (options.loopRegion) loopOverride.set(audio, options.loopRegion);
+  const loopRegion = audio.loop ? (options.loopRegion ?? BGM_LOOP_REGIONS[id]) : undefined;
+  if (options.startAt !== undefined && !loopRegion) {
+    const toAt = () => { audio.currentTime = options.startAt!; };
+    if (audio.readyState >= 1) toAt(); else audio.onloadedmetadata = toAt;
+  }
   if (loopRegion) {
-    const [loopStart, loopEnd] = loopRegion;
-    const toStart = () => { if (audio.currentTime < loopStart - 0.05) audio.currentTime = loopStart; };
+    const region = () => loopOverride.get(audio) ?? loopRegion;
+    const toStart = () => {
+      const [loopStart] = region();
+      if (options.startAt !== undefined) audio.currentTime = options.startAt;
+      else if (audio.currentTime < loopStart - 0.05) audio.currentTime = loopStart;
+    };
     if (audio.readyState >= 1) toStart(); else audio.onloadedmetadata = toStart;
     audio.ontimeupdate = () => {
+      const [loopStart, loopEnd] = region();
       if (audio.currentTime >= loopEnd || audio.currentTime < loopStart - 0.05) audio.currentTime = loopStart;
     };
   }
@@ -277,6 +317,17 @@ export function stopBgm(id?: BgmTrackId): void {
   if (!id) disposeReleasing();
   if (!activeBgm || (id && activeBgm.id !== id)) return;
   disposeActive();
+}
+
+/**
+ * Phase 11: changes the loop region of the playing track `id` (position untouched unless `jumpTo` is given).
+ * The white space loops 0–13 s of the phase-3 theme; 소망의 빛 jumps it to 50 s and widens the loop to the file.
+ */
+export function setBgmLoopRegion(id: BgmTrackId, region: readonly [number, number], jumpTo?: number): void {
+  const entry = activeBgm;
+  if (!entry || entry.id !== id) return;
+  loopOverride.set(entry.audio, region);
+  if (jumpTo !== undefined) entry.audio.currentTime = jumpTo;
 }
 
 export function getActiveBgmId(): BgmTrackId | null {

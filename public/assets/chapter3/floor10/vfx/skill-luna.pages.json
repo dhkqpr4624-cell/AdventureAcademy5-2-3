@@ -1,0 +1,40 @@
+{
+ "frameW": 240,
+ "frameH": 240,
+ "frames": 16,
+ "pages": [
+  {
+   "image": "skill-luna.png",
+   "cols": 16,
+   "rows": 1,
+   "frames": 16
+  }
+ ],
+ "fps": 24,
+ "loop": false,
+ "pivot": [
+  120,
+  120
+ ],
+ "sfxFrame": 1,
+ "frameTags": [
+  {
+   "name": "hit",
+   "from": 0,
+   "to": 2,
+   "direction": "forward"
+  },
+  {
+   "name": "spread",
+   "from": 3,
+   "to": 6,
+   "direction": "forward"
+  },
+  {
+   "name": "disperse",
+   "from": 7,
+   "to": 15,
+   "direction": "forward"
+  }
+ ]
+}

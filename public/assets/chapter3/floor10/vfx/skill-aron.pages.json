@@ -1,0 +1,59 @@
+{
+ "frameW": 448,
+ "frameH": 448,
+ "frames": 24,
+ "pages": [
+  {
+   "image": "skill-aron.png",
+   "cols": 9,
+   "rows": 3,
+   "frames": 24
+  }
+ ],
+ "fps": 24,
+ "loop": false,
+ "pivot": [
+  224,
+  224
+ ],
+ "sfxFrames": [
+  6,
+  17
+ ],
+ "events": [
+  {
+   "frame": 6,
+   "name": "hit1"
+  },
+  {
+   "frame": 17,
+   "name": "hit2"
+  }
+ ],
+ "frameTags": [
+  {
+   "name": "dive1",
+   "from": 0,
+   "to": 8,
+   "direction": "forward"
+  },
+  {
+   "name": "pause",
+   "from": 9,
+   "to": 11,
+   "direction": "forward"
+  },
+  {
+   "name": "dive2",
+   "from": 12,
+   "to": 19,
+   "direction": "forward"
+  },
+  {
+   "name": "fade",
+   "from": 20,
+   "to": 23,
+   "direction": "forward"
+  }
+ ]
+}

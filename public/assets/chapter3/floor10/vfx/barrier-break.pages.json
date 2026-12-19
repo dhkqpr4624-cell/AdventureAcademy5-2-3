@@ -1,0 +1,39 @@
+{
+ "frameW": 480,
+ "frameH": 270,
+ "frames": 36,
+ "pages": [
+  {
+   "image": "barrier-break.png",
+   "cols": 8,
+   "rows": 5,
+   "frames": 36
+  }
+ ],
+ "fps": 24,
+ "loop": false,
+ "pivot": [
+  240,
+  135
+ ],
+ "frameTags": [
+  {
+   "name": "crack1",
+   "from": 1,
+   "to": 11,
+   "direction": "forward"
+  },
+  {
+   "name": "crack2",
+   "from": 12,
+   "to": 19,
+   "direction": "forward"
+  },
+  {
+   "name": "shatter",
+   "from": 20,
+   "to": 35,
+   "direction": "forward"
+  }
+ ]
+}

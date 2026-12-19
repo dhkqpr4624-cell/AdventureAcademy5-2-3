@@ -1,0 +1,46 @@
+{
+ "frameW": 256,
+ "frameH": 256,
+ "frames": 16,
+ "pages": [
+  {
+   "image": "skill-theo.png",
+   "cols": 16,
+   "rows": 1,
+   "frames": 16
+  }
+ ],
+ "fps": 24,
+ "loop": false,
+ "pivot": [
+  128,
+  128
+ ],
+ "sfxFrame": 1,
+ "frameTags": [
+  {
+   "name": "snap",
+   "from": 0,
+   "to": 1,
+   "direction": "forward"
+  },
+  {
+   "name": "crystallize",
+   "from": 2,
+   "to": 5,
+   "direction": "forward"
+  },
+  {
+   "name": "shatter",
+   "from": 6,
+   "to": 7,
+   "direction": "forward"
+  },
+  {
+   "name": "fade",
+   "from": 8,
+   "to": 15,
+   "direction": "forward"
+  }
+ ]
+}

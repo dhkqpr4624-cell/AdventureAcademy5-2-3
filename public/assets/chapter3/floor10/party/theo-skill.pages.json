@@ -1,0 +1,19 @@
+{
+ "frameW": 362,
+ "frameH": 362,
+ "frames": 12,
+ "pages": [
+  {
+   "image": "theo-skill.png",
+   "cols": 11,
+   "rows": 2,
+   "frames": 12
+  }
+ ],
+ "fps": 12,
+ "loop": false,
+ "foot": 362,
+ "cx": 191.5,
+ "bodyH": 328,
+ "displayScale": 1.22376
+}

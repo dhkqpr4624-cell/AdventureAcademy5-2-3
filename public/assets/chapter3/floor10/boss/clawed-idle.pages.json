@@ -1,0 +1,51 @@
+{
+ "frameW": 713,
+ "frameH": 585,
+ "frames": 48,
+ "pages": [
+  {
+   "image": "clawed-idle-p1.png",
+   "cols": 5,
+   "rows": 7,
+   "frames": 35
+  },
+  {
+   "image": "clawed-idle-p2.png",
+   "cols": 5,
+   "rows": 3,
+   "frames": 13
+  }
+ ],
+ "fps": 12,
+ "loop": true,
+ "pivot": [
+  355,
+  196.5
+ ],
+ "halo": {
+  "image": "HistoryDevourer_Halo@0.5x.png",
+  "size": [
+   333,
+   343
+  ],
+  "center": [
+   164.72,
+   166.46
+  ],
+  "pivotNormalized": [
+   0.49467,
+   0.51469
+  ],
+  "centerInFrame": [
+   355.23,
+   200.46
+  ],
+  "offsetFromPivot": [
+   0.23,
+   3.96
+  ],
+  "periodSeconds": 16,
+  "direction": "clockwise",
+  "layer": "behind arms and body"
+ }
+}

@@ -48,6 +48,8 @@ export const FLOOR_DEFINITIONS: readonly FloorDefinition[] = [
   // Phase 9: Floor 8 is a normal 3D dungeon (the Floors 1–3 / 5 balance: 10 questions).
   { id: "unit3-floor-8", order: 108, title: "3단원 8층", questId: "quest-unit3-floor-8", questionCount: 10 },
   { id: "unit3-floor-9", order: 109, title: "3단원 9층", questId: "quest-unit3-floor-9", questionCount: 10 },
+  // Phase 11: Floor 10 is the final battle screen (25 questions over 3 phases; no 3D run).
+  { id: "unit3-floor-10", order: 110, title: "3단원 10층", questId: "quest-unit3-floor-10", questionCount: 25 },
 ];
 
 export const INITIAL_FLOOR_UNLOCK_STATE: FloorUnlockState = {

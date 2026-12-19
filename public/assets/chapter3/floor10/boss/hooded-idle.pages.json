@@ -1,0 +1,40 @@
+{
+ "frameW": 581,
+ "frameH": 733,
+ "frames": 36,
+ "pages": [
+  {
+   "image": "hooded-idle-p1.png",
+   "cols": 7,
+   "rows": 5,
+   "frames": 35
+  },
+  {
+   "image": "hooded-idle-p2.png",
+   "cols": 7,
+   "rows": 1,
+   "frames": 1
+  }
+ ],
+ "fps": 12,
+ "loop": true,
+ "pivot": [
+  313.0,
+  193.5
+ ],
+ "halo": {
+  "size": [
+   368.5,
+   368.5
+  ],
+  "topLeftInFrame": [
+   126,
+   8.5
+  ],
+  "center": [
+   184.25,
+   184.25
+  ],
+  "periodSeconds": 16
+ }
+}

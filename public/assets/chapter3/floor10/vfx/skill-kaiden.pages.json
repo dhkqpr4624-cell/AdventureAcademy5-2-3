@@ -1,0 +1,47 @@
+{
+ "frameW": 192,
+ "frameH": 192,
+ "frames": 10,
+ "pages": [
+  {
+   "image": "skill-kaiden.png",
+   "cols": 10,
+   "rows": 1,
+   "frames": 10
+  }
+ ],
+ "fps": 24,
+ "loop": false,
+ "pivot": [
+  96,
+  96
+ ],
+ "sfxFrame": 1,
+ "peakFrame": 3,
+ "frameTags": [
+  {
+   "name": "snap",
+   "from": 0,
+   "to": 0,
+   "direction": "forward"
+  },
+  {
+   "name": "peak",
+   "from": 1,
+   "to": 2,
+   "direction": "forward"
+  },
+  {
+   "name": "break",
+   "from": 3,
+   "to": 6,
+   "direction": "forward"
+  },
+  {
+   "name": "fade",
+   "from": 7,
+   "to": 9,
+   "direction": "forward"
+  }
+ ]
+}

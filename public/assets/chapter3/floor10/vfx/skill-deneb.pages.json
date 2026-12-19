@@ -1,0 +1,47 @@
+{
+ "frameW": 240,
+ "frameH": 240,
+ "frames": 16,
+ "pages": [
+  {
+   "image": "skill-deneb.png",
+   "cols": 16,
+   "rows": 1,
+   "frames": 16
+  }
+ ],
+ "fps": 24,
+ "loop": false,
+ "pivot": [
+  120,
+  120
+ ],
+ "sfxFrame": 1,
+ "peakFrame": 4,
+ "frameTags": [
+  {
+   "name": "contact",
+   "from": 0,
+   "to": 1,
+   "direction": "forward"
+  },
+  {
+   "name": "bloom",
+   "from": 2,
+   "to": 4,
+   "direction": "forward"
+  },
+  {
+   "name": "split",
+   "from": 5,
+   "to": 9,
+   "direction": "forward"
+  },
+  {
+   "name": "fade",
+   "from": 10,
+   "to": 15,
+   "direction": "forward"
+  }
+ ]
+}

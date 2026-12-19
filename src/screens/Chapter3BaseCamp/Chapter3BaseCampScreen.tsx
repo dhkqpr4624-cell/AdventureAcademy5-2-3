@@ -93,13 +93,19 @@ import {
   UNIT3_FLOOR9_BASE_CAMP_RETURN_STORY, UNIT3_FLOOR9_CAMP_CUE_PREFIX, UNIT3_FLOOR9_DENEB_AFTER_STORY, UNIT3_FLOOR9_KAIDEN_ACTIVE_STORY,
   UNIT3_FLOOR9_KAIDEN_AFTER_STORY, UNIT3_FLOOR9_QUEST_ACCEPTED_CHECKPOINT, UNIT3_FLOOR9_QUEST_COMPLETE_STORY, UNIT3_FLOOR9_QUEST_OFFER_STORY,
 } from "../../data/chapter3/floor9Stories";
+import {
+  UNIT3_FLOOR10_ACHIEVEMENTS, UNIT3_FLOOR10_ID, UNIT3_FLOOR10_QUEST_TITLE, UNIT3_FLOOR10_TITLE, FLOOR10_ENDING_ORDER,
+  acceptUnit3Floor10Quest, getUnit3Floor10EndingsSeen, getUnit3Floor10QuestPhase,
+} from "../../game/chapter3/unit3Floor10";
+import { UNIT3_FLOOR10_DEPART_CHECKPOINT, UNIT3_FLOOR10_QUEST_ACCEPTED_CHECKPOINT, createUnit3Floor10OfferStory } from "../../data/chapter3/floor10Stories";
+import { getHopeTotal } from "../../game/hope/hopeSystem";
 import { UNIT3_FLOOR5_STAGE_ID } from "../../data/chapter3/floor5Stories";
 import { Unit3Floor5Stage } from "../../game/chapter3/Unit3Floor5Stage";
 import { HOPE_D2_INTRO_FLAG, getHopeShownTotal, markHopeShown, needsHopeD2Intro, planHopeArrival } from "../../game/hope/hopeSystem";
 import { HopeGauge, useHopeAbsorb } from "../../game/hope/HopeGauge";
 
-type Unit3CampFloorId = typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID | typeof UNIT3_FLOOR4_ID | typeof UNIT3_FLOOR5_ID | typeof UNIT3_FLOOR6_ID | typeof UNIT3_FLOOR7_ID | typeof UNIT3_FLOOR8_ID | typeof UNIT3_FLOOR9_ID;
-const UNIT3_CAMP_FLOORS: readonly Unit3CampFloorId[] = [UNIT3_FLOOR1_ID, UNIT3_FLOOR2_ID, UNIT3_FLOOR3_ID, UNIT3_FLOOR4_ID, UNIT3_FLOOR5_ID, UNIT3_FLOOR6_ID, UNIT3_FLOOR7_ID, UNIT3_FLOOR8_ID, UNIT3_FLOOR9_ID];
+type Unit3CampFloorId = typeof UNIT3_FLOOR1_ID | typeof UNIT3_FLOOR2_ID | typeof UNIT3_FLOOR3_ID | typeof UNIT3_FLOOR4_ID | typeof UNIT3_FLOOR5_ID | typeof UNIT3_FLOOR6_ID | typeof UNIT3_FLOOR7_ID | typeof UNIT3_FLOOR8_ID | typeof UNIT3_FLOOR9_ID | typeof UNIT3_FLOOR10_ID;
+const UNIT3_CAMP_FLOORS: readonly Unit3CampFloorId[] = [UNIT3_FLOOR1_ID, UNIT3_FLOOR2_ID, UNIT3_FLOOR3_ID, UNIT3_FLOOR4_ID, UNIT3_FLOOR5_ID, UNIT3_FLOOR6_ID, UNIT3_FLOOR7_ID, UNIT3_FLOOR8_ID, UNIT3_FLOOR9_ID, UNIT3_FLOOR10_ID];
 const CAMP_FLOOR_INFO: Record<Unit3CampFloorId, { label: string; title: string; questId: string; finalFlag: string }> = {
   [UNIT3_FLOOR1_ID]: { label: "던전 1층", title: UNIT3_FLOOR1_TITLE, questId: UNIT3_FLOOR1_QUEST_ID, finalFlag: UNIT3_FLOOR1_FLAGS.finalStory },
   [UNIT3_FLOOR2_ID]: { label: "던전 2층", title: UNIT3_FLOOR2_TITLE, questId: UNIT3_FLOOR2_QUEST_ID, finalFlag: UNIT3_FLOOR2_FLAGS.finalStory },
@@ -110,6 +116,8 @@ const CAMP_FLOOR_INFO: Record<Unit3CampFloorId, { label: string; title: string; 
   [UNIT3_FLOOR7_ID]: { label: "던전 7층", title: UNIT3_FLOOR7_TITLE, questId: UNIT3_FLOOR7_QUEST_ID, finalFlag: UNIT3_FLOOR7_FLAGS.finalStory },
   [UNIT3_FLOOR8_ID]: { label: "던전 8층", title: UNIT3_FLOOR8_TITLE, questId: UNIT3_FLOOR8_QUEST_ID, finalFlag: UNIT3_FLOOR8_FLAGS.finalStory },
   [UNIT3_FLOOR9_ID]: { label: "던전 9층", title: UNIT3_FLOOR9_TITLE, questId: UNIT3_FLOOR9_QUEST_ID, finalFlag: UNIT3_FLOOR9_FLAGS.finalStory },
+  // Phase 11: Floor 10 (final battle) — listed once its quest is accepted; replayable after a clear.
+  [UNIT3_FLOOR10_ID]: { label: "던전 10층", title: UNIT3_FLOOR10_TITLE, questId: "quest-unit3-floor-10", finalFlag: "unit3-floor-10:boss-cleared" },
 };
 const HEAL_SFX_URL = `${import.meta.env.BASE_URL}assets/audio/heal-sfx.mp3`;
 
@@ -122,7 +130,7 @@ type Props = {
   onEnterDungeon: (floorId: Unit3CampFloorId) => void;
 };
 
-type ActiveStory = { sequence: StorySequence; kind: "offer" | "return" | "return5" | "return9" | "hopeD2" | "complete" | "talk" | "supply"; floor?: Unit3CampFloorId };
+type ActiveStory = { sequence: StorySequence; kind: "offer" | "offer10" | "return" | "return5" | "return9" | "hopeD2" | "complete" | "talk" | "supply"; floor?: Unit3CampFloorId };
 
 /**
  * Unit 3 base camp (Phase 2). Deneb, Kaiden, the supply crates and the dungeon entrance are clickable
@@ -185,7 +193,11 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   /** Floor 3's quest is offered and reported to 카이든 (script); Floors 1–2 to 데네브. */
   // Phase 9 Hotfix 1: Floor 8 is offered by and reported to 아론 (the report is still spoken by 테오).
   // Phase 10: Floor 9 is offered by and reported to 카이든.
-  const questGiver: "deneb" | "kaiden" | "aron" = campFloor === UNIT3_FLOOR3_ID || campFloor === UNIT3_FLOOR9_ID ? "kaiden"
+  /** Phase 11: once Floor 9's quest is completed, 데네브 offers Floor 10 (the final battle; replayable after a clear). */
+  const floor10Phase = getUnit3Floor10QuestPhase(game);
+  const floor10Open = floor10Phase !== "locked";
+  const departRef = useRef(false);
+  const questGiver: "deneb" | "kaiden" | "aron" = floor10Open ? "deneb" : campFloor === UNIT3_FLOOR3_ID || campFloor === UNIT3_FLOOR9_ID ? "kaiden"
     : campFloor === UNIT3_FLOOR8_ID ? "aron" : "deneb";
 
   /**
@@ -279,6 +291,11 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
       setStory({ sequence: UNIT3_FLOOR7_ARON_CAMP_STORY, kind: "talk" }); return;
     }
     if (target === "theo") { setStory({ sequence: UNIT3_FLOOR7_THEO_CAMP_STORY, kind: "talk" }); return; }
+    if (floor10Open && target === "deneb") {
+      // Phase 11: the Floor 10 offer — with the ending notice and the live 소망 score — every time (also to replay).
+      setStory({ sequence: createUnit3Floor10OfferStory(getHopeTotal(game)), kind: "offer10" });
+      return;
+    }
     if (campFloor === UNIT3_FLOOR9_ID) {
       // Phase 10: Floor 9 is offered and reported to 카이든 (script); 데네브 only talks.
       if (target === "kaiden") {
@@ -400,6 +417,12 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
     const current = story;
     setStory(null);
     if (!current) return;
+    if (current.kind === "offer10") {
+      // ① 출발하겠습니다 → straight into Floor 10 (accepted and saved first); ② 조금 더 준비하겠습니다 → stays (accepted)
+      requestSave("questAccepted", true);
+      if (departRef.current) { departRef.current = false; onEnterDungeon(UNIT3_FLOOR10_ID); }
+      return;
+    }
     if (current.kind === "hopeD2") {
       // Phase 6 Hotfix: seen once (played or skipped); the gauge spotlight ends at once if still on (skip), then
       // the untouched Dungeon 2 quest offer follows.
@@ -459,7 +482,8 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
     requestSave("itemAcquired", true);
   };
 
-  const marker = questPhase === "notAccepted" ? "available" : questPhase === "readyToComplete" ? "readyToComplete" : null;
+  const marker = floor10Open ? (floor10Phase === "notAccepted" ? "available" : null)
+    : questPhase === "notAccepted" ? "available" : questPhase === "readyToComplete" ? "readyToComplete" : null;
   const rewardSpec = rewardFloor === UNIT3_FLOOR9_ID
     ? { questId: UNIT3_FLOOR9_QUEST_ID, title: UNIT3_FLOOR9_QUEST_TITLE, reward: UNIT3_FLOOR9_REWARD, achievement: UNIT3_FLOOR9_ACHIEVEMENT }
     : rewardFloor === UNIT3_FLOOR8_ID
@@ -531,10 +555,16 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
       />
       <aside className="current-quest-tracker chapter3-camp-status" aria-live="polite">
         <p className="eyebrow">현재 퀘스트</p>
+        {floor10Open ? <>
+          {floor10Phase === "notAccepted" && <><strong>베이스캠프</strong><span>데네브가 이야기를 나누고 싶어 합니다.</span></>}
+          {floor10Phase === "active" && <><strong>{UNIT3_FLOOR10_QUEST_TITLE}</strong><span>던전 10층 · {UNIT3_FLOOR10_TITLE}</span><small>진행 중</small></>}
+          {floor10Phase === "completed" && <><strong>{UNIT3_FLOOR10_QUEST_TITLE}</strong><span>완료</span></>}
+        </> : <>
         {questPhase === "notAccepted" && <><strong>베이스캠프</strong><span>{questGiver === "kaiden" ? "카이든이" : questGiver === "aron" ? "아론이" : "데네브가"} 이야기를 나누고 싶어 합니다.</span></>}
         {questPhase === "active" && <><strong>{campQuestTitle}</strong><span>{campFloorLabel}</span><small>진행 중</small></>}
         {questPhase === "readyToComplete" && <><strong>{campQuestTitle}</strong><span>{giverName}에게 결과를 보고하세요.</span><small>완료 보고 가능</small></>}
         {questPhase === "completed" && <><strong>{campQuestTitle}</strong><span>완료</span></>}
+        </>}
       </aside>
       {!story && (
         <div className="utility-button-row chapter3-utility-buttons">
@@ -561,6 +591,11 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
             stageRenderers={{ [UNIT3_FLOOR5_STAGE_ID]: (phase: string) => <Unit3Floor5Stage phase={phase} /> }}
             onCheckpointReached={(_storyId, checkpointId) => {
               if (checkpointId === UNIT3_HOPE_SPOTLIGHT_END_CHECKPOINT) { hopeSpotlightRef.current = false; setHopeSpotlight(false); return; }
+              if (checkpointId === UNIT3_FLOOR10_QUEST_ACCEPTED_CHECKPOINT || checkpointId === UNIT3_FLOOR10_DEPART_CHECKPOINT) {
+                updateGame((state) => acceptUnit3Floor10Quest(state));
+                if (checkpointId === UNIT3_FLOOR10_DEPART_CHECKPOINT) departRef.current = true;
+                return;
+              }
               if (checkpointId === UNIT3_FLOOR1_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor1Quest(state));
               else if (checkpointId === UNIT3_FLOOR2_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor2Quest(state));
               else if (checkpointId === UNIT3_FLOOR3_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor3Quest(state));
@@ -635,6 +670,24 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
                         {status.claimed ? "받음" : "받기"}
                       </button>
                     </div>
+                  </article>
+                );
+              })}
+              {/* Phase 11: Floor 10 — the boss clear and the four endings (records only, no reward) */}
+              {[UNIT3_FLOOR10_ACHIEVEMENTS.clear, ...FLOOR10_ENDING_ORDER.map((ending) => UNIT3_FLOOR10_ACHIEVEMENTS[ending])].map((achievement) => {
+                const received = Boolean(game.achievementReceived[achievement.id]);
+                const seen = getUnit3Floor10EndingsSeen(game.firstObjectiveEventSeen);
+                return (
+                  <article key={achievement.id} data-floor={UNIT3_FLOOR10_ID} data-achievement={achievement.id}
+                    className={`achievement-card chapter3-achievement-card ${received ? "is-received" : "is-progress"}`}>
+                    <div className="achievement-floor-medal" aria-hidden="true">★</div>
+                    <div className="achievement-card-copy">
+                      <small>던전 10층 · {UNIT3_FLOOR10_TITLE}</small>
+                      <strong>{received ? achievement.title : "???"}</strong>
+                      <span>{received ? achievement.description : "아직 달성하지 못했습니다."}</span>
+                      {achievement === UNIT3_FLOOR10_ACHIEVEMENTS.clear && <b className={seen.length ? "is-ready" : ""}>본 엔딩 {seen.length} / 4</b>}
+                    </div>
+                    <div className="achievement-card-action"><span className="achievement-state">{received ? "달성" : "미달성"}</span></div>
                   </article>
                 );
               })}

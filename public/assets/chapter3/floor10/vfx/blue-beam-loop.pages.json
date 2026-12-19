@@ -1,0 +1,22 @@
+{
+ "frameW": 480,
+ "frameH": 270,
+ "frames": 24,
+ "pages": [
+  {
+   "image": "blue-beam-loop.png",
+   "cols": 8,
+   "rows": 3,
+   "frames": 24
+  }
+ ],
+ "fps": 24,
+ "loop": true,
+ "hitPoint": [
+  240,
+  135
+ ],
+ "hitPointNote": "1920x1080 hit point (960, 540) at 1/4",
+ "pixelGrid": 1,
+ "hitSfxFrame": null
+}

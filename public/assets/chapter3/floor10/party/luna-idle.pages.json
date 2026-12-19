@@ -1,0 +1,19 @@
+{
+ "frameW": 443,
+ "frameH": 443,
+ "frames": 8,
+ "pages": [
+  {
+   "image": "luna-idle.png",
+   "cols": 8,
+   "rows": 1,
+   "frames": 8
+  }
+ ],
+ "fps": 8,
+ "loop": true,
+ "foot": 424,
+ "cx": 226.0,
+ "bodyH": 402,
+ "displayScale": 1.0
+}

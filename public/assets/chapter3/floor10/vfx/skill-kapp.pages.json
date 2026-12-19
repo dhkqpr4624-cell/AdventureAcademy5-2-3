@@ -1,0 +1,40 @@
+{
+ "frameW": 320,
+ "frameH": 256,
+ "frames": 12,
+ "pages": [
+  {
+   "image": "skill-kapp.png",
+   "cols": 12,
+   "rows": 1,
+   "frames": 12
+  }
+ ],
+ "fps": 24,
+ "loop": false,
+ "pivot": [
+  160,
+  128
+ ],
+ "sfxFrame": 4,
+ "frameTags": [
+  {
+   "name": "swing",
+   "from": 0,
+   "to": 2,
+   "direction": "forward"
+  },
+  {
+   "name": "hit",
+   "from": 3,
+   "to": 5,
+   "direction": "forward"
+  },
+  {
+   "name": "fade",
+   "from": 6,
+   "to": 11,
+   "direction": "forward"
+  }
+ ]
+}

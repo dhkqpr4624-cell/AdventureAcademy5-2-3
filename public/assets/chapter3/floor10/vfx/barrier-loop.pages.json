@@ -1,0 +1,27 @@
+{
+ "frameW": 480,
+ "frameH": 270,
+ "frames": 48,
+ "pages": [
+  {
+   "image": "barrier-loop.png",
+   "cols": 8,
+   "rows": 6,
+   "frames": 48
+  }
+ ],
+ "fps": 24,
+ "loop": true,
+ "pivot": [
+  240,
+  135
+ ],
+ "frameTags": [
+  {
+   "name": "loop",
+   "from": 0,
+   "to": 47,
+   "direction": "forward"
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "frameW": 713,
+ "frameH": 585,
+ "frames": 24,
+ "pages": [
+  {
+   "image": "armsweep-front.png",
+   "cols": 5,
+   "rows": 5,
+   "frames": 24
+  }
+ ],
+ "fps": 24,
+ "loop": false,
+ "pivot": [
+  355.0,
+  196.5
+ ],
+ "hitFrame": 13,
+ "frameTags": [
+  {
+   "name": "windup",
+   "from": 1,
+   "to": 9,
+   "direction": "forward"
+  },
+  {
+   "name": "strike",
+   "from": 10,
+   "to": 13,
+   "direction": "forward"
+  },
+  {
+   "name": "follow",
+   "from": 14,
+   "to": 16,
+   "direction": "forward"
+  },
+  {
+   "name": "return",
+   "from": 17,
+   "to": 23,
+   "direction": "forward"
+  }
+ ],
+ "replaces": "the Idle's left arm, from Idle frame 10; the Idle's left arm comes back on Idle frame 22",
+ "sorting": "in front of the body and the ghosts"
+}

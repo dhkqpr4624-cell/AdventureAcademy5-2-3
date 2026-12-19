@@ -1,0 +1,39 @@
+{
+ "frameW": 176,
+ "frameH": 176,
+ "frames": 36,
+ "pages": [
+  {
+   "image": "deneb-cast.png",
+   "cols": 23,
+   "rows": 2,
+   "frames": 36
+  }
+ ],
+ "fps": 24,
+ "loop": false,
+ "pivot": [
+  88,
+  88
+ ],
+ "frameTags": [
+  {
+   "name": "appear",
+   "from": 0,
+   "to": 11,
+   "direction": "forward"
+  },
+  {
+   "name": "full",
+   "from": 12,
+   "to": 21,
+   "direction": "forward"
+  },
+  {
+   "name": "fade",
+   "from": 22,
+   "to": 35,
+   "direction": "forward"
+  }
+ ]
+}

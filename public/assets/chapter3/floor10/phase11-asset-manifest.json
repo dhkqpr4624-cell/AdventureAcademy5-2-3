@@ -1,0 +1,1842 @@
+{
+ "maps/final/sky.png": {
+  "w": 1672,
+  "h": 941
+ },
+ "maps/final/far.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/final/mid.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/final/ground.png": {
+  "w": 1672,
+  "h": 941
+ },
+ "maps/final/foreground.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/bossfield/sky.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/bossfield/far.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/bossfield/mid.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/bossfield/ground.png": {
+  "w": 1672,
+  "h": 941
+ },
+ "maps/museum/background.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/museum/ground.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/school/background.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/school/foreground.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/school/ground.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/military/sky.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/military/background.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/military/foreground.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/military/ground.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/office/background.png": {
+  "w": 1920,
+  "h": 1080
+ },
+ "maps/office/foreground.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/office/ground.png": {
+  "w": 2172,
+  "h": 724
+ },
+ "maps/cinema/sky.png": {
+  "w": 1344,
+  "h": 756
+ },
+ "maps/cinema/background.png": {
+  "w": 1344,
+  "h": 756
+ },
+ "maps/cinema/ground.png": {
+  "w": 1344,
+  "h": 756
+ },
+ "maps/cinema/foreground.png": {
+  "w": 1344,
+  "h": 756
+ },
+ "maps/epilogue-hq/sky.png": {
+  "w": 1344,
+  "h": 756
+ },
+ "maps/epilogue-hq/background.png": {
+  "w": 1344,
+  "h": 756
+ },
+ "maps/epilogue-hq/ground.png": {
+  "w": 1344,
+  "h": 756
+ },
+ "maps/epilogue-hq/foreground.png": {
+  "w": 1344,
+  "h": 756
+ },
+ "standings/silent-shadow-bright.png": {
+  "w": 400,
+  "h": 700,
+  "bbox": [
+   36,
+   98,
+   370,
+   700
+  ]
+ },
+ "standings/hwayeon-curator.png": {
+  "w": 1160,
+  "h": 1355,
+  "bbox": [
+   290,
+   82,
+   936,
+   1317
+  ]
+ },
+ "standings/jeonghun-teacher.png": {
+  "w": 1160,
+  "h": 1355,
+  "bbox": [
+   123,
+   49,
+   933,
+   1321
+  ]
+ },
+ "standings/haeseong-instructor.png": {
+  "w": 1160,
+  "h": 1355,
+  "bbox": [
+   353,
+   96,
+   817,
+   1308
+  ]
+ },
+ "standings/museum-visitor-01.png": {
+  "w": 1160,
+  "h": 1355,
+  "bbox": [
+   351,
+   86,
+   839,
+   1309
+  ]
+ },
+ "standings/student-01.png": {
+  "w": 1312,
+  "h": 1199,
+  "bbox": [
+   360,
+   197,
+   982,
+   1140
+  ]
+ },
+ "standings/cadet-01.png": {
+  "w": 1160,
+  "h": 1355,
+  "bbox": [
+   291,
+   85,
+   803,
+   1325
+  ]
+ },
+ "standings/aron-documents.png": {
+  "w": 400,
+  "h": 700,
+  "bbox": [
+   40,
+   101,
+   376,
+   684
+  ]
+ },
+ "standings/kapp-commander.png": {
+  "w": 400,
+  "h": 700,
+  "bbox": [
+   14,
+   103,
+   381,
+   689
+  ]
+ },
+ "standings/kaiden-travel.png": {
+  "w": 928,
+  "h": 1082,
+  "bbox": [
+   167,
+   43,
+   832,
+   1036
+  ]
+ },
+ "standings/deneb-travel.png": {
+  "w": 768,
+  "h": 1344,
+  "bbox": [
+   2,
+   72,
+   765,
+   1309
+  ]
+ },
+ "party/aron-idle": {
+  "frameW": 443,
+  "frameH": 443,
+  "frames": 8,
+  "pages": [
+   {
+    "image": "aron-idle.png",
+    "cols": 8,
+    "rows": 1,
+    "frames": 8
+   }
+  ],
+  "fps": 8,
+  "loop": true,
+  "foot": 425,
+  "cx": 237.5,
+  "bodyH": 401,
+  "displayScale": 1.0
+ },
+ "party/aron-skill": {
+  "frameW": 443,
+  "frameH": 443,
+  "frames": 16,
+  "pages": [
+   {
+    "image": "aron-skill.png",
+    "cols": 9,
+    "rows": 2,
+    "frames": 16
+   }
+  ],
+  "fps": 12,
+  "loop": false,
+  "foot": 401,
+  "cx": 224.5,
+  "bodyH": 361,
+  "displayScale": 1.0
+ },
+ "party/kaiden-idle": {
+  "frameW": 443,
+  "frameH": 443,
+  "frames": 8,
+  "pages": [
+   {
+    "image": "kaiden-idle.png",
+    "cols": 8,
+    "rows": 1,
+    "frames": 8
+   }
+  ],
+  "fps": 8,
+  "loop": true,
+  "foot": 431,
+  "cx": 237.5,
+  "bodyH": 409,
+  "displayScale": 1.0
+ },
+ "party/kaiden-skill": {
+  "frameW": 443,
+  "frameH": 443,
+  "frames": 12,
+  "pages": [
+   {
+    "image": "kaiden-skill.png",
+    "cols": 9,
+    "rows": 2,
+    "frames": 12
+   }
+  ],
+  "fps": 12,
+  "loop": false,
+  "foot": 414,
+  "cx": 240.5,
+  "bodyH": 391,
+  "displayScale": 1.0
+ },
+ "party/luna-idle": {
+  "frameW": 443,
+  "frameH": 443,
+  "frames": 8,
+  "pages": [
+   {
+    "image": "luna-idle.png",
+    "cols": 8,
+    "rows": 1,
+    "frames": 8
+   }
+  ],
+  "fps": 8,
+  "loop": true,
+  "foot": 424,
+  "cx": 226.0,
+  "bodyH": 402,
+  "displayScale": 1.0
+ },
+ "party/luna-skill": {
+  "frameW": 443,
+  "frameH": 443,
+  "frames": 12,
+  "pages": [
+   {
+    "image": "luna-skill.png",
+    "cols": 9,
+    "rows": 2,
+    "frames": 12
+   }
+  ],
+  "fps": 12,
+  "loop": false,
+  "foot": 406,
+  "cx": 189.0,
+  "bodyH": 381,
+  "displayScale": 1.0
+ },
+ "party/kapp-idle": {
+  "frameW": 443,
+  "frameH": 443,
+  "frames": 8,
+  "pages": [
+   {
+    "image": "kapp-idle.png",
+    "cols": 8,
+    "rows": 1,
+    "frames": 8
+   }
+  ],
+  "fps": 8,
+  "loop": true,
+  "foot": 430,
+  "cx": 254.0,
+  "bodyH": 414,
+  "displayScale": 1.0
+ },
+ "party/kapp-skill": {
+  "frameW": 443,
+  "frameH": 443,
+  "frames": 12,
+  "pages": [
+   {
+    "image": "kapp-skill.png",
+    "cols": 9,
+    "rows": 2,
+    "frames": 12
+   }
+  ],
+  "fps": 12,
+  "loop": false,
+  "foot": 419,
+  "cx": 231.5,
+  "bodyH": 393,
+  "displayScale": 1.0
+ },
+ "party/theo-idle": {
+  "frameW": 443,
+  "frameH": 443,
+  "frames": 8,
+  "pages": [
+   {
+    "image": "theo-idle.png",
+    "cols": 8,
+    "rows": 1,
+    "frames": 8
+   }
+  ],
+  "fps": 8,
+  "loop": true,
+  "foot": 426,
+  "cx": 223.0,
+  "bodyH": 406,
+  "displayScale": 1.0
+ },
+ "party/theo-skill": {
+  "frameW": 362,
+  "frameH": 362,
+  "frames": 12,
+  "pages": [
+   {
+    "image": "theo-skill.png",
+    "cols": 11,
+    "rows": 2,
+    "frames": 12
+   }
+  ],
+  "fps": 12,
+  "loop": false,
+  "foot": 362,
+  "cx": 191.5,
+  "bodyH": 328,
+  "displayScale": 1.22376
+ },
+ "party/deneb-idle": {
+  "frameW": 443,
+  "frameH": 443,
+  "frames": 8,
+  "pages": [
+   {
+    "image": "deneb-idle.png",
+    "cols": 8,
+    "rows": 1,
+    "frames": 8
+   }
+  ],
+  "fps": 8,
+  "loop": true,
+  "foot": 423,
+  "cx": 211.0,
+  "bodyH": 422,
+  "displayScale": 1.0
+ },
+ "party/deneb-skill": {
+  "frameW": 443,
+  "frameH": 443,
+  "frames": 12,
+  "pages": [
+   {
+    "image": "deneb-skill.png",
+    "cols": 9,
+    "rows": 2,
+    "frames": 12
+   }
+  ],
+  "fps": 12,
+  "loop": false,
+  "foot": 428,
+  "cx": 202.5,
+  "bodyH": 422,
+  "displayScale": 1.0
+ },
+ "boss/clawed-idle": {
+  "frameW": 713,
+  "frameH": 585,
+  "frames": 48,
+  "pages": [
+   {
+    "image": "clawed-idle-p1.png",
+    "cols": 5,
+    "rows": 7,
+    "frames": 35
+   },
+   {
+    "image": "clawed-idle-p2.png",
+    "cols": 5,
+    "rows": 3,
+    "frames": 13
+   }
+  ],
+  "fps": 12,
+  "loop": true,
+  "pivot": [
+   355,
+   196.5
+  ],
+  "halo": {
+   "image": "HistoryDevourer_Halo@0.5x.png",
+   "size": [
+    333,
+    343
+   ],
+   "center": [
+    164.72,
+    166.46
+   ],
+   "pivotNormalized": [
+    0.49467,
+    0.51469
+   ],
+   "centerInFrame": [
+    355.23,
+    200.46
+   ],
+   "offsetFromPivot": [
+    0.23,
+    3.96
+   ],
+   "periodSeconds": 16,
+   "direction": "clockwise",
+   "layer": "behind arms and body"
+  }
+ },
+ "boss/armsweep-back": {
+  "frameW": 713,
+  "frameH": 585,
+  "frames": 24,
+  "pages": [
+   {
+    "image": "armsweep-back.png",
+    "cols": 5,
+    "rows": 5,
+    "frames": 24
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   355.0,
+   196.5
+  ],
+  "hitFrame": 13,
+  "frameTags": [
+   {
+    "name": "windup",
+    "from": 1,
+    "to": 9,
+    "direction": "forward"
+   },
+   {
+    "name": "strike",
+    "from": 10,
+    "to": 13,
+    "direction": "forward"
+   },
+   {
+    "name": "follow",
+    "from": 14,
+    "to": 16,
+    "direction": "forward"
+   },
+   {
+    "name": "return",
+    "from": 17,
+    "to": 23,
+    "direction": "forward"
+   }
+  ],
+  "replaces": "the Idle's left arm, from Idle frame 10; the Idle's left arm comes back on Idle frame 22",
+  "sorting": "behind the body (where the Idle's left arm is)"
+ },
+ "boss/armsweep-front": {
+  "frameW": 713,
+  "frameH": 585,
+  "frames": 24,
+  "pages": [
+   {
+    "image": "armsweep-front.png",
+    "cols": 5,
+    "rows": 5,
+    "frames": 24
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   355.0,
+   196.5
+  ],
+  "hitFrame": 13,
+  "frameTags": [
+   {
+    "name": "windup",
+    "from": 1,
+    "to": 9,
+    "direction": "forward"
+   },
+   {
+    "name": "strike",
+    "from": 10,
+    "to": 13,
+    "direction": "forward"
+   },
+   {
+    "name": "follow",
+    "from": 14,
+    "to": 16,
+    "direction": "forward"
+   },
+   {
+    "name": "return",
+    "from": 17,
+    "to": 23,
+    "direction": "forward"
+   }
+  ],
+  "replaces": "the Idle's left arm, from Idle frame 10; the Idle's left arm comes back on Idle frame 22",
+  "sorting": "in front of the body and the ghosts"
+ },
+ "boss/clawed-idle-no-armL": {
+  "frameW": 713,
+  "frameH": 585,
+  "frames": 48,
+  "pages": [
+   {
+    "image": "clawed-idle-no-armL-p1.png",
+    "cols": 5,
+    "rows": 7,
+    "frames": 35
+   },
+   {
+    "image": "clawed-idle-no-armL-p2.png",
+    "cols": 5,
+    "rows": 3,
+    "frames": 13
+   }
+  ],
+  "fps": 12,
+  "loop": true,
+  "pivot": [
+   355,
+   196.5
+  ]
+ },
+ "boss/clawed-idle-no-armR": {
+  "frameW": 713,
+  "frameH": 585,
+  "frames": 48,
+  "pages": [
+   {
+    "image": "clawed-idle-no-armR-p1.png",
+    "cols": 5,
+    "rows": 7,
+    "frames": 35
+   },
+   {
+    "image": "clawed-idle-no-armR-p2.png",
+    "cols": 5,
+    "rows": 3,
+    "frames": 13
+   }
+  ],
+  "fps": 12,
+  "loop": true,
+  "pivot": [
+   355,
+   196.5
+  ]
+ },
+ "boss/hooded-idle": {
+  "frameW": 581,
+  "frameH": 733,
+  "frames": 36,
+  "pages": [
+   {
+    "image": "hooded-idle-p1.png",
+    "cols": 7,
+    "rows": 5,
+    "frames": 35
+   },
+   {
+    "image": "hooded-idle-p2.png",
+    "cols": 7,
+    "rows": 1,
+    "frames": 1
+   }
+  ],
+  "fps": 12,
+  "loop": true,
+  "pivot": [
+   313.0,
+   193.5
+  ],
+  "halo": {
+   "size": [
+    368.5,
+    368.5
+   ],
+   "topLeftInFrame": [
+    126,
+    8.5
+   ],
+   "center": [
+    184.25,
+    184.25
+   ],
+   "periodSeconds": 16
+  }
+ },
+ "vfx/claw-trail": {
+  "frameW": 480,
+  "frameH": 270,
+  "frames": 24,
+  "pages": [
+   {
+    "image": "claw-trail.png",
+    "cols": 8,
+    "rows": 3,
+    "frames": 24
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   240,
+   135
+  ],
+  "hitFrame": 8,
+  "sfxFrame": 8,
+  "frameTags": [
+   {
+    "name": "entry",
+    "from": 0,
+    "to": 3,
+    "direction": "forward"
+   },
+   {
+    "name": "sweep",
+    "from": 4,
+    "to": 11,
+    "direction": "forward"
+   },
+   {
+    "name": "exit",
+    "from": 12,
+    "to": 15,
+    "direction": "forward"
+   },
+   {
+    "name": "fade",
+    "from": 16,
+    "to": 23,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/claw-hand": {
+  "frameW": 480,
+  "frameH": 270,
+  "frames": 24,
+  "pages": [
+   {
+    "image": "claw-hand.png",
+    "cols": 8,
+    "rows": 3,
+    "frames": 24
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   240,
+   135
+  ],
+  "hitFrame": 8,
+  "sfxFrame": 8,
+  "frameTags": [
+   {
+    "name": "entry",
+    "from": 0,
+    "to": 3,
+    "direction": "forward"
+   },
+   {
+    "name": "sweep",
+    "from": 4,
+    "to": 11,
+    "direction": "forward"
+   },
+   {
+    "name": "exit",
+    "from": 12,
+    "to": 15,
+    "direction": "forward"
+   },
+   {
+    "name": "fade",
+    "from": 16,
+    "to": 23,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/debris-circleback": {
+  "frameW": 480,
+  "frameH": 270,
+  "frames": 48,
+  "pages": [
+   {
+    "image": "debris-circleback.png",
+    "cols": 8,
+    "rows": 6,
+    "frames": 48
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   240,
+   238
+  ],
+  "impacts": [
+   {
+    "piece": "stone1",
+    "frame": 23,
+    "x": 179
+   },
+   {
+    "piece": "stone2",
+    "frame": 24,
+    "x": 260
+   },
+   {
+    "piece": "stone3",
+    "frame": 24,
+    "x": 332
+   },
+   {
+    "piece": "stone4",
+    "frame": 26,
+    "x": 107
+   },
+   {
+    "piece": "stone5",
+    "frame": 28,
+    "x": 246
+   },
+   {
+    "piece": "stone6",
+    "frame": 31,
+    "x": 352
+   },
+   {
+    "piece": "stone7",
+    "frame": 35,
+    "x": 196
+   },
+   {
+    "piece": "stone8",
+    "frame": 36,
+    "x": 411
+   },
+   {
+    "piece": "arch",
+    "frame": 25,
+    "x": 105
+   },
+   {
+    "piece": "rockA",
+    "frame": 27,
+    "x": 210
+   },
+   {
+    "piece": "rockB",
+    "frame": 29,
+    "x": 402
+   },
+   {
+    "piece": "wall",
+    "frame": 35,
+    "x": 335
+   }
+  ],
+  "frameTags": [
+   {
+    "name": "open",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   },
+   {
+    "name": "fall1",
+    "from": 12,
+    "to": 23,
+    "direction": "forward"
+   },
+   {
+    "name": "fall2",
+    "from": 24,
+    "to": 35,
+    "direction": "forward"
+   },
+   {
+    "name": "end",
+    "from": 36,
+    "to": 47,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/debris-debris": {
+  "frameW": 480,
+  "frameH": 270,
+  "frames": 48,
+  "pages": [
+   {
+    "image": "debris-debris.png",
+    "cols": 8,
+    "rows": 6,
+    "frames": 48
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   240,
+   238
+  ],
+  "impacts": [
+   {
+    "piece": "stone1",
+    "frame": 23,
+    "x": 179
+   },
+   {
+    "piece": "stone2",
+    "frame": 24,
+    "x": 260
+   },
+   {
+    "piece": "stone3",
+    "frame": 24,
+    "x": 332
+   },
+   {
+    "piece": "stone4",
+    "frame": 26,
+    "x": 107
+   },
+   {
+    "piece": "stone5",
+    "frame": 28,
+    "x": 246
+   },
+   {
+    "piece": "stone6",
+    "frame": 31,
+    "x": 352
+   },
+   {
+    "piece": "stone7",
+    "frame": 35,
+    "x": 196
+   },
+   {
+    "piece": "stone8",
+    "frame": 36,
+    "x": 411
+   },
+   {
+    "piece": "arch",
+    "frame": 25,
+    "x": 105
+   },
+   {
+    "piece": "rockA",
+    "frame": 27,
+    "x": 210
+   },
+   {
+    "piece": "rockB",
+    "frame": 29,
+    "x": 402
+   },
+   {
+    "piece": "wall",
+    "frame": 35,
+    "x": 335
+   }
+  ],
+  "frameTags": [
+   {
+    "name": "open",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   },
+   {
+    "name": "fall1",
+    "from": 12,
+    "to": 23,
+    "direction": "forward"
+   },
+   {
+    "name": "fall2",
+    "from": 24,
+    "to": 35,
+    "direction": "forward"
+   },
+   {
+    "name": "end",
+    "from": 36,
+    "to": 47,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/debris-circlefront": {
+  "frameW": 480,
+  "frameH": 270,
+  "frames": 48,
+  "pages": [
+   {
+    "image": "debris-circlefront.png",
+    "cols": 8,
+    "rows": 6,
+    "frames": 48
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   240,
+   238
+  ],
+  "impacts": [
+   {
+    "piece": "stone1",
+    "frame": 23,
+    "x": 179
+   },
+   {
+    "piece": "stone2",
+    "frame": 24,
+    "x": 260
+   },
+   {
+    "piece": "stone3",
+    "frame": 24,
+    "x": 332
+   },
+   {
+    "piece": "stone4",
+    "frame": 26,
+    "x": 107
+   },
+   {
+    "piece": "stone5",
+    "frame": 28,
+    "x": 246
+   },
+   {
+    "piece": "stone6",
+    "frame": 31,
+    "x": 352
+   },
+   {
+    "piece": "stone7",
+    "frame": 35,
+    "x": 196
+   },
+   {
+    "piece": "stone8",
+    "frame": 36,
+    "x": 411
+   },
+   {
+    "piece": "arch",
+    "frame": 25,
+    "x": 105
+   },
+   {
+    "piece": "rockA",
+    "frame": 27,
+    "x": 210
+   },
+   {
+    "piece": "rockB",
+    "frame": 29,
+    "x": 402
+   },
+   {
+    "piece": "wall",
+    "frame": 35,
+    "x": 335
+   }
+  ],
+  "frameTags": [
+   {
+    "name": "open",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   },
+   {
+    "name": "fall1",
+    "from": 12,
+    "to": 23,
+    "direction": "forward"
+   },
+   {
+    "name": "fall2",
+    "from": 24,
+    "to": 35,
+    "direction": "forward"
+   },
+   {
+    "name": "end",
+    "from": 36,
+    "to": 47,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/debris-ground": {
+  "frameW": 480,
+  "frameH": 270,
+  "frames": 48,
+  "pages": [
+   {
+    "image": "debris-ground.png",
+    "cols": 8,
+    "rows": 6,
+    "frames": 48
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   240,
+   238
+  ],
+  "impacts": [
+   {
+    "piece": "stone1",
+    "frame": 23,
+    "x": 179
+   },
+   {
+    "piece": "stone2",
+    "frame": 24,
+    "x": 260
+   },
+   {
+    "piece": "stone3",
+    "frame": 24,
+    "x": 332
+   },
+   {
+    "piece": "stone4",
+    "frame": 26,
+    "x": 107
+   },
+   {
+    "piece": "stone5",
+    "frame": 28,
+    "x": 246
+   },
+   {
+    "piece": "stone6",
+    "frame": 31,
+    "x": 352
+   },
+   {
+    "piece": "stone7",
+    "frame": 35,
+    "x": 196
+   },
+   {
+    "piece": "stone8",
+    "frame": 36,
+    "x": 411
+   },
+   {
+    "piece": "arch",
+    "frame": 25,
+    "x": 105
+   },
+   {
+    "piece": "rockA",
+    "frame": 27,
+    "x": 210
+   },
+   {
+    "piece": "rockB",
+    "frame": 29,
+    "x": 402
+   },
+   {
+    "piece": "wall",
+    "frame": 35,
+    "x": 335
+   }
+  ],
+  "frameTags": [
+   {
+    "name": "open",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   },
+   {
+    "name": "fall1",
+    "from": 12,
+    "to": 23,
+    "direction": "forward"
+   },
+   {
+    "name": "fall2",
+    "from": 24,
+    "to": 35,
+    "direction": "forward"
+   },
+   {
+    "name": "end",
+    "from": 36,
+    "to": 47,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/eye-charge": {
+  "frameW": 120,
+  "frameH": 120,
+  "frames": 18,
+  "pages": [
+   {
+    "image": "eye-charge.png",
+    "cols": 18,
+    "rows": 1,
+    "frames": 18
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   60,
+   60
+  ],
+  "holdLastFrame": true,
+  "frameTags": [
+   {
+    "name": "gather",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   },
+   {
+    "name": "compress",
+    "from": 6,
+    "to": 12,
+    "direction": "forward"
+   },
+   {
+    "name": "ready",
+    "from": 13,
+    "to": 17,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/eye-sweep": {
+  "frameW": 960,
+  "frameH": 540,
+  "frames": 30,
+  "pages": [
+   {
+    "image": "eye-sweep-p1.png",
+    "cols": 4,
+    "rows": 7,
+    "frames": 28
+   },
+   {
+    "image": "eye-sweep-p2.png",
+    "cols": 4,
+    "rows": 1,
+    "frames": 2
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   480,
+   270
+  ],
+  "markers": {
+   "reachRightEdge": 13,
+   "traceStart": 14,
+   "burstStart": 19,
+   "burstBrightest": 23
+  },
+  "eye": [
+   480,
+   135
+  ],
+  "cut": {
+   "from": [
+    0,
+    324
+   ],
+   "to": [
+    959,
+    216
+   ],
+   "note": "left edge at 60 % of the height, right edge at 40 %, measured from the top"
+  },
+  "bursts": [
+   {
+    "x": 96,
+    "y": 313.2,
+    "startFrame": 19,
+    "peakFrame": 20,
+    "onCut": true
+   },
+   {
+    "x": 288,
+    "y": 291.6,
+    "startFrame": 21,
+    "peakFrame": 21,
+    "onCut": true
+   },
+   {
+    "x": 480,
+    "y": 269.9,
+    "startFrame": 22,
+    "peakFrame": 22,
+    "onCut": true
+   },
+   {
+    "x": 671,
+    "y": 248.4,
+    "startFrame": 23,
+    "peakFrame": 23,
+    "onCut": true
+   },
+   {
+    "x": 863,
+    "y": 226.8,
+    "startFrame": 24,
+    "peakFrame": 24,
+    "onCut": true
+   }
+  ],
+  "frameTags": [
+   {
+    "name": "reach",
+    "from": 0,
+    "to": 3,
+    "direction": "forward"
+   },
+   {
+    "name": "sweep",
+    "from": 4,
+    "to": 12,
+    "direction": "forward"
+   },
+   {
+    "name": "trace",
+    "from": 13,
+    "to": 17,
+    "direction": "forward"
+   },
+   {
+    "name": "burst",
+    "from": 18,
+    "to": 29,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/barrier-start": {
+  "frameW": 480,
+  "frameH": 270,
+  "frames": 24,
+  "pages": [
+   {
+    "image": "barrier-start.png",
+    "cols": 8,
+    "rows": 3,
+    "frames": 24
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   240,
+   135
+  ],
+  "holdLastFrame": true,
+  "frameTags": [
+   {
+    "name": "start",
+    "from": 0,
+    "to": 23,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/barrier-loop": {
+  "frameW": 480,
+  "frameH": 270,
+  "frames": 48,
+  "pages": [
+   {
+    "image": "barrier-loop.png",
+    "cols": 8,
+    "rows": 6,
+    "frames": 48
+   }
+  ],
+  "fps": 24,
+  "loop": true,
+  "pivot": [
+   240,
+   135
+  ],
+  "frameTags": [
+   {
+    "name": "loop",
+    "from": 0,
+    "to": 47,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/barrier-break": {
+  "frameW": 480,
+  "frameH": 270,
+  "frames": 36,
+  "pages": [
+   {
+    "image": "barrier-break.png",
+    "cols": 8,
+    "rows": 5,
+    "frames": 36
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   240,
+   135
+  ],
+  "frameTags": [
+   {
+    "name": "crack1",
+    "from": 1,
+    "to": 11,
+    "direction": "forward"
+   },
+   {
+    "name": "crack2",
+    "from": 12,
+    "to": 19,
+    "direction": "forward"
+   },
+   {
+    "name": "shatter",
+    "from": 20,
+    "to": 35,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/skill-aron": {
+  "frameW": 448,
+  "frameH": 448,
+  "frames": 24,
+  "pages": [
+   {
+    "image": "skill-aron.png",
+    "cols": 9,
+    "rows": 3,
+    "frames": 24
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   224,
+   224
+  ],
+  "sfxFrames": [
+   6,
+   17
+  ],
+  "events": [
+   {
+    "frame": 6,
+    "name": "hit1"
+   },
+   {
+    "frame": 17,
+    "name": "hit2"
+   }
+  ],
+  "frameTags": [
+   {
+    "name": "dive1",
+    "from": 0,
+    "to": 8,
+    "direction": "forward"
+   },
+   {
+    "name": "pause",
+    "from": 9,
+    "to": 11,
+    "direction": "forward"
+   },
+   {
+    "name": "dive2",
+    "from": 12,
+    "to": 19,
+    "direction": "forward"
+   },
+   {
+    "name": "fade",
+    "from": 20,
+    "to": 23,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/skill-kapp": {
+  "frameW": 320,
+  "frameH": 256,
+  "frames": 12,
+  "pages": [
+   {
+    "image": "skill-kapp.png",
+    "cols": 12,
+    "rows": 1,
+    "frames": 12
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   160,
+   128
+  ],
+  "sfxFrame": 4,
+  "frameTags": [
+   {
+    "name": "swing",
+    "from": 0,
+    "to": 2,
+    "direction": "forward"
+   },
+   {
+    "name": "hit",
+    "from": 3,
+    "to": 5,
+    "direction": "forward"
+   },
+   {
+    "name": "fade",
+    "from": 6,
+    "to": 11,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/skill-kaiden": {
+  "frameW": 192,
+  "frameH": 192,
+  "frames": 10,
+  "pages": [
+   {
+    "image": "skill-kaiden.png",
+    "cols": 10,
+    "rows": 1,
+    "frames": 10
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   96,
+   96
+  ],
+  "sfxFrame": 1,
+  "peakFrame": 3,
+  "frameTags": [
+   {
+    "name": "snap",
+    "from": 0,
+    "to": 0,
+    "direction": "forward"
+   },
+   {
+    "name": "peak",
+    "from": 1,
+    "to": 2,
+    "direction": "forward"
+   },
+   {
+    "name": "break",
+    "from": 3,
+    "to": 6,
+    "direction": "forward"
+   },
+   {
+    "name": "fade",
+    "from": 7,
+    "to": 9,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/skill-luna": {
+  "frameW": 240,
+  "frameH": 240,
+  "frames": 16,
+  "pages": [
+   {
+    "image": "skill-luna.png",
+    "cols": 16,
+    "rows": 1,
+    "frames": 16
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   120,
+   120
+  ],
+  "sfxFrame": 1,
+  "frameTags": [
+   {
+    "name": "hit",
+    "from": 0,
+    "to": 2,
+    "direction": "forward"
+   },
+   {
+    "name": "spread",
+    "from": 3,
+    "to": 6,
+    "direction": "forward"
+   },
+   {
+    "name": "disperse",
+    "from": 7,
+    "to": 15,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/skill-theo": {
+  "frameW": 256,
+  "frameH": 256,
+  "frames": 16,
+  "pages": [
+   {
+    "image": "skill-theo.png",
+    "cols": 16,
+    "rows": 1,
+    "frames": 16
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   128,
+   128
+  ],
+  "sfxFrame": 1,
+  "frameTags": [
+   {
+    "name": "snap",
+    "from": 0,
+    "to": 1,
+    "direction": "forward"
+   },
+   {
+    "name": "crystallize",
+    "from": 2,
+    "to": 5,
+    "direction": "forward"
+   },
+   {
+    "name": "shatter",
+    "from": 6,
+    "to": 7,
+    "direction": "forward"
+   },
+   {
+    "name": "fade",
+    "from": 8,
+    "to": 15,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/skill-deneb": {
+  "frameW": 240,
+  "frameH": 240,
+  "frames": 16,
+  "pages": [
+   {
+    "image": "skill-deneb.png",
+    "cols": 16,
+    "rows": 1,
+    "frames": 16
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   120,
+   120
+  ],
+  "sfxFrame": 1,
+  "peakFrame": 4,
+  "frameTags": [
+   {
+    "name": "contact",
+    "from": 0,
+    "to": 1,
+    "direction": "forward"
+   },
+   {
+    "name": "bloom",
+    "from": 2,
+    "to": 4,
+    "direction": "forward"
+   },
+   {
+    "name": "split",
+    "from": 5,
+    "to": 9,
+    "direction": "forward"
+   },
+   {
+    "name": "fade",
+    "from": 10,
+    "to": 15,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/deneb-cast": {
+  "frameW": 176,
+  "frameH": 176,
+  "frames": 36,
+  "pages": [
+   {
+    "image": "deneb-cast.png",
+    "cols": 23,
+    "rows": 2,
+    "frames": 36
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "pivot": [
+   88,
+   88
+  ],
+  "frameTags": [
+   {
+    "name": "appear",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   },
+   {
+    "name": "full",
+    "from": 12,
+    "to": 21,
+    "direction": "forward"
+   },
+   {
+    "name": "fade",
+    "from": 22,
+    "to": 35,
+    "direction": "forward"
+   }
+  ]
+ },
+ "vfx/blue-beam-start": {
+  "frameW": 480,
+  "frameH": 270,
+  "frames": 12,
+  "pages": [
+   {
+    "image": "blue-beam-start.png",
+    "cols": 8,
+    "rows": 2,
+    "frames": 12
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "hitPoint": [
+   240,
+   135
+  ],
+  "hitPointNote": "1920x1080 hit point (960, 540) at 1/4",
+  "pixelGrid": 1,
+  "hitSfxFrame": 6
+ },
+ "vfx/blue-beam-loop": {
+  "frameW": 480,
+  "frameH": 270,
+  "frames": 24,
+  "pages": [
+   {
+    "image": "blue-beam-loop.png",
+    "cols": 8,
+    "rows": 3,
+    "frames": 24
+   }
+  ],
+  "fps": 24,
+  "loop": true,
+  "hitPoint": [
+   240,
+   135
+  ],
+  "hitPointNote": "1920x1080 hit point (960, 540) at 1/4",
+  "pixelGrid": 1,
+  "hitSfxFrame": null
+ },
+ "vfx/blue-beam-end": {
+  "frameW": 480,
+  "frameH": 270,
+  "frames": 12,
+  "pages": [
+   {
+    "image": "blue-beam-end.png",
+    "cols": 8,
+    "rows": 2,
+    "frames": 12
+   }
+  ],
+  "fps": 24,
+  "loop": false,
+  "hitPoint": [
+   240,
+   135
+  ],
+  "hitPointNote": "1920x1080 hit point (960, 540) at 1/4",
+  "pixelGrid": 1,
+  "hitSfxFrame": null
+ }
+}

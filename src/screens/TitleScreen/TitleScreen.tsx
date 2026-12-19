@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-export type TitleDebugFloor = { floorId: string; label: string; title: string; /** Phase 8: optional extra entry (e.g. Floor 7 호위 시작) */ extraPhase?: { id: string; label: string } };
+export type TitleDebugFloor = { floorId: string; label: string; title: string; /** Phase 8: optional extra entry (e.g. Floor 7 호위 시작) */ extraPhase?: { id: string; label: string };
+  /** Phase 11: several extra entries (Floor 10 scenes) */ extraPhases?: readonly { id: string; label: string }[] };
 type TitleScreenProps = {
   onOpenSettings: () => void;
   hasSave: boolean;
@@ -8,7 +9,7 @@ type TitleScreenProps = {
   onContinue: () => void;
   /** Phase 4 hotfix · Debug Mode (hidden until Ctrl+Shift+D). */
   debugFloors?: readonly TitleDebugFloor[];
-  onDebugStart?: (floorId: string, phase: "early" | "late" | "escort") => void;
+  onDebugStart?: (floorId: string, phase: string) => void;
   /** Phase 9B: opens the 3D Dungeon Editor (Debug panel only). */
   onOpenDungeonEditor?: () => void;
 };
@@ -56,8 +57,9 @@ export function TitleScreen({ onOpenSettings, hasSave, onNewGame, onContinue, de
                 <>
                   <strong>{debugFloor.label} · {debugFloor.title}</strong>
                   <button type="button" onClick={() => onDebugStart(debugFloor.floorId, "early")}>초반</button>
-                  <button type="button" onClick={() => onDebugStart(debugFloor.floorId, "late")}>후반</button>
-                  {debugFloor.extraPhase && <button type="button" onClick={() => onDebugStart(debugFloor.floorId, debugFloor.extraPhase!.id as "escort")}>{debugFloor.extraPhase.label}</button>}
+                  {!debugFloor.extraPhases && <button type="button" onClick={() => onDebugStart(debugFloor.floorId, "late")}>후반</button>}
+                  {debugFloor.extraPhases?.map((entry) => <button key={entry.id} type="button" data-debug-phase={entry.id} onClick={() => onDebugStart(debugFloor.floorId, entry.id)}>{entry.label}</button>)}
+                  {debugFloor.extraPhase && <button type="button" onClick={() => onDebugStart(debugFloor.floorId, debugFloor.extraPhase!.id)}>{debugFloor.extraPhase.label}</button>}
                   <button type="button" className="title-debug-back" onClick={() => setDebugFloor(null)}>뒤로</button>
                 </>
               )}

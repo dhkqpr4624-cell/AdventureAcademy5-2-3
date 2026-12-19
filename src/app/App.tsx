@@ -24,7 +24,10 @@ import { UNIT3_FLOOR6_FLAGS, UNIT3_FLOOR6_ID, UNIT3_FLOOR6_QUEST_ID, finishUnit3
 import { UNIT3_FLOOR7_FLAGS, UNIT3_FLOOR7_ID, UNIT3_FLOOR7_QUEST_ID, finishUnit3Floor7Run } from "../game/chapter3/unit3Floor7";
 import { UNIT3_FLOOR8_FLAGS, UNIT3_FLOOR8_ID, UNIT3_FLOOR8_QUEST_ID, finishUnit3Floor8Run } from "../game/chapter3/unit3Floor8";
 import { UNIT3_FLOOR9_FLAGS, UNIT3_FLOOR9_ID, UNIT3_FLOOR9_QUEST_ID, finishUnit3Floor9Run } from "../game/chapter3/unit3Floor9";
-import { recordUnit3HopeClear } from "../game/hope/hopeSystem";
+import { UNIT3_FLOOR10_FLAGS, UNIT3_FLOOR10_ID, UNIT3_FLOOR10_QUEST_ID, recordUnit3Floor10Clear } from "../game/chapter3/unit3Floor10";
+import type { Floor10DebugStart } from "../game/chapter3/floor10/Unit3Floor10Screen";
+import { getHopeTotal, recordUnit3HopeClear } from "../game/hope/hopeSystem";
+import { getItemQuantity } from "../game/inventory/inventoryState";
 import { migrateUnit3SpecialRewards, recordUnit3CorrectAnswer } from "../game/chapter3/unit3Achievements";
 
 /** Save → game state, with the Phase 3 hotfix special-reward migration (idempotent, never removes anything). */
@@ -49,6 +52,8 @@ const UNIT3_DUNGEON_FLOORS = {
   [UNIT3_FLOOR8_ID]: { questId: UNIT3_FLOOR8_QUEST_ID, finalFlag: UNIT3_FLOOR8_FLAGS.finalStory, finish: finishUnit3Floor8Run, bgm: "unit3-dungeon" },
   // Phase 10: Floor 9 — 3D dungeon with the supplied Dungeon9_BGM (no separate cutscene BGM was supplied).
   [UNIT3_FLOOR9_ID]: { questId: UNIT3_FLOOR9_QUEST_ID, finalFlag: UNIT3_FLOOR9_FLAGS.finalStory, finish: finishUnit3Floor9Run, bgm: "unit3-dungeon9" },
+  // Phase 11: Floor 10 is its own final-battle screen (no 3D dungeon); it drives its own BGM. `finish` is unused there.
+  [UNIT3_FLOOR10_ID]: { questId: UNIT3_FLOOR10_QUEST_ID, finalFlag: UNIT3_FLOOR10_FLAGS.bossCleared, finish: (state: GameSaveState) => state, bgm: "unit3-boss12" },
 } as const satisfies Record<string, { bgm: BgmTrackId } & Record<string, unknown>>;
 type Unit3DungeonFloorId = keyof typeof UNIT3_DUNGEON_FLOORS;
 
@@ -56,6 +61,8 @@ const StoryScreen = lazy(() => import("../screens/StoryScreen/StoryScreen").then
 const DungeonScreen = lazy(() => import("../screens/DungeonScreen/DungeonScreen").then((module) => ({ default: module.DungeonScreen })));
 const Unit3Floor4Screen = lazy(() => import("../game/chapter3/floor4/Unit3Floor4Screen").then((module) => ({ default: module.Unit3Floor4Screen })));
 const Unit3Floor7Screen = lazy(() => import("../game/chapter3/floor7/Unit3Floor7Screen").then((module) => ({ default: module.Unit3Floor7Screen })));
+// Phase 11: the final battle (its own lazy chunk — its assets load per scene).
+const Unit3Floor10Screen = lazy(() => import("../game/chapter3/floor10/Unit3Floor10Screen").then((module) => ({ default: module.Unit3Floor10Screen })));
 // Phase 9B: the 3D Dungeon Editor is its own lazy chunk (Debug menu / #dungeon-editor only; never in the student UI).
 const DungeonEditorScreen = lazy(() => import("../editor/dungeon/DungeonEditorScreen").then((module) => ({ default: module.DungeonEditorScreen })));
 // (optional chaining: offline esbuild builds define only BASE_URL / DEV / MODE / PROD)
@@ -86,6 +93,10 @@ export function App() {
   const coordinatorRef = useRef<AutoSaveCoordinator | null>(null);
   /** Phase 8 · Debug: where the next Floor 7 screen starts (dev scene access only — not a game checkpoint). */
   const debugFloor7StartRef = useRef<"escort" | "liberation" | undefined>(undefined);
+  /** Phase 11 · Debug: where the next Floor 10 screen starts, and the 소망 score it uses (session only). */
+  const debugFloor10StartRef = useRef<{ start: Floor10DebugStart; hope?: number } | undefined>(undefined);
+  /** Phase 11: the 소망 total snapshotted when a Floor 10 attempt is entered (the ending uses this value). */
+  const floor10HopeRef = useRef(0);
   /** Phase 4 hotfix · Debug 후반: the prepared run restored once by the next DungeonScreen mount. */
   const debugFloorRunRef = useRef<DungeonFloorRunState | null>(null);
   gameRef.current = game;
@@ -194,6 +205,11 @@ export function App() {
       }
       return;
     }
+    if (currentScreen === "dungeon" && dungeonFloorId === UNIT3_FLOOR10_ID) {
+      // Floor 10: the final battle screen starts and switches its own tracks.
+      void fadeOutBgm(1200, "unit3-basecamp");
+      return;
+    }
     if (currentScreen === "dungeon" && dungeonFloorId === UNIT3_FLOOR7_ID) {
       // Floor 7: the escort screen starts and crossfades its own tracks.
       void fadeOutBgm(1200, "unit3-basecamp");
@@ -250,7 +266,11 @@ export function App() {
         }}
       />;
       case "baseCamp": return <Chapter3BaseCampScreen game={game} updateGame={updateGame} requestSave={requestSave} onNavigate={navigate}
-        onEnterDungeon={(floorId) => { dungeonFloorRef.current = floorId; setDungeonFloorId(floorId); navigate("dungeon"); }} />;
+        onEnterDungeon={(floorId) => {
+          // Phase 11: each Floor 10 attempt snapshots the 소망 total at its start (Floor 10 never adds 소망).
+          if (floorId === UNIT3_FLOOR10_ID) floor10HopeRef.current = getHopeTotal(gameRef.current);
+          dungeonFloorRef.current = floorId; setDungeonFloorId(floorId); navigate("dungeon");
+        }} />;
       case "dungeon": {
         const floorId = dungeonFloorId;
         if (floorId === UNIT3_FLOOR4_ID) {
@@ -274,6 +294,28 @@ export function App() {
             // Phase 6: the successful attempt's distinct correct answers raise the Floor 4 소망 best (saved before the camp).
             onCleared={(runCorrect) => { updateGame((current) => finishUnit3Floor4Run(recordUnit3HopeClear(current, floorId, runCorrect))); requestSave("floorCleared", true); navigate("baseCamp"); }}
             onReturnToCamp={leave}
+          />;
+        }
+        if (floorId === UNIT3_FLOOR10_ID) {
+          const debug = debugFloor10StartRef.current;
+          debugFloor10StartRef.current = undefined;
+          return <Unit3Floor10Screen
+            key={`${floorId}-${startedAtRef.current}`}
+            playerName={game.playerState.name ?? ""}
+            playerStatus={game.playerState}
+            potions={{ small: getItemQuantity(game.inventoryState, "potion-small"), medium: getItemQuantity(game.inventoryState, "potion-medium") }}
+            equippedWeaponId={game.inventoryState.equippedItemIds.weaponSkin ?? null}
+            hopeScore={debug?.hope ?? floor10HopeRef.current}
+            debugStart={debug?.start}
+            onNavigate={navigate}
+            // The ending (credits / epilogue included, or skipped): ONLY the records, on the state from before the
+            // attempt (nothing was saved during it, so HP / potions are back to their pre-attempt values) → title.
+            onCleared={(ending) => {
+              updateGame((current) => recordUnit3Floor10Clear(current, ending));
+              requestSave("floorCleared", true);
+              setCurrentScreen("title");
+            }}
+            onReturnToCamp={() => { updateGame((current) => ({ ...current, currentFloorId: null, currentFloorRun: null })); navigate("baseCamp"); }}
           />;
         }
         if (floorId === UNIT3_FLOOR7_ID) {
@@ -346,8 +388,10 @@ export function App() {
         debugFloors={UNIT3_DEBUG_FLOORS}
         onOpenDungeonEditor={DUNGEON_EDITOR_ENABLED ? () => setEditorMode("open") : undefined}
         onDebugStart={(floorId, phase) => {
-          const start = createUnit3DebugStart(floorId as Unit3DungeonFloorId, phase);
+          const start = createUnit3DebugStart(floorId as Unit3DungeonFloorId, phase as Parameters<typeof createUnit3DebugStart>[1]);
           debugFloor7StartRef.current = start.floor7Start;
+          debugFloor10StartRef.current = start.floor10Start;
+          if (start.floor10Start) floor10HopeRef.current = start.floor10Start.hope ?? getHopeTotal(start.state);
           setSaveDebugSession(true); // from here every save goes to the debug session key only
           commitGame(start.state);
           startedAtRef.current = Date.now();

@@ -112,6 +112,7 @@ export function runDungeonRunQuestionAllocatorChecks() {
     "unit3-floor-7": 20, // Phase 8 interim: same verified pool (separate module floor7Questions.ts)
     "unit3-floor-8": 20, // Phase 9 interim: same verified pool (separate module floor8Questions.ts)
     "unit3-floor-9": 20, // Phase 10 interim: same verified pool (separate module floor9Questions.ts)
+    "unit3-floor-10": 20, // Phase 11 interim: same verified pool (separate module floor10Questions.ts)
   };
   for (const [floorId, expectedPoolCount] of Object.entries(expectedPoolCounts) as Array<[Exclude<FloorId, "floor-10">, number]>) {
     const pool = FLOOR_QUESTION_POOLS[floorId];
@@ -120,6 +121,7 @@ export function runDungeonRunQuestionAllocatorChecks() {
     check(!pool.some((item) => item.prompt.includes("짝수를 모두 고르시오")), `${floorId} excludes the debug even-number question`);
     if (floorId === "unit3-floor-4") continue; // Phase 5: no dungeon run — 12 questions drawn by the defense screen
     if (floorId === "unit3-floor-7") continue; // Phase 8: no dungeon run — 10 questions drawn by the escort screen
+    if (floorId === "unit3-floor-10") continue; // Phase 11: no dungeon run — 25 questions drawn by the final battle screen
     const floorRun = createDungeonRun(floorId, `${floorId}-ten-question-check`);
     const assignments = allocateDungeonRunQuestions(floorRun.map, floorRun.seed, floorId);
     const floorAssigned = Object.values(assignments).flat();
