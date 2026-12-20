@@ -1,10 +1,11 @@
 /**
  * Phase 11 · Screen Shatter transition (code only — no image asset).
  *
- *   0.00–0.25 s  the captured screen freezes
- *   0.25–0.70 s  white / purple cracks run out from the impact point (crack SFX — the caller plays it)
- *   0.70–1.50 s  flash; the screen breaks into 40–70 Voronoi pieces of the real captured image that fly off,
- *                spin and fall, revealing what is already prepared underneath (shatter SFX — the caller)
+ *   freeze       the captured screen stands still
+ *   crackGrow    white / purple cracks run out from the impact point (crack SFX — the caller plays it)
+ *   glow         (hotfix 1: 2 s) the cracks' glow rises steadily — no flashing
+ *   break        one short flash; 40–70 Voronoi pieces of the real captured image fly off, spin and fall,
+ *                revealing what is already prepared underneath (shatter SFX — the caller, at the brightest moment)
  *
  * Everything lives in one canvas over the stage; `cancel()` (skip) or the end removes it and releases the
  * shard canvases, the capture and the rAF. Pieces are pre-rendered once into small canvases, so a frame is only
@@ -55,7 +56,8 @@ export function voronoiCells(width: number, height: number, count: number, impac
   return seeds.map((s) => seeds.reduce((poly, o) => (o === s || poly.length < 3 ? poly : clipHalf(poly, s, o)), rect)).filter((p) => p.length >= 3);
 }
 
-export function runScreenShatter(host: HTMLElement, capture: HTMLCanvasElement, options: { impact?: Pt; pieces?: number; onCrack?: () => void; onShatter?: () => void } = {}): ShatterHandle {
+export function runScreenShatter(host: HTMLElement, capture: HTMLCanvasElement, options: { impact?: Pt; pieces?: number; onCrack?: () => void; onShatter?: () => void;
+  /** Phase 11 hotfix 1: freeze / crackGrow / glow / breakDuration (s) */ timing?: { freeze: number; crackGrow: number; glow: number; breakDuration: number } } = {}): ShatterHandle {
   const canvas = document.createElement("canvas");
   canvas.className = "u3f10-shatter-canvas";
   canvas.width = capture.width;
@@ -116,35 +118,48 @@ export function runScreenShatter(host: HTMLElement, capture: HTMLCanvasElement, 
     capture.width = 0; capture.height = 0;
     resolveDone();
   };
+  // phases (s): freeze → the crack grows → its glow rises (no flashing) → the break
+  const T = options.timing ?? { freeze: SHATTER_TIMING.freezeEnd, crackGrow: SHATTER_TIMING.crackEnd - SHATTER_TIMING.freezeEnd, glow: 0, breakDuration: SHATTER_TIMING.end - SHATTER_TIMING.crackEnd };
+  const crackStart = T.freeze; const glowStart = crackStart + T.crackGrow; const breakStart = glowStart + T.glow; const endAt = breakStart + T.breakDuration;
+  const drawCracks = (reach: number, glow: number) => {
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const passes = [
+      // the glow: wide, faint violet → brighter as `glow` rises
+      { color: `rgba(170,90,255,${0.12 + 0.3 * glow})`, width: (W / 140) * (1 + 2.2 * glow) },
+      { color: `rgba(205,150,255,${0.35 + 0.35 * glow})`, width: (W / 260) * (1 + 1.2 * glow) },
+      { color: `rgba(255,255,255,${0.9 + 0.1 * glow})`, width: (W / 900) * (1 + 0.8 * glow) },
+    ];
+    for (const pass of passes) {
+      ctx.strokeStyle = pass.color; ctx.lineWidth = pass.width;
+      ctx.beginPath();
+      for (const e of edges) {
+        if (e.d > reach) break;
+        ctx.moveTo(e.a.x, e.a.y); ctx.lineTo(e.b.x, e.b.y);
+      }
+      ctx.stroke();
+    }
+    const g = ctx.createRadialGradient(impact.x, impact.y, 0, impact.x, impact.y, W * (0.07 + 0.18 * glow));
+    g.addColorStop(0, `rgba(255,255,255,${0.55 + 0.35 * glow})`); g.addColorStop(1, "rgba(160,80,255,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  };
   const frame = (now: number) => {
     if (finished) return;
     const t = (now - start) / 1000;
     ctx.clearRect(0, 0, W, H);
-    if (t < SHATTER_TIMING.crackEnd) {
+    if (t < breakStart) {
       ctx.drawImage(capture, 0, 0);
-      if (t >= SHATTER_TIMING.freezeEnd) {
+      if (t >= crackStart) {
         if (!crackFired) { crackFired = true; options.onCrack?.(); }
-        const k = Math.min(1, (t - SHATTER_TIMING.freezeEnd) / (SHATTER_TIMING.crackEnd - SHATTER_TIMING.freezeEnd));
-        const reach = maxD * (0.15 + 0.85 * k * k);
-        ctx.lineCap = "round";
-        for (const pass of [{ color: "rgba(176,90,255,0.55)", width: W / 260 }, { color: "rgba(255,255,255,0.95)", width: W / 900 }]) {
-          ctx.strokeStyle = pass.color; ctx.lineWidth = pass.width;
-          ctx.beginPath();
-          for (const e of edges) {
-            if (e.d > reach) break;
-            ctx.moveTo(e.a.x, e.a.y); ctx.lineTo(e.b.x, e.b.y);
-          }
-          ctx.stroke();
-        }
-        // the impact glow
-        const g = ctx.createRadialGradient(impact.x, impact.y, 0, impact.x, impact.y, W * 0.08 * (0.4 + k));
-        g.addColorStop(0, "rgba(255,255,255,0.8)"); g.addColorStop(1, "rgba(160,80,255,0)");
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        const k = Math.min(1, (t - crackStart) / Math.max(0.01, T.crackGrow));
+        const glow = T.glow > 0 ? Math.max(0, Math.min(1, (t - glowStart) / T.glow)) : 0;
+        drawCracks(maxD * (0.15 + 0.85 * (1 - (1 - k) * (1 - k))), glow * glow);
+        // the pieces are cut while the glow rises, so the break itself never waits for them
+        if (!shards && t >= glowStart) shards = buildShards();
       }
-    } else if (t < SHATTER_TIMING.end) {
+    } else if (t < endAt) {
       if (!shards) shards = buildShards();
       if (!shatterFired) { shatterFired = true; options.onShatter?.(); }
-      const s = t - SHATTER_TIMING.crackEnd;
+      const s = t - breakStart;
       for (const shard of shards) {
         const u = Math.max(0, s - shard.delay);
         const fade = Math.max(0, 1 - Math.max(0, u - 0.35) / 0.45);
@@ -157,8 +172,8 @@ export function runScreenShatter(host: HTMLElement, capture: HTMLCanvasElement, 
         ctx.drawImage(shard.img, shard.ox - shard.cx, shard.oy - shard.cy);
         ctx.restore();
       }
-      // flash
-      const flash = Math.max(0, 0.85 - s / 0.3);
+      // one short flash at the break
+      const flash = Math.max(0, 0.6 - s / 0.25);
       if (flash > 0) { ctx.fillStyle = `rgba(245,235,255,${flash})`; ctx.fillRect(0, 0, W, H); }
     } else {
       cleanup();

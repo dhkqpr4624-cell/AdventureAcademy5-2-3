@@ -82,7 +82,7 @@ function Exclamation({ actor }: { actor: StageActorState }) {
   return <span className="stage-exclaim" style={{ top: top - 56, backgroundImage: `url("${CHAPTER3_ASSETS.vfx.exclamationSheet}")` }} aria-hidden="true" />;
 }
 
-function MagicCircle({ x, y }: { x: number; y: number }) {
+export function MagicCircle({ x, y }: { x: number; y: number }) {
   return (
     <div className="stage-magic-circle" style={{ left: x, top: y }} aria-hidden="true">
       <div className="stage-magic-circle-plane">

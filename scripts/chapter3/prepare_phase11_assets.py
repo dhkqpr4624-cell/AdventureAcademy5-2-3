@@ -28,6 +28,8 @@ Image.MAX_IMAGE_PIXELS = None
 SRC, NEST, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 # optional: frames rendered by scripts/chapter3/render_devourer_armless.mjs (no-armL_00..47.png, no-armR_…)
 ARMLESS = sys.argv[4] if len(sys.argv) > 4 else None
+# Phase 11 hotfix 1: the replacement BossField ground (supplied as BossField_ground, 1672 x 941 RGBA)
+GROUND = sys.argv[5] if len(sys.argv) > 5 else None
 F10 = os.path.join(OUT, "chapter3", "floor10")
 MAXPX = 4096
 
@@ -102,7 +104,7 @@ MAPS = {
     "maps/bossfield/sky.png": inner("BossFied_Sky .png"),
     "maps/bossfield/far.png": inner("BossFied_Background_Far .png"),
     "maps/bossfield/mid.png": inner("BossField_Background_Mid.png"),
-    "maps/bossfield/ground.png": inner("BossField_ground.png"),
+    "maps/bossfield/ground.png": GROUND or inner("BossField_ground.png"),
     "maps/museum/background.png": top("Museum_background.png"),
     "maps/museum/ground.png": top("Museum_ground.png"),
     "maps/school/background.png": top("School_Background.png"),
@@ -154,14 +156,16 @@ for pid, stem in PARTY.items():
         fh = im.height
         n = im.width // fh
         frs = [im.crop((i * fh, 0, i * fh + fh, fh)) for i in range(n)]
-        boxes = [f.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox() for f in frs]
-        # feet = lowest visible row over the sheet; cx = horizontal centre of frame 1 (frame px)
+        a0 = frs[0].getchannel("A").point(lambda a: 255 if a > 40 else 0)
+        b0 = a0.getbbox()
+        # head centre: the visible pixels of the top 12 % of the body on frame 1 (weapons / capes do not move it)
+        head = a0.crop((0, b0[1], fh, b0[1] + max(1, int((b0[3] - b0[1]) * 0.12)))).getbbox()
+        # Phase 11 hotfix 1: every sheet (Theo's 362 px skill frames too) is drawn at the same pixel density — the
+        # head is the same width — so all are shown at the same scale; idle and skill are aligned on frame 1's
+        # feet (lowest visible row) and head centre, so switching sheets never moves or resizes the body.
         manifest[f"party/{pid}-{kind}"] = pack(frs, f"party/{pid}-{kind}", {
             "fps": 8 if kind == "idle" else 12, "loop": kind == "idle",
-            "foot": max(b[3] for b in boxes), "cx": (boxes[0][0] + boxes[0][2]) / 2,
-            "bodyH": boxes[0][3] - boxes[0][1],
-            # Theo's skill sheet is drawn in 362 px frames (others 443): shown x443/362 so the body keeps the idle scale
-            "displayScale": round(443 / fh, 5)})
+            "foot": b0[3], "cx": (head[0] + head[2]) / 2, "bodyH": b0[3] - b0[1], "displayScale": 1})
 
 # ------------------------------------------------------------------ boss
 KIT = os.path.join(NEST, "AdventureAcademy_pixelfx_kit", "Assets", "Art")

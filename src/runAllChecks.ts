@@ -5,6 +5,7 @@ import { runChapter3Phase9Checks } from "./chapter3Phase9Checks";
 import { runChapter3Phase9Hotfix1Checks } from "./chapter3Phase9Hotfix1Checks";
 import { runChapter3Phase10Checks } from "./chapter3Phase10Checks";
 import { runChapter3Phase11Checks } from "./chapter3Phase11Checks";
+import { runChapter3Phase11Hotfix1Checks } from "./chapter3Phase11Hotfix1Checks";
 import { runChapter3Phase5Checks } from "./chapter3Phase5Checks";
 import { runFinalNineFixesChecks } from "./finalNineFixesChecks";
 import { runPlayerStatusChecks } from "./components/playerStatusChecks";
@@ -149,6 +150,7 @@ const checks = [
   ["chapter3 phase 9 hotfix 1 checks (floor 8 script / data street / overrides / conversion / 10 layout presets)", runChapter3Phase9Hotfix1Checks],
   ["chapter3 phase 10 checks (floor 9 route / gates / quest / armor / 소망 / dungeon 9 editor data / decals / emitters)", runChapter3Phase10Checks],
   ["chapter3 phase 11 checks (floor 10 battle rules / revives / events / endings / records / final attack / debug / assets / balance)", runChapter3Phase11Checks],
+  ["chapter3 phase 11 hotfix 1 checks (turn / shatter / beam-cut timings / formation / P1 idle / barrier / SFX mapping / gauge / offer / script / credits)", runChapter3Phase11Hotfix1Checks],
 ] as const;
 
 for (const [label, run] of checks) {

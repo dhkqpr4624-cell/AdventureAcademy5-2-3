@@ -10,28 +10,30 @@ import type { PlayerState } from "../../player/playerState";
 import type { Question } from "../../../types/question";
 import type { StorySequence } from "../../../types/story";
 import { fadeOutBgm, getActiveBgmId, playBgm, setBgmLevel, setBgmLoopRegion, type BgmTrackId } from "../../audioBgm";
-import { playUnit3SfxFile, preloadUnit3SfxFile, stopAllChapter3Sfx, type Chapter3SfxHandle } from "../../audio/chapter3ProceduralSfx";
+import { playStaticNoise, playUnit3SfxFile, preloadUnit3SfxFile, startWindLoop, stopAllChapter3Sfx, type Chapter3SfxHandle } from "../../audio/chapter3ProceduralSfx";
 import { getItemDefinition } from "../../inventory/itemDefinitions";
 import { getPotionHealAmount, type PotionKind } from "../../combat/potionResolver";
-import { getSwordDefinitionForEquippedItem } from "../../../three/weapon/SwordViewModel";
 import { INDEPENDENCE_RIFLE_HIT_VFX, POWERFUL_IMPACT_VFX, UIBYEONG_HWANDO_SLASH_VFX } from "../../combat/attackVfxDefinitions";
 import { drawUnit3Floor10Questions } from "../../../data/chapter3/floor10Questions";
 import {
-  UNIT3_FLOOR10_FINAL_SUBTITLES, UNIT3_FLOOR10_INTRO_SUBTITLES, UNIT3_FLOOR10_REVIVE_SUBTITLES, UNIT3_FLOOR10_TEXTS, UNIT3_FLOOR10_WHITE_CHOICE,
-  unit3Floor10Segment, type Floor10Subtitle, type Unit3Floor10SegmentKey,
+  UNIT3_FLOOR10_SUBTITLES, UNIT3_FLOOR10_TEXTS, UNIT3_FLOOR10_WHITE_CHOICE, unit3Floor10Segment, type Floor10Subtitle, type Unit3Floor10SegmentKey,
 } from "../../../data/chapter3/floor10Stories";
-import { FLOOR10_CONFIG, FLOOR10_TOTAL_QUESTIONS, type Floor10Phase } from "./floor10Config";
+import { FLOOR10_CONFIG, FLOOR10_TIMING, FLOOR10_TOTAL_QUESTIONS, type Floor10Phase } from "./floor10Config";
 import {
-  advanceFinalAttack, applyBossDamage, applyPlayerDamage, checkFloor10Survival, createFloor10Battle, dueFloor10Event, finishFloor10Turn, floor10EndingForHope, healFloor10,
+  advanceFinalAttack, applyBossDamage, bossAttacksForPhase, applyPlayerDamage, checkFloor10Survival, createFloor10Battle, dueFloor10Event, finishFloor10Turn, floor10EndingForHope, healFloor10,
   isPhaseFinished, markFloor10Event, markFloor10GameOver, planFloor10Turn, reviveFloor10, startFloor10Phase,
-  type AllyId, type Floor10BattleState, type Floor10Ending, type TurnPlan,
+  type AllyId, type DefenseResult, type Floor10BattleState, type Floor10Ending, type TurnPlan,
 } from "./floor10Battle";
 import {
-  FLOOR10_MAPS, FLOOR10_SFX, FLOOR10_SCENE_IMAGES, FLOOR10_STANDINGS, FLOOR10_VOICES, SKILL_SFX, partyHitSheet, partyStandingSrc, type Floor10SfxId,
+  FLOOR10_FLASHBACKS, FLOOR10_MAPS, FLOOR10_SCENE_IMAGES, FLOOR10_SFX, FLOOR10_VOICES, SKILL_SFX, partyHitSheet, partyIdleSheet, partySkillSheet, partyStandingSrc, type Floor10SfxId,
 } from "./floor10Assets";
 import { FLOOR10_SHEETS } from "./floor10Sheets.generated";
 import { frame1, type Floor10Sheet } from "./floor10Types";
-import { BossFigure, FORMATION_X, FxSprite, MapImg, PartyFormation, Person, stageStanding, type BossLook, type BossPlacement, type Fx, type PartyAction } from "./Floor10Parts";
+import {
+  BossFigure, FogCanvas, FxSprite, MapImg, PartyFormation, Person, WeaponHud, bossIdleSheet, stageStanding,
+  type BossLook, type BossPlacement, type Fx, type PartyAction, type WeaponHudHandle,
+} from "./Floor10Parts";
+import { FLOOR10_BARRIER, FLOOR10_ENCOUNTER, FLOOR10_FIELD, FLOOR10_FORMATION } from "./floor10Layout";
 import { captureFloor10Stage, preloadFloor10Images } from "./screenCapture";
 import { runScreenShatter, type ShatterHandle } from "./screenShatter";
 import { Floor10WhiteSpace, type WhiteSpaceView, WHITE_SPACE_INITIAL } from "./Floor10WhiteSpace";
@@ -39,34 +41,30 @@ import { Floor10Ending as Floor10EndingScene } from "./Floor10Ending";
 import "./unit3Floor10.css";
 
 /**
- * Phase 11 · Unit 3 Floor 10 — 최종 결전, the whole floor in one screen (no 3D dungeon, no minimap, no player standing):
+ * Phase 11 (+ hotfix 1) · Unit 3 Floor 10 — 최종 결전, the whole floor in one screen:
  *
- *   encounter (Final event map) → look up at the sky → the giant boss through the fog → Screen Shatter →
- *   boss intro cinematic (subtitles only) → the formation rises → battle P1 (6) → awakening → P2 (7) →
- *   white space → 소망의 빛 → P3 (12) → final attack → ending A–D → credits (→ D: special epilogue) → title.
+ *   encounter map → look up → the giant boss through the fog → Screen Shatter (crack → 2 s glow → break) →
+ *   boss intro (subtitles) → formation rises → P1 (6, hooded body) → awakening (→ clawed body) → P2 (7) →
+ *   white space → field → 소망의 빛 → P3 (12) → final attack (the 소망 gauge empties) → ending A–D (Floor10Ending).
  *
- * Battle turn (one question): quiz → answer → explanation → [correct: weapon 50 → companion 50 | wrong: hit on the
- * player → boosted companion 100] → boss counter (auto defence) → survival check (revive ≤ 2 / game over) → next.
- * The rules are floor10Battle.ts (pure); this screen plays each step once and applies its damage on the hit frame.
- * Events fire at the configured counts after the turn is fully resolved. Nothing is saved during an attempt:
- * HP / potions / revives are local; a clear reports only the ending (App records it on the pre-attempt state).
- *
- * Every cue runs in a cancellable "section" (timers / stories / waits are rejected on cancel), so a skip never
- * leaves a timer, a loop sound or a VFX behind.
+ * Turn (FLOOR10_TIMING): explanation → [correct: weapon (3D dungeon HUD) → 1.5 s → companion | wrong: self hit →
+ * boosted companion] → barrier start + loop → 2.5 s → boss attack → block / partial (barrier breaks) / direct →
+ * survival check → next. Damage lands on the VFX hit frames, once each (floor10Battle.ts).
+ * Every cue runs in a cancellable section: a skip never leaves a timer, a loop sound, a capture or a VFX behind.
  */
 export type Floor10DebugStart = "encounter" | "p1" | "p2" | "white" | "p3" | "final" | "endingA" | "endingB" | "endingC" | "endingD" | "epilogue";
 
 export type Unit3Floor10ScreenProps = {
   playerName: string;
   playerStatus: PlayerState;
-  /** potions at the attempt start (attempt-local copies are used) */
   potions: { small: number; medium: number };
   equippedWeaponId: string | null;
-  /** the 소망 total snapshotted when this Floor 10 entry started */
+  /** the 소망 total snapshotted when this Floor 10 entry started (ending + the gauge's starting value) */
   hopeScore: number;
   debugStart?: Floor10DebugStart;
+  /** Debug only: forced defence result / companion (never used in normal play) */
+  debugForce?: { defense?: DefenseResult; ally?: AllyId; attack?: TurnPlan["counter"]["kind"] };
   onNavigate: (screen: ScreenId) => void;
-  /** the ending (credits / epilogue included, or skipped) finished: record it, then go to the title */
   onCleared: (ending: Floor10Ending) => void;
   onReturnToCamp: () => void;
 };
@@ -74,44 +72,49 @@ export type Unit3Floor10ScreenProps = {
 type Scene = "black" | "encounter" | "intro" | "field" | "white" | "ending";
 type Ui = "none" | "command" | "items" | "question" | "gameover" | "final";
 type Cam = { zoom: number; x: number; y: number; ms: number };
+type Barrier = "none" | "start" | "loop" | "hold" | "break" | "shatter";
 type View = {
   scene: Scene;
-  curtain: number; curtainMs: number; whiteOut: number; whiteMs: number;
-  lookUp: boolean; encounterBoss: 0 | 1 | 2;
-  bossLook: BossLook; bossShown: boolean; bossOpacity: number;
+  curtain: number; curtainMs: number; whiteOut: number; whiteMs: number; dim: number;
+  encLook: "level" | "up"; encFog: boolean; encBoss: 0 | 1 | 2; encFacing: "R" | "L" | "mixed"; encCircle: number;
+  bossLook: BossLook; bossOpacity: number; bossShake: number; bossVeil: number; bossCrack: boolean; bossInner: null | "souls" | "record" | "light";
   armSweep: null | { side: "left" | "right"; key: number };
-  formationUp: boolean; formationMs: number;
+  formationUp: boolean; formationMs: number; formationDown: boolean;
   hud: boolean; weapon: boolean; bossBar: boolean;
   cam: Cam; introCam: Cam;
-  shake: number; burst: number; redEdge: number; recoil: number; swing: number;
-  hope: boolean; hopeLevel: number;
-  action: PartyAction;
+  shake: number; burst: number; redEdge: number;
+  hope: boolean; hopeDescend: boolean; flashback: null | { src: string; key: number }; memory: null | { src: string; key: number };
+  dark: number;
+  action: PartyAction; powerUp: boolean;
   fx: Fx[];
+  barrier: Barrier; barrierKey: number;
   subtitle: (Floor10Subtitle & { key: number }) | null;
-  defense: null | { result: "block" | "partial" | "direct"; key: number };
+  defense: null | { result: DefenseResult; key: number };
   floating: null | { text: string; kind: "dmg" | "heal" | "boss"; key: number };
   white: WhiteSpaceView;
-  slice: null | { key: number };
-  finalBeam: "none" | "start" | "loop" | "end";
+  cut: null | { key: number };
+  finalBeam: "none" | "start" | "loop" | "end"; finalPulse: number; finalBright: boolean;
   ending: Floor10Ending | null;
 };
 const FIELD_CAM: Cam = { zoom: 1, x: 960, y: 540, ms: 0 };
-const BOSS_PLACE: BossPlacement = { eyeX: 960, eyeY: 330, scale: 1.6 };
-const ENCOUNTER_BOSS: BossPlacement = { eyeX: 960, eyeY: 250, scale: 2.1 };
+const placeFor = (look: BossLook): BossPlacement => (look === "hooded" ? FLOOR10_FIELD.boss.p1 : FLOOR10_FIELD.boss.p2);
+const lookForPhase = (phase: Floor10Phase): BossLook => (phase === 1 ? "hooded" : "clawed");
 const initialView = (): View => ({
-  scene: "black", curtain: 1, curtainMs: 0, whiteOut: 0, whiteMs: 0,
-  lookUp: false, encounterBoss: 0, bossLook: "clawed", bossShown: true, bossOpacity: 1, armSweep: null,
-  formationUp: false, formationMs: 0, hud: false, weapon: false, bossBar: false,
-  cam: FIELD_CAM, introCam: FIELD_CAM,
-  shake: 0, burst: 0, redEdge: 0, recoil: 0, swing: 0, hope: false, hopeLevel: 0,
-  action: null, fx: [], subtitle: null, defense: null, floating: null, white: WHITE_SPACE_INITIAL, slice: null, finalBeam: "none", ending: null,
+  scene: "black", curtain: 1, curtainMs: 0, whiteOut: 0, whiteMs: 0, dim: 0,
+  encLook: "level", encFog: false, encBoss: 0, encFacing: "R", encCircle: 0,
+  bossLook: "hooded", bossOpacity: 1, bossShake: 0, bossVeil: 0, bossCrack: false, bossInner: null, armSweep: null,
+  formationUp: false, formationMs: 0, formationDown: false, hud: false, weapon: false, bossBar: false,
+  cam: FIELD_CAM, introCam: FIELD_CAM, shake: 0, burst: 0, redEdge: 0,
+  hope: false, hopeDescend: false, flashback: null, memory: null, dark: 0,
+  action: null, powerUp: false, fx: [], barrier: "none", barrierKey: 0, subtitle: null, defense: null, floating: null,
+  white: WHITE_SPACE_INITIAL, cut: null, finalBeam: "none", finalPulse: 0, finalBright: false, ending: null,
 });
 
 type Section = { cancelled: boolean; timers: Set<number>; reject: Set<(error: Error) => void> };
 class Cancelled extends Error {}
 const POTION_ITEM: Record<PotionKind, string> = { smallPotion: "potion-small", mediumPotion: "potion-medium" };
 
-/** the equipped weapon's own hit VFX (the same sheets the 3D dungeon uses) as a one-row sheet */
+/** the equipped weapon's own hit VFX (the same sheets the 3D dungeon uses) */
 function weaponHitSheet(weaponId: string | null): Floor10Sheet {
   const vfxId = (weaponId ? getItemDefinition(weaponId)?.attackVfxId : null) ?? "fire-attack";
   const base = `${import.meta.env.BASE_URL}assets/combat/vfx/`;
@@ -122,10 +125,16 @@ function weaponHitSheet(weaponId: string | null): Floor10Sheet {
         : { file: "fire-attack.png", w: 100, h: 100, n: 8 };
   return { frameW: spec.w, frameH: spec.h, frames: spec.n, fps: 12, loop: false, pages: [{ src: `${base}${spec.file}`, cols: spec.n, rows: 1, frames: spec.n }], meta: {} };
 }
+const HEAL_SHEET: Floor10Sheet = { frameW: 128, frameH: 96, frames: 12, fps: 15, loop: false, meta: { pivot: [64, 48] },
+  pages: [{ src: `${import.meta.env.BASE_URL}assets/chapter3/floor6/vfx/healing-start-12f.png`, cols: 4, rows: 3, frames: 12 }] };
+/** the Floor 3 barrier impact (128 × 256 cells, 5 × 2): the 「방어 성공」 flash where the attack meets the barrier */
+const BARRIER_IMPACT_SHEET: Floor10Sheet = { frameW: 128, frameH: 256, frames: 10, fps: 16, loop: false, meta: { pivot: [64, 128] },
+  pages: [{ src: `${import.meta.env.BASE_URL}assets/chapter3/floor3/vfx/barrier-impact-10f.png`, cols: 5, rows: 2, frames: 10 }] };
 
-export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPotions, equippedWeaponId, hopeScore, debugStart, onNavigate, onCleared, onReturnToCamp }: Unit3Floor10ScreenProps) {
+export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPotions, equippedWeaponId, hopeScore, debugStart, debugForce, onNavigate, onCleared, onReturnToCamp }: Unit3Floor10ScreenProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const weaponRef = useRef<WeaponHudHandle>(null);
   const [frame, setFrame] = useState({ w: 1280, h: 720 });
   const [view, setView] = useState<View>(initialView);
   const viewRef = useRef(view);
@@ -142,6 +151,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   potionsRef.current = potions;
   const [questions, setQuestions] = useState<Question[]>(() => drawUnit3Floor10Questions(FLOOR10_TOTAL_QUESTIONS));
   const [questionKey, setQuestionKey] = useState(0);
+  /** the final attack: 0 → 1 progress; the gauge shows the 소망 score × (1 − progress) — display only */
   const [finalProgress, setFinalProgress] = useState(0);
   const sectionRef = useRef<Section | null>(null);
   const storyDone = useRef<(() => void) | null>(null);
@@ -155,14 +165,19 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   const keyRef = useRef(1);
   const bgmToken = useRef(0);
   const answerLock = useRef(false);
-  const finalInput = useRef({ holding: false, taps: 0, progress: 0, started: 0 });
+  const busy = useRef(false);
+  const finalInput = useRef({ holding: false, taps: 0, progress: 0, started: 0, lastPulse: 0 });
   const attemptStart = useRef({ hp: playerStatus.currentHp, potions: startPotions });
   const callbacks = useRef({ onCleared, onReturnToCamp });
   callbacks.current = { onCleared, onReturnToCamp };
+  const pendingSkill = useRef<{ ally: AllyId; onFrame: (index: number) => void; onEnd: () => void } | null>(null);
+  const armEnd = useRef<(() => void) | null>(null);
+  const cutDone = useRef<(() => void) | null>(null);
   const ending = useMemo(() => floor10EndingForHope(hopeScore), [hopeScore]);
   const weaponSheet = useMemo(() => weaponHitSheet(equippedWeaponId), [equippedWeaponId]);
-  const weaponTexture = useMemo(() => getSwordDefinitionForEquippedItem(equippedWeaponId).textureUrl, [equippedWeaponId]);
   const nextKey = () => (keyRef.current += 1);
+  const finalLocked = useRef(false);
+  const debugForceRef = useRef<{ defense?: DefenseResult; ally?: AllyId; attack?: TurnPlan["counter"]["kind"] } | undefined>(undefined);
 
   /* ------------------------------------------------------------ 16:9 viewport */
   useEffect(() => {
@@ -185,6 +200,13 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     void handle.ended.then(() => sounds.current.delete(handle));
     return handle;
   }, []);
+  /** any sound handle of this screen: stopped by skips / cancels (file sounds remove themselves when they end) */
+  const track = <H extends Chapter3SfxHandle>(handle: H): H => {
+    sounds.current.add(handle);
+    const ended = (handle as Chapter3SfxHandle & { ended?: Promise<void> }).ended;
+    if (ended) void ended.then(() => sounds.current.delete(handle));
+    return handle;
+  };
   const stopSounds = useCallback((fadeMs = 200) => {
     sounds.current.forEach((handle) => handle.stop(fadeMs));
     sounds.current.clear();
@@ -203,7 +225,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     Object.values(FLOOR10_SFX).forEach((spec) => void preloadUnit3SfxFile(spec.url));
     return () => {
       unmounted.current = true;
-      sectionRef.current && (sectionRef.current.cancelled = true);
+      if (sectionRef.current) sectionRef.current.cancelled = true;
       sectionRef.current?.timers.forEach((id) => window.clearTimeout(id));
       shatter.current?.cancel();
       stopAllChapter3Sfx(150);
@@ -214,7 +236,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   const set = (update: (current: View) => View) => { if (!unmounted.current) setView(update); };
   const patch = (value: Partial<View>) => set((current) => ({ ...current, ...value }));
   const curtain = (value: number, ms: number) => patch({ curtain: value, curtainMs: ms });
-  const bump = (key: "shake" | "burst" | "redEdge" | "recoil" | "swing") => set((current) => ({ ...current, [key]: current[key] + 1 }));
+  const bump = (key: "shake" | "burst" | "redEdge" | "bossShake") => set((current) => ({ ...current, [key]: current[key] + 1 }));
   const removeFx = (id: number) => set((current) => ({ ...current, fx: current.fx.filter((f) => f.id !== id) }));
 
   /* ------------------------------------------------------------ sections (skip / cancel) */
@@ -224,13 +246,19 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     const id = window.setTimeout(() => { section.timers.delete(id); section.reject.delete(reject); if (section.cancelled) reject(new Cancelled()); else resolve(); }, ms);
     section.timers.add(id); section.reject.add(reject);
   });
-  /** a promise that is rejected when the section is cancelled */
   const guard = <T,>(promise: Promise<T>) => new Promise<T>((resolve, reject) => {
     const section = sectionRef.current;
     if (!section || section.cancelled) { reject(new Cancelled()); return; }
     section.reject.add(reject);
     promise.then((value) => { section.reject.delete(reject); if (section.cancelled) reject(new Cancelled()); else resolve(value); }, reject);
   });
+  /** everything temporary of the scene: VFX, captures, cut, barrier, subtitles, camera offsets */
+  const clearTransient = () => {
+    shatter.current?.cancel(); shatter.current = null;
+    pendingSkill.current = null; armEnd.current = null; cutDone.current = null;
+    set((current) => ({ ...current, fx: [], subtitle: null, action: null, powerUp: false, armSweep: null, defense: null, floating: null, cut: null,
+      barrier: "none", flashback: null, memory: null, bossInner: null, bossVeil: 0, formationDown: false, finalBright: false }));
+  };
   const cancelSection = () => {
     const section = sectionRef.current;
     sectionRef.current = null;
@@ -239,10 +267,9 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
       section.timers.forEach((id) => window.clearTimeout(id));
       section.reject.forEach((reject) => reject(new Cancelled()));
     }
-    storyDone.current = null; uiDone.current = null; skipRef.current = null;
-    shatter.current?.cancel(); shatter.current = null;
+    storyDone.current = null; uiDone.current = null; skipRef.current = null; busy.current = false;
     setStory(null); setSkippable(false);
-    set((current) => ({ ...current, fx: [], subtitle: null, action: null, armSweep: null, defense: null, floating: null, slice: null }));
+    clearTransient();
   };
   const section = (body: () => Promise<void>, skip?: () => void) => {
     cancelSection();
@@ -255,7 +282,6 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     return body().then(() => { if (sectionRef.current === current) { sectionRef.current = null; setSkippable(false); skipRef.current = null; } },
       (error) => { if (!(error instanceof Cancelled)) console.error(error); });
   };
-  /** a script segment; an empty one (script not loaded) is skipped */
   const say = (key: Unit3Floor10SegmentKey) => new Promise<void>((resolve, reject) => {
     const sequence = unit3Floor10Segment(key);
     const current = sectionRef.current;
@@ -263,7 +289,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     if (!sequence) { resolve(); return; }
     current.reject.add(reject);
     storyDone.current = () => { storyDone.current = null; current.reject.delete(reject); setStory(null); if (current.cancelled) reject(new Cancelled()); else resolve(); };
-    setStory({ key: `${key}-${attempt}`, sequence });
+    setStory({ key: `${key}-${attempt}-${nextKey()}`, sequence });
   });
   const waitUi = <T,>(mode: Ui) => new Promise<T>((resolve, reject) => {
     const current = sectionRef.current;
@@ -272,20 +298,21 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     current.reject.add(reject);
     uiDone.current = (value) => { uiDone.current = null; current.reject.delete(reject); setUi("none"); resolve(value as T); };
   });
-  /** a subtitle line (no dialogue box / portrait); with a voice file it lasts the real voice length */
-  const subtitle = async (line: Floor10Subtitle | undefined, minMs = 0) => {
-    if (!line) return;
-    set((current) => ({ ...current, subtitle: { ...line, key: nextKey() } }));
-    const url = line.voice ? FLOOR10_VOICES[line.voice] : null;
-    if (url) {
-      const handle = playUnit3SfxFile(url, { level: 0.8 });
-      sounds.current.add(handle);
-      await guard(handle.ended);
-      await wait(Math.max(0, minMs - 0) + 250);
-    } else await wait(Math.max(minMs, 1600 + line.text.length * 70));
-    set((current) => ({ ...current, subtitle: null }));
+  const nameIn = (text: string) => text.replaceAll("(플레이어 이름)", playerName.trim() || "플레이어");
+  /** subtitle lines (no dialogue box / portrait); with a voice file a line lasts the real voice length */
+  const subtitles = async (lines: readonly Floor10Subtitle[], opts: { keep?: boolean } = {}) => {
+    for (const line of lines) {
+      set((current) => ({ ...current, subtitle: { ...line, text: nameIn(line.text), key: nextKey() } }));
+      const url = line.voice ? FLOOR10_VOICES[line.voice] : null;
+      if (url) {
+        const handle = track(playUnit3SfxFile(url, { level: 0.8 }));
+        await guard(handle.ended);
+        await wait(250);
+      } else await wait(FLOOR10_TIMING.subtitle.baseMs + line.text.length * FLOOR10_TIMING.subtitle.perCharMs);
+    }
+    if (!opts.keep) set((current) => ({ ...current, subtitle: null }));
   };
-  /** one-shot VFX; resolves at its end. `hit` (0-based frame) calls onHit once. */
+  /** one-shot VFX; resolves at its end. `hitFrame` (0-based) calls onHit once. */
   const playFx = (spec: Omit<Fx, "id" | "onEnd" | "onFrame"> & { hitFrame?: number; onHit?: () => void }) => new Promise<void>((resolve) => {
     const id = (fxId.current += 1);
     let hitDone = false;
@@ -300,9 +327,8 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
 
   /* ------------------------------------------------------------ battle state */
   const commitBattle = (next: Floor10BattleState) => { battleRef.current = next; setBattle(next); };
-  const resetAttempt = (phase: Floor10Phase = 1) => {
-    const fresh = createFloor10Battle({ hp: attemptStart.current.hp, maxHp: playerStatus.maxHp, phase });
-    commitBattle(fresh);
+  const resetAttempt = () => {
+    commitBattle(createFloor10Battle({ hp: attemptStart.current.hp, maxHp: playerStatus.maxHp }));
     setPotions(attemptStart.current.potions); potionsRef.current = attemptStart.current.potions;
     setQuestions(drawUnit3Floor10Questions(FLOOR10_TOTAL_QUESTIONS));
     setAttempt((value) => value + 1);
@@ -312,92 +338,120 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   };
   const questionIndex = (state: Floor10BattleState) =>
     (state.phase === 1 ? 0 : state.phase === 2 ? FLOOR10_CONFIG.questions.p1 : FLOOR10_CONFIG.questions.p1 + FLOOR10_CONFIG.questions.p2) + state.answeredInPhase;
+  /** every image of the battle, decoded before it starts (Idle AND Skill of all six → no first-use load) */
+  const battleImages = () => [
+    ...FLOOR10_SCENE_IMAGES.bossfield,
+    ...(["boss/hooded-idle", "boss/clawed-idle", "boss/clawed-idle-no-armL", "boss/clawed-idle-no-armR", "boss/armsweep-back", "boss/armsweep-front",
+      "vfx/barrier-start", "vfx/barrier-loop", "vfx/barrier-break", "vfx/claw-hand", "vfx/claw-trail", "vfx/eye-charge", "vfx/eye-sweep",
+      "vfx/debris-circleback", "vfx/debris-debris", "vfx/debris-circlefront", "vfx/debris-ground", "vfx/deneb-cast"] as const).flatMap((k) => FLOOR10_SHEETS[k].pages.map((p) => p.src)),
+    ...(["aron", "kaiden", "luna", "kapp", "theo", "deneb"] as AllyId[]).flatMap((a) => [...partyIdleSheet(a).pages, ...partySkillSheet(a).pages, ...partyHitSheet(a).pages].map((p) => p.src)),
+    ...weaponSheet.pages.map((p) => p.src), HEAL_SHEET.pages[0].src, BARRIER_IMPACT_SHEET.pages[0].src,
+  ];
 
-  /* ------------------------------------------------------------ scene: encounter → shatter → intro → formation */
+  /* ============================================================ encounter → shatter → intro → formation */
   const runEncounter = () => section(async () => {
-    patch({ scene: "encounter", curtain: 1, curtainMs: 0, lookUp: false, encounterBoss: 0 });
+    patch({ scene: "encounter", curtain: 1, curtainMs: 0, encLook: "level", encBoss: 0, encFacing: "R", bossLook: "hooded" });
     void fadeOutBgm(1200);
-    await guard(preloadFloor10Images([...FLOOR10_SCENE_IMAGES.encounter, ...FLOOR10_SCENE_IMAGES.bossfield, ...FLOOR10_SHEETS["boss/clawed-idle"].pages.map((p) => p.src)]));
-    sfx("rumble", { level: 0.22, fadeInMs: 1800 });
+    await guard(preloadFloor10Images([...FLOOR10_SCENE_IMAGES.encounter, ...FLOOR10_SHEETS["boss/hooded-idle"].pages.map((p) => p.src), FLOOR10_SHEETS["vfx/deneb-cast"].pages[0].src]));
+    void preloadFloor10Images(battleImages(), 20000);
+    track(startWindLoop(0.18, 1800));
     curtain(0, 1400);
     await wait(1500);
-    await say("encounter");
-    // look up: only the ground / foreground / people move down and shrink from the bottom
-    patch({ lookUp: true });
-    await wait(1900);
-    await say("encounterLook");
-    // the giant boss through the fog (already giant: in front of the far layer, behind the fog)
-    patch({ encounterBoss: 1 });
-    sfx("rumble", { level: 0.4 });
-    await wait(2200);
-    patch({ encounterBoss: 2 });
+    await say("enc1");
+    // looking around (facing changes), no free movement
+    patch({ encFacing: "L" }); await wait(700); patch({ encFacing: "mixed" }); await wait(700); patch({ encFacing: "R" }); await wait(400);
+    await say("enc2");
+    await wait(1200);
+    sfx("rumble", { level: 0.3 });
+    patch({ encFog: true });
+    await wait(1400);
+    await say("enc3");
+    // look up (≈ 2 s): ground · mid · foreground · people as one group, shrunk from the bottom and moved down
+    patch({ encLook: "up" });
+    sfx("rumble", { level: 0.42 });
+    await wait(FLOOR10_ENCOUNTER.lookUp.ms + 200);
+    // the giant boss behind the fog: outline first, then the fog clears (≈ 3 s)
+    patch({ encBoss: 1 });
+    await wait(1500);
+    patch({ encBoss: 2 });
+    await wait(1700);
+    await say("enc4");
+    // the blue defence circle in front of the party (데네브's Magic_Circle_Cast)
+    sfx("denebCast");
+    set((c) => ({ ...c, encCircle: c.encCircle + 1 }));
     await wait(900);
-    await say("encounterBoss");
+    await say("enc5");
     await runShatter();
     await runIntro();
-  }, () => { stopSounds(100); void startBattleFromIntroSkip(); });
+  }, () => { stopSounds(100); void startBattleFromSkip(); });
 
+  /** Screen Shatter: the real last frame of the event map cracks, its glow rises for 2 s, then it breaks. */
   const runShatter = async () => {
     const stage = stageRef.current;
     if (!stage) return;
-    // the boss field is prepared under the canvas (P1 boss, battle framing, formation still below)
-    const capture = captureFloor10Stage(stage, { exclude: ".u3f10-hud, .u3f10-subtitle" });
-    patch({ scene: "intro", introCam: FIELD_CAM, formationUp: false, formationMs: 0, hud: false, weapon: false, bossBar: false, bossLook: "clawed", bossShown: true, bossOpacity: 1 });
+    setStory(null);
+    await wait(60);
+    const capture = captureFloor10Stage(stage, { exclude: ".u3f10-subtitle, .u3f10-story" });
+    // the boss field is prepared under the capture (P1 boss, intro framing; the formation is still below)
+    patch({ scene: "intro", introCam: FIELD_CAM, formationUp: false, formationMs: 0, hud: false, weapon: false, bossBar: false, bossLook: "hooded", bossOpacity: 1 });
     await wait(30);
-    const handle = runScreenShatter(stage, capture, { impact: { x: 0.5, y: 0.3 }, pieces: 58, onCrack: () => sfx("screenCrack"), onShatter: () => sfx("screenShatter") });
+    const handle = runScreenShatter(stage, capture, {
+      impact: { x: 0.5, y: 0.34 }, pieces: 58, timing: FLOOR10_TIMING.shatter,
+      onCrack: () => sfx("screenCrack"), onShatter: () => sfx("screenShatter"),
+    });
     shatter.current = handle;
     await guard(handle.done);
     shatter.current = null;
   };
 
-  /** right claw → 아론 / 테오, left claw → 데네브, fast zoom-out (boss line), full boss, scream, shake, burst. */
+  /** Boss intro (sky, far, P1 boss only): right side → 아론 / 테오, left side → 데네브, zoom out, scream. */
   const runIntro = async () => {
-    patch({ scene: "intro" });
+    patch({ scene: "intro", bossLook: "hooded" });
     bgm("unit3-boss12", 300, { fadeInMs: 2500 });
-    const lines = UNIT3_FLOOR10_INTRO_SUBTITLES;
-    // the boss's right claw is on the image's right side (eye at 960 / 330, claws ≈ ±420 px, ≈ −130 px)
-    patch({ introCam: { zoom: 2.3, x: 1395, y: 210, ms: 1400 } });
+    const p = FLOOR10_FIELD.boss.p1;
+    patch({ introCam: { zoom: 2.2, x: p.eyeX + 300, y: p.eyeY + 200, ms: 1400 } });
     await wait(1500);
-    await subtitle(lines[0]); await subtitle(lines[1]);
-    patch({ introCam: { zoom: 2.3, x: 525, y: 210, ms: 1400 } });
+    await subtitles(UNIT3_FLOOR10_SUBTITLES.introRight);
+    patch({ introCam: { zoom: 2.2, x: p.eyeX - 300, y: p.eyeY + 220, ms: 1400 } });
     await wait(1500);
-    await subtitle(lines[2]); await subtitle(lines[3]);
-    patch({ introCam: { zoom: 1.15, x: 960, y: 420, ms: 650 } });
-    void subtitle(lines[4]).catch(() => undefined);
-    await wait(900);
-    patch({ introCam: { zoom: 1, x: 960, y: 540, ms: 900 } });
-    await wait(500);
+    await subtitles(UNIT3_FLOOR10_SUBTITLES.introLeft);
+    // slow zoom out, then fast halfway through 데네브's last line
+    patch({ introCam: { zoom: 1.7, x: 960, y: 480, ms: 1800 } });
+    const line = subtitles(UNIT3_FLOOR10_SUBTITLES.introFull).catch(() => undefined);
+    await wait(1300);
+    patch({ introCam: { zoom: 1, x: 960, y: 540, ms: 500 } });
+    await line;
     sfx("bossScream");
-    bump("shake"); bump("burst");
-    await wait(2200);
-    set((current) => ({ ...current, subtitle: null }));
+    bump("shake"); bump("burst"); bump("bossShake");
+    await wait(2000);
     await raiseFormation();
   };
 
   /** Ground + the six back sprites rise from below as one group; then weapon, HP, boss HP, items, quiz. */
   const raiseFormation = async () => {
+    await preloadFloor10Images(battleImages(), 12000);
     patch({ scene: "field", cam: FIELD_CAM, formationUp: true, formationMs: 1300 });
     await wait(1400);
     patch({ weapon: true });
     await wait(350);
     patch({ hud: true, bossBar: true });
     await wait(400);
-    bgm("unit3-boss12", 300);
     void startPhase(1, true);
   };
 
-  /** skip of the encounter / intro: straight to the battle framing, BGM started once, nothing left behind */
-  const startBattleFromIntroSkip = async () => {
+  /** skip of the encounter / intro: the formed P1 battle; BGM started once, nothing left behind */
+  const startBattleFromSkip = async () => {
     bgm("unit3-boss12", 200, { fadeInMs: 800 });
-    patch({ scene: "field", curtain: 0, curtainMs: 0, cam: FIELD_CAM, introCam: FIELD_CAM, formationUp: true, formationMs: 0, weapon: true, hud: true, bossBar: true, bossLook: "clawed", lookUp: false, encounterBoss: 0 });
+    patch({ scene: "field", curtain: 0, curtainMs: 0, cam: FIELD_CAM, introCam: FIELD_CAM, formationUp: true, formationMs: 0, weapon: true, hud: true, bossBar: true,
+      bossLook: "hooded", encLook: "level", encBoss: 0, dark: 0, hope: false });
     void startPhase(1, true);
   };
 
-  /* ------------------------------------------------------------ battle loop */
+  /* ============================================================ battle loop */
   const startPhase = (phase: Floor10Phase, fresh = false) => section(async () => {
     if (!fresh || battleRef.current.phase !== phase) commitBattle(startFloor10Phase(battleRef.current, phase));
-    patch({ scene: "field", hud: true, weapon: true, bossBar: true, formationUp: true, hope: phase === 3, bossLook: "clawed" });
-    await preloadFloor10Images(["boss/clawed-idle", "boss/clawed-idle-no-armL", "boss/clawed-idle-no-armR", "boss/armsweep-back", "boss/armsweep-front"].flatMap((k) => FLOOR10_SHEETS[k as keyof typeof FLOOR10_SHEETS].pages.map((p) => p.src)), 6000);
+    patch({ scene: "field", hud: true, weapon: true, bossBar: true, formationUp: true, hope: phase === 3, bossLook: lookForPhase(phase), dark: 0 });
+    await preloadFloor10Images(battleImages(), 12000);
     await runDueEvent();
     await battleLoop();
   });
@@ -407,13 +461,14 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
       const state = battleRef.current;
       if (state.gameOver) return;
       if (isPhaseFinished(state)) { await afterPhase(state.phase); return; }
-      // command → (items) → question
       const choice = await waitUi<"attack" | "item">("command");
       if (choice === "item") { await waitUi<void>("items"); continue; }
       answerLock.current = false;
       setQuestionKey((value) => value + 1);
       const correct = await waitUi<boolean>("question");
+      busy.current = true;
       await runTurn(correct);
+      busy.current = false;
       if (battleRef.current.gameOver) return;
       await runDueEvent();
     }
@@ -421,8 +476,17 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
 
   const runTurn = async (correct: boolean) => {
     const plan = planFloor10Turn(battleRef.current, correct);
-    if (plan.correct) await playerAttack(plan);
-    else {
+    // Debug starts only: a forced defence result / companion (window.__aaF10Debug.force); normal play never reads it
+    const force = debugForce ?? (debugStart ? debugForceRef.current : undefined);
+    if (force?.defense) plan.counter = { ...plan.counter, defense: force.defense, damage: debugCounterDamage(plan, force.defense) };
+    if (force?.ally) plan.ally = force.ally;
+    if (force?.attack && bossAttacksForPhase(battleRef.current.phase).includes(force.attack)) plan.counter = { ...plan.counter, kind: force.attack };
+    const T = FLOOR10_TIMING.turn;
+    await wait(T.beforePlayerAttack);
+    if (plan.correct) {
+      await playerAttack(plan);
+      await wait(T.playerToAlly);
+    } else {
       await wrongHit(plan);
       await survival();
     }
@@ -431,6 +495,11 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     await survival();
     commitBattle(finishFloor10Turn(battleRef.current, plan));
   };
+  /** Debug only: the damage of a forced defence result (same formula) */
+  const debugCounterDamage = (_plan: TurnPlan, defense: DefenseResult) => {
+    const direct = Math.max(1, Math.round(battleRef.current.baseMaxHp * FLOOR10_CONFIG.counterPct[`p${battleRef.current.phase}`]));
+    return defense === "block" ? 0 : defense === "direct" ? direct : Math.max(1, Math.round(direct * FLOOR10_CONFIG.defense.partialShare));
+  };
 
   const hitBoss = (stepId: string, amount: number) => {
     const before = battleRef.current;
@@ -438,7 +507,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     if (next === before) return;
     commitBattle(next);
     floating(`-${amount}`, "boss");
-    set((current) => ({ ...current, burst: current.burst }));
+    bump("bossShake");
   };
   const hitPlayer = (stepId: string, amount: number) => {
     const before = battleRef.current;
@@ -446,107 +515,134 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     if (next === before) return;
     commitBattle(next);
     sfx("hit");
-    bump("redEdge"); bump("recoil"); bump("shake");
+    bump("redEdge"); bump("shake");
+    weaponRef.current?.recoil();
     floating(`-${amount}`, "dmg");
   };
 
   const playerAttack = async (plan: TurnPlan) => {
-    bump("swing");
-    await wait(220);
+    const place = placeFor(viewRef.current.bossLook);
     const sheet = weaponSheet;
     const scale = 560 / Math.max(sheet.frameW, sheet.frameH);
-    await playFx({ sheet, x: BOSS_PLACE.eyeX, y: BOSS_PLACE.eyeY + 120, scale, layer: "field", className: "is-weapon-hit", hitFrame: Math.floor(sheet.frames / 3), onHit: () => { sfx("hit", { level: 0.35 }); hitBoss(`${plan.turnId}:player`, plan.playerAttack); } });
+    let vfx: Promise<void> = Promise.resolve();
+    // the dungeon weapon swing; its hit moment starts the weapon's hit VFX, which applies the damage on its hit frame
+    await weaponRef.current?.attack(() => {
+      vfx = playFx({ sheet, x: place.eyeX, y: place.eyeY + 140, scale, layer: "field", className: `is-weapon-hit${battleRef.current.phase === 3 ? " is-hope" : ""}`,
+        hitFrame: Math.floor(sheet.frames / 3), onHit: () => { sfx("hit", { level: 0.35 }); hitBoss(`${plan.turnId}:player`, plan.playerAttack); } });
+    });
+    await vfx;
+    if (!battleRef.current.applied.includes(`${plan.turnId}:player`)) hitBoss(`${plan.turnId}:player`, plan.playerAttack);
   };
 
   const wrongHit = async (plan: TurnPlan) => {
-    await wait(150);
     hitPlayer(`${plan.turnId}:wrong`, plan.wrongHit);
-    await wait(650);
+    await wait(FLOOR10_TIMING.turn.afterWrongHit);
   };
 
   const allyAttack = async (plan: TurnPlan) => {
     const ally = plan.ally;
     const key = nextKey();
     const hope = battleRef.current.phase === 3;
+    const place = placeFor(viewRef.current.bossLook);
     let skillDone: () => void = () => undefined;
     const skillEnded = new Promise<void>((resolve) => { skillDone = resolve; });
-    // the hit VFX starts at ~55 % of the companion's skill animation
     let hitStarted = false;
+    let hitDone: () => void = () => undefined;
+    const hitEnded = new Promise<void>((resolve) => { hitDone = resolve; });
     const hitSheet = partyHitSheet(ally);
     const startHit = () => {
       if (hitStarted) return;
       hitStarted = true;
-      const jitter = { x: (Math.random() - 0.5) * 260, y: 60 + (Math.random() - 0.5) * 160 };
+      const jitter = { x: (Math.random() - 0.5) * 240, y: 120 + (Math.random() - 0.5) * 140 };
       const scale = (ally === "aron" ? 640 : 380) / hitSheet.frameW * (plan.boosted ? 1.35 : 1);
       const sfxFrame = Number(hitSheet.meta.sfxFrame ?? (hitSheet.meta.sfxFrames as number[] | undefined)?.[0] ?? 1);
-      void playFx({ sheet: hitSheet, x: BOSS_PLACE.eyeX + jitter.x, y: BOSS_PLACE.eyeY + jitter.y, scale, layer: "field", className: `is-ally-hit${hope ? " is-hope" : ""}`,
-        hitFrame: frame1(sfxFrame), onHit: () => { sfx(SKILL_SFX[ally]); hitBoss(`${plan.turnId}:ally`, plan.allyDamage); } });
+      sfx(SKILL_SFX[ally]);
+      void playFx({ sheet: hitSheet, x: place.eyeX + jitter.x, y: place.eyeY + jitter.y, scale, layer: "field", className: `is-ally-hit${hope ? " is-hope" : ""}`,
+        hitFrame: frame1(sfxFrame), onHit: () => hitBoss(`${plan.turnId}:ally`, plan.allyDamage) }).then(hitDone);
     };
     if (ally === "deneb") {
-      const cast = FLOOR10_SHEETS["vfx/deneb-cast"];
       sfx("denebCast");
-      void playFx({ sheet: cast, x: FORMATION_X.deneb, y: 760, scale: 2.2, layer: "field", className: hope ? "is-hope" : "" });
+      const slot = FLOOR10_FORMATION.deneb;
+      void playFx({ sheet: FLOOR10_SHEETS["vfx/deneb-cast"], x: slot.x, y: slot.feetY - 120, scale: 2.0, layer: "field", className: hope ? "is-hope" : "" });
     }
+    const skillSheet = partySkillSheet(ally);
+    pendingSkill.current = { ally, onFrame: (index) => { if (index >= Math.floor(skillSheet.frames * 0.55)) startHit(); }, onEnd: () => { startHit(); skillDone(); } };
     set((current) => ({ ...current, action: { ally, key, boosted: plan.boosted } }));
-    const skillSheet = FLOOR10_SHEETS[`party/${ally}-skill`];
-    const onFrame = (index: number) => { if (index >= Math.floor(skillSheet.frames * 0.55)) startHit(); };
-    pendingSkill.current = { ally, onFrame, onEnd: () => { startHit(); skillDone(); } };
     await guard(skillEnded);
     pendingSkill.current = null;
     set((current) => ({ ...current, action: null }));
-    // wait for the boss damage to land (the hit VFX applies it on its hit frame)
-    for (let i = 0; i < 40 && !battleRef.current.applied.includes(`${plan.turnId}:ally`); i += 1) await wait(50);
+    await guard(Promise.race([hitEnded, new Promise<void>((resolve) => window.setTimeout(resolve, 2500))]));
     if (!battleRef.current.applied.includes(`${plan.turnId}:ally`)) hitBoss(`${plan.turnId}:ally`, plan.allyDamage);
-    await wait(250);
   };
-  const pendingSkill = useRef<{ ally: AllyId; onFrame: (index: number) => void; onEnd: () => void } | null>(null);
 
-  const showDefense = (plan: TurnPlan) => {
-    set((current) => ({ ...current, defense: { result: plan.counter.defense, key: nextKey() } }));
-    if (plan.counter.damage > 0) hitPlayer(`${plan.turnId}:counter`, plan.counter.damage);
-    else { sfx("impact", { level: 0.25 }); }
+  /** barrier (Giant_Barrier) start → loop → hold; the impact decides: block (holds) / partial (breaks) / direct */
+  const raiseBarrier = async () => {
+    set((c) => ({ ...c, barrier: "start", barrierKey: c.barrierKey + 1 }));
+    sfx("barrierStart");
+    await wait(Math.round((FLOOR10_SHEETS["vfx/barrier-start"].frames / FLOOR10_SHEETS["vfx/barrier-start"].fps) * 1000));
+    patch({ barrier: "loop" });
+    await wait(FLOOR10_TIMING.turn.barrierHold);
+  };
+  /** the impact on the barrier (no break SFX on Floor 10 — hotfix 1: removed) */
+  const barrierImpact = (plan: TurnPlan, at: { x: number; y: number }) => {
+    const result = plan.counter.defense;
+    set((current) => ({ ...current, defense: { result, key: nextKey() } }));
+    if (result === "block") {
+      void playFx({ sheet: BARRIER_IMPACT_SHEET, x: at.x, y: at.y, scale: 2.4, layer: "screen", className: "is-barrier-impact" });
+      sfx("impact", { level: 0.25 });
+    } else {
+      patch({ barrier: result === "partial" ? "break" : "shatter" });
+      if (plan.counter.damage > 0) hitPlayer(`${plan.turnId}:counter`, plan.counter.damage);
+    }
+  };
+  const lowerBarrier = async () => {
+    const b = viewRef.current.barrier;
+    if (b === "loop" || b === "start" || b === "hold") { patch({ barrier: "hold" }); await wait(450); }
+    else await wait(b === "break" ? 1300 : 750);
+    patch({ barrier: "none" });
   };
 
   const bossCounter = async (plan: TurnPlan) => {
     if (battleRef.current.enemyDamageOver) return;
-    await wait(250);
+    await wait(FLOOR10_TIMING.turn.allyToBarrier);
+    await raiseBarrier();
     const kind = plan.counter.kind;
+    const look = viewRef.current.bossLook;
+    const place = placeFor(look);
     if (kind === "claw") {
-      // the arm sweeps (body layers) and the screen-space claw (hand + trail) — mirrored on alternate turns
+      // the screen claw (hand + trail), mirrored on alternate turns; the clawed body also sweeps its own arm
       const flip = plan.counter.side === "left";
-      sfx("clawSweep");
-      const done = new Promise<void>((resolve) => { armEnd.current = resolve; });
-      set((current) => ({ ...current, armSweep: { side: plan.counter.side, key: nextKey() } }));
-      const claw = FLOOR10_SHEETS["vfx/claw-hand"];
+      sfx("claw");
+      const armDone = look === "clawed" ? new Promise<void>((resolve) => { armEnd.current = resolve; }) : Promise.resolve();
+      if (look === "clawed") set((current) => ({ ...current, armSweep: { side: plan.counter.side, key: nextKey() } }));
       void playFx({ sheet: FLOOR10_SHEETS["vfx/claw-trail"], x: 0, y: 0, anchor: [0, 0], scale: 4, flip, layer: "screen" });
-      await playFx({ sheet: claw, x: 0, y: 0, anchor: [0, 0], scale: 4, flip, layer: "screen", hitFrame: frame1(8), onHit: () => showDefense(plan) });
-      await guard(Promise.race([done, new Promise<void>((resolve) => window.setTimeout(resolve, 1500))]));
+      await playFx({ sheet: FLOOR10_SHEETS["vfx/claw-hand"], x: 0, y: 0, anchor: [0, 0], scale: 4, flip, layer: "screen", hitFrame: frame1(8),
+        onHit: () => barrierImpact(plan, { x: flip ? 1300 : 620, y: 560 }) });
+      await guard(Promise.race([armDone, new Promise<void>((resolve) => window.setTimeout(resolve, 1500))]));
       set((current) => ({ ...current, armSweep: null }));
     } else if (kind === "debris") {
       sfx("rumble", { level: 0.35 });
       const layers = ["vfx/debris-circleback", "vfx/debris-debris", "vfx/debris-circlefront", "vfx/debris-ground"] as const;
-      const promises = layers.map((k) => playFx({ sheet: FLOOR10_SHEETS[k], x: 0, y: 0, anchor: [0, 0], scale: 4, layer: "screen",
-        ...(k === "vfx/debris-debris" ? { hitFrame: frame1(35), onHit: () => { sfx("impact"); showDefense(plan); } } : {}) }));
-      await Promise.all(promises);
+      await Promise.all(layers.map((k) => playFx({ sheet: FLOOR10_SHEETS[k], x: 0, y: 0, anchor: [0, 0], scale: 4, layer: "screen",
+        ...(k === "vfx/debris-debris" ? { hitFrame: frame1(35), onHit: () => { sfx("debrisImpact"); barrierImpact(plan, { x: 960, y: 640 }); } } : {}) })));
     } else {
-      // eye beam: charge on the eye (hold), sweep + cut + bursts; the screen is cut along the line and comes back
+      // eye beam: charge on the eye → the sweep (beam + trace + bursts, over everything but the UI) → the cut
       sfx("eyeCharge");
-      const charge = FLOOR10_SHEETS["vfx/eye-charge"];
-      await playFx({ sheet: charge, x: BOSS_PLACE.eyeX, y: BOSS_PLACE.eyeY, scale: BOSS_PLACE.scale, layer: "boss" });
+      await playFx({ sheet: FLOOR10_SHEETS["vfx/eye-charge"], x: place.eyeX, y: place.eyeY, scale: place.scale * 1.6, layer: "screen", className: "is-eye-charge" });
       sfx("beamSweep");
       const sweep = FLOOR10_SHEETS["vfx/eye-sweep"];
       const eye = (sweep.meta.eye as number[]) ?? [480, 135];
-      // marker "trace" (frame 14): the beam is off and the cut line stays — the screen splits along it
-      await playFx({ sheet: sweep, x: BOSS_PLACE.eyeX, y: BOSS_PLACE.eyeY, anchor: [eye[0], eye[1]], scale: 2, layer: "screen", hitFrame: frame1(14), onHit: cutScreen });
-      sfx("burstChain");
-      showDefense(plan);
-      await wait(400);
+      const markers = (sweep.meta.markers as Record<string, number>) ?? {};
+      const cut = new Promise<void>((resolve) => { cutDone.current = resolve; });
+      await playFx({ sheet: sweep, x: place.eyeX, y: place.eyeY, anchor: [eye[0], eye[1]], scale: 2, layer: "screen", className: "is-eye-beam",
+        hitFrame: frame1(markers.traceStart ?? 14),
+        onHit: () => { barrierImpact(plan, { x: 960, y: 600 }); set((c) => ({ ...c, cut: { key: nextKey() } })); sfx("beamBurst"); } });
+      await guard(cut);
     }
-    await wait(350);
+    await lowerBarrier();
+    await wait(FLOOR10_TIMING.turn.afterImpact - 450);
     set((current) => ({ ...current, defense: null }));
   };
-  const armEnd = useRef<(() => void) | null>(null);
-  const cutScreen = () => set((current) => ({ ...current, slice: { key: nextKey() } }));
 
   /** survival check after every damaging step: revive (≤ 2) or the game over */
   const survival = async () => {
@@ -555,199 +651,366 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     if (check === "gameOver") {
       commitBattle(markFloor10GameOver(battleRef.current));
       setStory(null);
+      clearTransient();
       patch({ hud: false });
       const choice = await waitUi<"retry" | "camp">("gameover");
       if (choice === "retry") retry();
       else { stopSounds(100); void fadeOutBgm(700); callbacks.current.onReturnToCamp(); }
       throw new Cancelled();
     }
-    // revive: pause, fade to black, a companion's line, heal VFX + SFX, 50 % HP, fade back, resume
+    // revive: pause, fade to black, heal VFX + SFX, 50 % HP, fade back, resume the interrupted turn
     curtain(1, 450);
-    await wait(500);
-    const { state, ally } = reviveFloor10(battleRef.current);
-    await subtitle(UNIT3_FLOOR10_REVIVE_SUBTITLES[ally], 1400);
+    await wait(650);
+    const { state } = reviveFloor10(battleRef.current);
     sfx("heal");
     commitBattle(state);
     floating(`+${state.hp}`, "heal");
-    set((current) => ({ ...current, burst: current.burst }));
     patch({ curtain: 0, curtainMs: 600 });
-    await playFx({ sheet: healSheet, x: 960, y: 760, scale: 7, layer: "screen", className: "is-revive-heal" });
+    await playFx({ sheet: HEAL_SHEET, x: 960, y: 760, scale: 7, layer: "screen", className: "is-revive-heal" });
   };
-  // the existing Floor 6 healing start sheet (128 × 96 cells, 4 × 3, 15 fps)
-  const healSheet: Floor10Sheet = useMemo(() => ({ frameW: 128, frameH: 96, frames: 12, fps: 15, loop: false, meta: { pivot: [64, 48] },
-    pages: [{ src: `${import.meta.env.BASE_URL}assets/chapter3/floor6/vfx/healing-start-12f.png`, cols: 4, rows: 3, frames: 12 }] }), []);
 
   const retry = () => {
     cancelSection();
     stopSounds(100);
-    resetAttempt(1);
-    void startBattleFromIntroSkip();
+    resetAttempt();
+    void startBattleFromSkip();
   };
 
-  /* ------------------------------------------------------------ events (exact counts) */
-  const EVENT_SEGMENTS: Record<string, Unit3Floor10SegmentKey> = {
-    "p1-0": "p1Start", "p1-3": "p1After3", "p1-6": "p1After6",
-    "p2-3": "p2After3", "p2-5": "p2After5", "p2-7": "p2After7",
-    "p3-0": "p3Start", "p3-3": "p3After3", "p3-6": "p3After6", "p3-9": "p3After9", "p3-12": "p3After12",
+  /* ============================================================ events (exact counts) */
+  /** boss-speech focus: framing, HUD, weapon, group offset saved and restored exactly */
+  const focusBoss = async () => {
+    const saved = { cam: viewRef.current.cam, hud: viewRef.current.hud, weapon: viewRef.current.weapon, bossBar: viewRef.current.bossBar };
+    const place = placeFor(viewRef.current.bossLook);
+    patch({ hud: false, weapon: false, bossBar: false, formationDown: true, cam: { zoom: 1.35, x: place.eyeX, y: place.eyeY + 140, ms: 700 } });
+    await wait(750);
+    return async () => {
+      patch({ ...saved, formationDown: false, cam: { ...saved.cam, ms: 650 } });
+      await wait(700);
+    };
   };
   const runDueEvent = async () => {
     const key = dueFloor10Event(battleRef.current);
     if (!key) return;
     commitBattle(markFloor10Event(battleRef.current, key));
-    // boss-speech focus: save the framing, HUD and weapon; restore them exactly afterwards
-    const saved = { cam: viewRef.current.cam, hud: viewRef.current.hud, weapon: viewRef.current.weapon, bossBar: viewRef.current.bossBar, formationUp: viewRef.current.formationUp };
-    const segment = EVENT_SEGMENTS[key];
-    if (unit3Floor10Segment(segment)) {
-      patch({ hud: false, weapon: false, bossBar: false, cam: { zoom: 1.25, x: 960, y: 420, ms: 700 } });
-      await wait(700);
+    const S = UNIT3_FLOOR10_SUBTITLES;
+    switch (key) {
+      case "p1-0": await subtitles(S.p1Start); break;
+      case "p1-3": {
+        const restore = await focusBoss();
+        set((c) => ({ ...c, bossInner: "light" }));
+        await subtitles(S.p1After3);
+        set((c) => ({ ...c, bossInner: null }));
+        await restore();
+        break;
+      }
+      case "p1-6": await awaken(); break;
+      case "p2-3": {
+        track(playStaticNoise(0.14, 600));
+        await subtitles(S.p2After3a);
+        bump("bossShake");
+        const restore = await focusBoss();
+        await subtitles(S.p2After3b);
+        await restore();
+        await subtitles(S.p2After3c);
+        break;
+      }
+      case "p2-5": {
+        set((c) => ({ ...c, memory: { src: FLOOR10_FLASHBACKS.records, key: nextKey() } }));
+        await subtitles(S.p2After5);
+        set((c) => ({ ...c, memory: null }));
+        break;
+      }
+      case "p2-7": break; // → the white space (afterPhase)
+      case "p3-0": break; // played by the 3rd phase start
+      case "p3-3": await memoryEvent("p3m3", FLOOR10_FLASHBACKS.sharing, true); break;
+      case "p3-6": {
+        await memoryEvent("p3m6", FLOOR10_FLASHBACKS.classroom, false);
+        patch({ barrier: "loop" }); bump("shake");
+        await subtitles(S.p3After6);
+        patch({ barrier: "none" });
+        break;
+      }
+      case "p3-9": {
+        await memoryEvent("p3m9", FLOOR10_FLASHBACKS.familyName, false);
+        set((c) => ({ ...c, bossInner: "souls" }));
+        await subtitles(S.p3After9);
+        set((c) => ({ ...c, bossInner: null }));
+        break;
+      }
+      case "p3-12": break; // → the final attack (afterPhase)
     }
-    if (key === "p1-6") await awaken();
-    await say(segment);
-    patch({ ...saved, cam: { ...saved.cam, ms: 600 } });
-    await wait(saved.cam === viewRef.current.cam ? 0 : 600);
   };
-  /** P1 → P2 appearance change (once). Only one boss body was supplied for the battle: see the report. */
+  const memoryEvent = async (segment: Unit3Floor10SegmentKey, src: string, duck: boolean) => {
+    patch({ hud: false, weapon: false });
+    if (duck) setBgmLevel(0.45, 700, "unit3-boss3");
+    set((c) => ({ ...c, memory: { src, key: nextKey() } }));
+    await wait(900);
+    await say(segment);
+    set((c) => ({ ...c, memory: null }));
+    await wait(500);
+    if (duck) setBgmLevel(1, 900, "unit3-boss3");
+    patch({ hud: true, weapon: true });
+  };
+
+  /** P1 → P2 (once): crack and light, focus, the boss speaks, veil, the body changes, the new boss spreads. */
   const awaken = async () => {
-    sfx("bossScream");
-    bump("shake"); bump("burst");
+    patch({ hud: false, weapon: false, bossBar: false, bossCrack: true });
     await wait(1200);
+    const restore = await focusBoss();
+    await subtitles(UNIT3_FLOOR10_SUBTITLES.awaken1);
+    sfx("rumble", { level: 0.4 });
+    patch({ bossVeil: 1 });
+    await wait(1300);
+    patch({ bossLook: "clawed", bossCrack: false });
+    bossClock.current = performance.now();
+    await wait(300);
+    patch({ bossVeil: 0 });
+    sfx("bossScream", { level: 0.45 }); bump("burst"); bump("bossShake");
+    await wait(1300);
+    await subtitles(UNIT3_FLOOR10_SUBTITLES.awaken2);
+    await restore();
   };
 
   const afterPhase = async (phase: Floor10Phase) => {
     if (phase === 1) { void startPhase(2); return; }
-    if (phase === 2) { void runWhiteSpace(); return; }
+    if (phase === 2) { void runPhase2End(); return; }
     void runFinalAttack();
   };
 
-  /* ------------------------------------------------------------ white space → 소망의 빛 → P3 */
-  const runWhiteSpace = () => section(async () => {
+  /* ============================================================ P2 end → white space → field → 소망의 빛 → P3 */
+  const runPhase2End = () => section(async () => {
+    sfx("bossScream");
+    bump("bossShake"); bump("shake");
     patch({ hud: false, weapon: false, bossBar: false });
-    patch({ whiteOut: 1, whiteMs: 1400 });
-    void fadeOutBgm(1400);
-    await wait(1500);
+    await wait(1200);
+    set((c) => ({ ...c, bossInner: "light" }));
+    void fadeOutBgm(3500);
+    await subtitles(UNIT3_FLOOR10_SUBTITLES.p2After7);
+    patch({ whiteOut: 1, whiteMs: 1600 });
+    await wait(1700);
+    await runWhiteSpace();
+  }, () => { void skipToPhase3(); });
+
+  const W = (v: Partial<WhiteSpaceView>) => set((c) => ({ ...c, white: { ...c.white, ...v } }));
+  const runWhiteSpace = async () => {
+    clearTransient();
     patch({ scene: "white", white: { ...WHITE_SPACE_INITIAL, shown: true } });
-    patch({ whiteOut: 0, whiteMs: 1200 });
-    await wait(1300);
+    patch({ whiteOut: 0, whiteMs: 1400 });
+    await wait(1500);
     await say("white1");
-    set((c) => ({ ...c, white: { ...c.white, souls: 3 } }));
+    W({ souls: 1 }); await wait(1300);
+    await say("white2");
+    W({ speaking: 0 });
+    await say("soul1a");
+    sfx("lullaby");
+    await say("soul1b");
+    await say("soul1c");
+    W({ speaking: null, camX: 1 }); await wait(1600);
+    W({ souls: 2, speaking: 1 }); await wait(1300);
+    await say("soul2a");
+    W({ speaking: null, camX: 2 }); await wait(1600);
+    W({ souls: 3, speaking: 2 }); await wait(1300);
+    await say("soul3a");
+    await say("soul3b");
+    // 수없이 많은 사람들: dialogue hidden, slow zoom out over the souls; the phase-3 theme's first 13 s, very quiet
+    W({ speaking: null });
+    bgm("unit3-boss3", 0, { loopRegion: FLOOR10_CONFIG.bgm.whiteSpaceLoop, level: FLOOR10_CONFIG.bgm.whiteSpaceLevel, fadeInMs: 6000 });
+    W({ many: true, camX: 3 });
+    await wait(4600);
+    W({ camX: 4 });
+    await wait(1800);
+    await say("truth1");
+    W({ speaking: 0 }); await say("truth2");
+    W({ speaking: 2 }); await say("truth3");
+    W({ speaking: 1 }); await say("truth4");
+    W({ speaking: null });
+    sfx("silhouetteFlash");
+    set((c) => ({ ...c, white: { ...c.white, flash: c.white.flash + 1 } }));
+    await wait(1300);
+    await say("truth5");
+    W({ choice: true });
+    await waitUi<void>("none");
+    W({ choice: false, speaking: 0 }); await say("answer1");
+    W({ speaking: 1 }); await say("answer2");
+    W({ speaking: 2 }); await say("answer3");
+    W({ speaking: null });
+    await say("trapped1");
+    W({ unstable: true });
+    sfx("soulSwallow");
+    await wait(1200);
+    await say("trapped2");
+    W({ reach: true });
     await wait(900);
-    await say("whiteSouls");
-    set((c) => ({ ...c, white: { ...c.white, choice: true } }));
-    await waitUi<void>("none" as Ui).catch(() => undefined);
-  }, () => { void runHopeLight(); });
+    patch({ whiteOut: 1, whiteMs: 1500 });
+    await wait(1600);
+    // back to the field (the P2 look), HP / potions as they were; no HUD, weapon, quiz or damage yet
+    patch({ scene: "field", white: WHITE_SPACE_INITIAL, bossLook: "clawed", formationUp: true, formationMs: 0, cam: FIELD_CAM, hud: false, weapon: false, bossBar: false });
+    patch({ whiteOut: 0, whiteMs: 2400 });
+    await wait(2400);
+    await say("rescue1");
+    set((c) => ({ ...c, bossInner: "souls" }));
+    await wait(1200);
+    await say("rescue2");
+    set((c) => ({ ...c, bossInner: null }));
+    await runHopeLight();
+  };
+  const answerWhiteChoice = () => { uiDone.current?.(); };
 
-  const answerWhiteChoice = () => {
-    set((c) => ({ ...c, white: { ...c.white, choice: false } }));
-    void section(async () => {
-      await say("whiteAfterChoice");
-      sfx("soulSwallow");
-      set((c) => ({ ...c, white: { ...c.white, swallowed: true } }));
-      await wait(1700);
-      await say("whiteSwallow");
-      // "수없이 많은 사람들": the phase-3 theme, its first 13 s looping very quietly
-      bgm("unit3-boss3", 0, { loopRegion: FLOOR10_CONFIG.bgm.whiteSpaceLoop, level: FLOOR10_CONFIG.bgm.whiteSpaceLevel, fadeInMs: 4000 });
-      set((c) => ({ ...c, white: { ...c.white, many: true } }));
-      await wait(1500);
-      await say("whiteMany");
-      sfx("silhouetteFlash");
-      set((c) => ({ ...c, white: { ...c.white, flash: c.white.flash + 1 } }));
-      await wait(1300);
-      await say("whiteFlash");
-      await runHopeLightBody();
-    }, () => { void runHopeLight(); });
+  /** 소망의 빛: dark layer, blue light descends (bloom on the light only), flashbacks, the light reaches the boss */
+  const runHopeLight = async () => {
+    patch({ dark: 1 });
+    await wait(1400);
+    patch({ hopeDescend: true });
+    sfx("nameRise", { level: 0.4 });
+    await wait(2200);
+    await say("hope1");
+    for (const src of [FLOOR10_FLASHBACKS.sharing, FLOOR10_FLASHBACKS.classroom, FLOOR10_FLASHBACKS.familyName]) {
+      set((c) => ({ ...c, flashback: { src, key: nextKey() } }));
+      await wait(1900);
+    }
+    set((c) => ({ ...c, flashback: null }));
+    await say("hope2");
+    await wait(900);
+    await say("hope3");
+    patch({ hope: true });
+    set((c) => ({ ...c, bossInner: "light" }));
+    sfx("bossScream"); bump("bossShake");
+    await wait(1600);
+    set((c) => ({ ...c, bossInner: null }));
+    await say("hope4");
+    await startPhase3Intro();
   };
 
-  const runHopeLight = () => section(runHopeLightBody);
-  const runHopeLightBody = async () => {
-    // 소망의 빛: the theme breathes out, jumps to 50 s and comes back fast; then the full loop
+  /** 3페이즈 시작: the theme stops briefly and comes back fast from 50 s (then the whole 0–2:00 loop) */
+  const startPhase3Intro = async () => {
     void fadeOutBgm(500);
-    await wait(550);
-    playBgm("unit3-boss3", undefined, { loop: true, volume: 0.42, fadeInMs: 900, startAt: FLOOR10_CONFIG.bgm.phase3StartAt, loopRegion: FLOOR10_CONFIG.bgm.phase3Loop });
+    await wait(650);
+    playBgm("unit3-boss3", undefined, { loop: true, volume: 0.42, fadeInMs: 700, startAt: FLOOR10_CONFIG.bgm.phase3StartAt, loopRegion: FLOOR10_CONFIG.bgm.phase3Loop });
     setBgmLoopRegion("unit3-boss3", FLOOR10_CONFIG.bgm.phase3Loop);
-    set((c) => ({ ...c, white: { ...c.white, hopeLight: true } }));
-    await wait(600);
-    await say("hopeLight");
-    patch({ whiteOut: 1, whiteMs: 900 });
-    await wait(950);
-    // back to the field: the P2 look, HP and potions as they were, blue 소망 effects from now on
-    patch({ scene: "field", white: WHITE_SPACE_INITIAL, hope: true, hopeLevel: 1, bossLook: "clawed", formationUp: true, formationMs: 0, cam: FIELD_CAM });
-    patch({ whiteOut: 0, whiteMs: 1100 });
-    await wait(1100);
-    void startPhase(3);
+    const restore = await focusBoss();
+    void playFx({ sheet: FLOOR10_SHEETS["vfx/eye-charge"], x: placeFor("clawed").eyeX, y: placeFor("clawed").eyeY, scale: 2.4, layer: "boss" });
+    await subtitles(UNIT3_FLOOR10_SUBTITLES.p3Boss);
+    await restore();
+    await subtitles(UNIT3_FLOOR10_SUBTITLES.p3Kaiden);
+    patch({ dark: 0, hopeDescend: false, hope: true });
+    await wait(900);
+    commitBattle(markFloor10Event(startFloor10Phase(battleRef.current, 3), "p3-0"));
+    void startPhase(3, true);
   };
 
-  /* ------------------------------------------------------------ final attack */
+  /** skip of the P2 end / white space / 소망의 빛: P3 ready (HP · potions unchanged) */
+  const skipToPhase3 = async () => {
+    setUi("none");
+    patch({ scene: "field", white: WHITE_SPACE_INITIAL, whiteOut: 0, whiteMs: 300, dark: 0, hopeDescend: false, hope: true, bossLook: "clawed", formationUp: true, formationMs: 0, cam: FIELD_CAM });
+    playBgm("unit3-boss3", undefined, { loop: true, volume: 0.42, fadeInMs: 700, startAt: FLOOR10_CONFIG.bgm.phase3StartAt, loopRegion: FLOOR10_CONFIG.bgm.phase3Loop });
+    setBgmLoopRegion("unit3-boss3", FLOOR10_CONFIG.bgm.phase3Loop);
+    commitBattle(markFloor10Event(startFloor10Phase(battleRef.current, 3), "p3-0"));
+    void startPhase(3, true);
+  };
+
+  /* ============================================================ final attack (the 소망 gauge empties) */
   const runFinalAttack = () => section(async () => {
-    patch({ hud: false, bossBar: false, weapon: false, cam: FIELD_CAM });
+    bump("bossShake");
+    patch({ weapon: true });
     await wait(900);
-    await say("finalAttackStart");
-    finalInput.current = { holding: false, taps: 0, progress: 0, started: performance.now() };
+    // the HP bar is shown at the pre-final state, then hidden with the quiz and items
+    await wait(900);
+    patch({ hud: false, bossBar: false });
+    await subtitles(UNIT3_FLOOR10_SUBTITLES.p3After12a);
+    set((c) => ({ ...c, bossInner: "souls" }));
+    await subtitles(UNIT3_FLOOR10_SUBTITLES.p3After12b);
+    finalInput.current = { holding: false, taps: 0, progress: 0, started: performance.now(), lastPulse: 0 };
+    finalLocked.current = false;
     setFinalProgress(0);
-    sfx("blueBeamStart");
-    patch({ finalBeam: "start" });
-    const loopSound = sfx("blueBeamLoop", { loop: true, fadeInMs: 400 });
     setUi("final");
-    let saidKaiden = false; let saidLuna = false;
-    // progress: input-driven, never faster than minSeconds; slow idle fill so it can never stall (no failure)
+    // the beam starts at the first input
+    let started = false; let saidKaiden = false; let saidLuna = false;
+    let loopSound: Chapter3SfxHandle | null = null;
     for (;;) {
       await wait(50);
       const inp = finalInput.current;
+      if (!started) {
+        if (inp.taps === 0 && !inp.holding) continue;
+        started = true;
+        inp.started = performance.now();
+        sfx("hopeBeamStart");
+        patch({ finalBeam: "start" });
+        loopSound = sfx("blueBeamLoop", { loop: true, fadeInMs: 900 });
+      }
       const elapsed = (performance.now() - inp.started) / 1000;
       inp.progress = advanceFinalAttack(inp.progress, elapsed, 0.05, { holding: inp.holding, taps: inp.taps });
       inp.taps = 0;
       setFinalProgress(inp.progress);
-      if (inp.progress > 0.3 && !saidKaiden) { saidKaiden = true; void subtitle(UNIT3_FLOOR10_FINAL_SUBTITLES.kaiden).catch(() => undefined); }
-      if (inp.progress > 0.62 && !saidLuna) { saidLuna = true; void subtitle(UNIT3_FLOOR10_FINAL_SUBTITLES.luna).catch(() => undefined); }
+      if (inp.progress > 0.25 && !saidKaiden) { saidKaiden = true; void subtitles(UNIT3_FLOOR10_SUBTITLES.finalKaiden).catch(() => undefined); }
+      if (inp.progress > 0.6 && !saidLuna) { saidLuna = true; void subtitles(UNIT3_FLOOR10_SUBTITLES.finalLuna).catch(() => undefined); }
       if (inp.progress >= 1) break;
     }
+    // input off; the empty gauge (0 / 90) stays a moment while the hint fades
+    finalLocked.current = true;
+    setFinalProgress(1);
+    await wait(1100);
     setUi("none");
     await finishFinalAttack(loopSound);
   }, () => { finishFinalAttackSkip(); });
 
-  const finishFinalAttack = async (loopSound: Chapter3SfxHandle) => {
-    // the companions' power joins the beam, 데네브's line, the big blue hit, the scream, white
-    set((c) => ({ ...c, action: null, hopeLevel: 2 }));
-    await wait(900);
-    await subtitle(UNIT3_FLOOR10_FINAL_SUBTITLES.deneb, 1200);
-    loopSound.stop(400);
-    patch({ finalBeam: "end" });
-    sfx("blueBeamEnd");
-    sfx("finalBurst");
+  const finishFinalAttack = async (loopSound: Chapter3SfxHandle | null) => {
+    // the companions gather their power; it joins the beam
+    patch({ powerUp: true });
+    await wait(1400);
+    await subtitles(UNIT3_FLOOR10_SUBTITLES.finalDeneb);
+    patch({ finalBright: true });
+    await wait(500);
+    loopSound?.stop(400);
+    patch({ finalBeam: "end", powerUp: false });
+    sfx("blueBeamEnd"); sfx("finalBurst");
+    void playFx({ sheet: FLOOR10_SHEETS["vfx/skill-deneb"], x: placeFor("clawed").eyeX, y: placeFor("clawed").eyeY + 60, scale: 6, layer: "screen", className: "is-final-burst" });
+    await wait(400);
     sfx("bossScream", { level: 0.45 });
-    bump("burst"); bump("shake");
-    await wait(700);
-    patch({ whiteOut: 1, whiteMs: 1200 });
-    await wait(1300);
+    bump("burst"); bump("shake"); bump("bossShake");
+    await wait(800);
+    patch({ whiteOut: 1, whiteMs: 1400 });
+    void fadeOutBgm(2200);
+    await wait(1600);
     patch({ finalBeam: "none" });
+    await wait(900);
     void runEnding(ending);
   };
   const finishFinalAttackSkip = () => {
     setUi("none");
+    setFinalProgress(1);
+    void fadeOutBgm(800);
     patch({ finalBeam: "none", whiteOut: 1, whiteMs: 300 });
     void runEnding(ending);
   };
   const onFinalInput = (kind: "down" | "up" | "tap") => {
     const inp = finalInput.current;
-    if (kind === "down") { inp.holding = true; inp.taps += 1; sfx("bluePulse"); bump("burst"); }
-    else if (kind === "up") inp.holding = false;
-    else { inp.taps += 1; sfx("bluePulse"); bump("burst"); }
+    if (finalLocked.current) { inp.holding = false; return; }
+    if (kind === "up") { inp.holding = false; return; }
+    if (kind === "down") inp.holding = true;
+    inp.taps += 1;
+    // pulse / particles / boss hit per input, the click SFX at most every 110 ms
+    const now = performance.now();
+    if (now - inp.lastPulse > 110) { inp.lastPulse = now; sfx("bluePulse"); }
+    set((c) => ({ ...c, finalPulse: c.finalPulse + 1, bossShake: c.bossShake + 1 }));
   };
   useEffect(() => {
     if (ui !== "final") return;
+    let repeat = 0;
     const down = (event: KeyboardEvent) => { if (event.code === "Space" || event.key === " ") { event.preventDefault(); if (!event.repeat) onFinalInput("down"); } };
     const up = (event: KeyboardEvent) => { if (event.code === "Space" || event.key === " ") onFinalInput("up"); };
+    // holding repeats the reaction automatically
+    repeat = window.setInterval(() => { if (finalInput.current.holding) set((c) => ({ ...c, finalPulse: c.finalPulse + 1 })); }, 160);
     window.addEventListener("keydown", down); window.addEventListener("keyup", up);
-    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); finalInput.current.holding = false; };
+    return () => { window.clearInterval(repeat); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); finalInput.current.holding = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ui]);
 
-  /* ------------------------------------------------------------ ending → credits → (D) epilogue → title */
+  /* ============================================================ ending → (Floor10Ending) → title */
   const runEnding = (which: Floor10Ending) => section(async () => {
     setUi("none");
-    patch({ scene: "ending", ending: which, whiteOut: 1, whiteMs: 0, curtain: 0, curtainMs: 0, hud: false, weapon: false, bossBar: false, finalBeam: "none" });
+    patch({ scene: "ending", ending: which, whiteOut: 1, whiteMs: 0, curtain: 0, curtainMs: 0, hud: false, weapon: false, bossBar: false, finalBeam: "none", dark: 0 });
     stopSounds(300);
     await wait(120);
-    // the white of the final burst clears over the ending scene (the ending runs its own parts from here)
     patch({ whiteOut: 0, whiteMs: 1800 });
   });
   const finishEnding = () => {
@@ -757,10 +1020,14 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     callbacks.current.onCleared(viewRef.current.ending ?? ending);
   };
 
-  /* ------------------------------------------------------------ debug-only hook (Debug starts only; never in normal play) */
+  /* ------------------------------------------------------------ debug-only hook (Debug starts only) */
   useEffect(() => {
     if (!debugStart) return;
-    const hook = { setHp: (hp: number) => commitBattle({ ...battleRef.current, hp: Math.max(1, Math.min(battleRef.current.maxHp, hp)) }) };
+    const hook = {
+      setHp: (hp: number) => commitBattle({ ...battleRef.current, hp: Math.max(1, Math.min(battleRef.current.maxHp, hp)) }),
+      /** force the next turns' defence result / companion (debug only; `{}` = random again) */
+      force: (value: { defense?: DefenseResult; ally?: AllyId; attack?: TurnPlan["counter"]["kind"] }) => { debugForceRef.current = value; },
+    };
     (window as unknown as { __aaF10Debug?: typeof hook }).__aaF10Debug = hook;
     return () => { delete (window as unknown as { __aaF10Debug?: typeof hook }).__aaF10Debug; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -771,14 +1038,24 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     bossClock.current = performance.now();
     const start = debugStart ?? "encounter";
     if (start === "encounter") { void runEncounter(); return; }
-    if (start === "p1") { void startBattleFromIntroSkip(); return; }
-    if (start === "p2") { commitBattle(startFloor10Phase(battleRef.current, 2)); patch({ scene: "field", curtain: 0, formationUp: true, weapon: true, hud: true, bossBar: true }); bgm("unit3-boss12", 200); void startPhase(2, true); return; }
-    if (start === "white") { patch({ curtain: 0, scene: "field" }); commitBattle(startFloor10Phase(battleRef.current, 2)); void runWhiteSpace(); return; }
+    if (start === "p1") { void startBattleFromSkip(); return; }
+    if (start === "p2") {
+      commitBattle(startFloor10Phase(battleRef.current, 2));
+      patch({ scene: "field", curtain: 0, formationUp: true, weapon: true, hud: true, bossBar: true, bossLook: "clawed" });
+      bgm("unit3-boss12", 200); void startPhase(2, true); return;
+    }
+    if (start === "white") {
+      commitBattle(startFloor10Phase(battleRef.current, 2));
+      patch({ curtain: 0, scene: "field", bossLook: "clawed", formationUp: true });
+      void section(async () => { await runWhiteSpace(); }, () => { void skipToPhase3(); });
+      return;
+    }
     if (start === "p3" || start === "final") {
       let s = startFloor10Phase(battleRef.current, 3);
       if (start === "final") s = { ...s, answeredInPhase: FLOOR10_CONFIG.questions.p3, enemyDamageOver: true, firedEvents: ["p3-0", "p3-3", "p3-6", "p3-9", "p3-12"], bossHp: FLOOR10_CONFIG.p3MinRemainingHp };
+      else s = markFloor10Event(s, "p3-0");
       commitBattle(s);
-      patch({ scene: "field", curtain: 0, formationUp: true, hope: true, hopeLevel: 1 });
+      patch({ scene: "field", curtain: 0, formationUp: true, hope: true, bossLook: "clawed" });
       playBgm("unit3-boss3", undefined, { loop: true, volume: 0.42, fadeInMs: 900, startAt: FLOOR10_CONFIG.bgm.phase3StartAt, loopRegion: FLOOR10_CONFIG.bgm.phase3Loop });
       if (start === "final") void runFinalAttack(); else void startPhase(3, true);
       return;
@@ -791,7 +1068,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   /* ------------------------------------------------------------ question handling (one answer per question) */
   const currentQuestion = questions[questionIndex(battle) % Math.max(1, questions.length)];
   const onQuestionResult = (isCorrect: boolean) => {
-    if (answerLock.current) return;
+    if (answerLock.current || busy.current) return;
     answerLock.current = true;
     uiDone.current?.(isCorrect);
   };
@@ -799,7 +1076,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     const counts = potionsRef.current;
     const have = kind === "smallPotion" ? counts.small : counts.medium;
     const state = battleRef.current;
-    if (have <= 0 || state.hp >= state.maxHp || ui !== "items") return;
+    if (busy.current || have <= 0 || state.hp >= state.maxHp || ui !== "items") return;
     const next = kind === "smallPotion" ? { ...counts, small: counts.small - 1 } : { ...counts, medium: counts.medium - 1 };
     potionsRef.current = next; setPotions(next);
     const healed = healFloor10(state, getPotionHealAmount(kind));
@@ -817,33 +1094,39 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   const bossHpShown = v.bossBar && !(battle.phase === 3 && battle.answeredInPhase >= FLOOR10_CONFIG.questions.p3);
   const final = FLOOR10_MAPS.final;
   const bf = FLOOR10_MAPS.bossfield;
+  const bossPlace = placeFor(v.bossLook);
+  const gaugeValue = Math.max(0, Math.round(hopeScore * (1 - finalProgress)));
+  const facingFor = (i: number): "L" | "R" => (v.encFacing === "mixed" ? (i % 2 ? "L" : "R") : v.encFacing);
 
   return (
     <div className="u3f10-root" ref={frameRef} data-testid="u3f10" data-scene={v.scene} data-phase={battle.phase} data-answered={battle.answeredInPhase}
-      data-hp={battle.hp} data-boss-hp={battle.bossHp} data-revives={battle.revivesUsed} data-ending={v.ending ?? ""} data-ui={ui}>
+      data-hp={battle.hp} data-boss-hp={battle.bossHp} data-revives={battle.revivesUsed} data-ending={v.ending ?? ""} data-ui={ui} data-boss-look={v.bossLook}
+      data-barrier={v.barrier} data-gauge={gaugeValue}>
       <div className="u3f10-viewport" style={{ width: vw, height: (vw * 9) / 16 }}>
         <div className={`u3f10-stage ${v.hope ? "is-hope" : ""}`} ref={stageRef} style={{ transform: `scale(${viewScale})` }}>
           <div className={`u3f10-shake ${v.shake ? `is-shake-${v.shake % 2}` : ""}`} data-shake={v.shake}>
-            {/* ---------------- encounter: Final event map */}
+            {/* ---------------- encounter: the Final event map */}
             {v.scene === "encounter" && (
-              <div className="u3f10-encounter" data-look={v.lookUp ? "up" : "level"}>
+              <div className={`u3f10-encounter ${v.encFog ? "is-fog-up" : ""}`} data-look={v.encLook}>
                 <MapImg layer={final.sky} />
                 <MapImg layer={final.far} />
-                <div className={`u3f10-encounter-boss is-${v.encounterBoss}`}>
-                  <BossFigure look="clawed" place={ENCOUNTER_BOSS} clock={bossClock.current} armSweep={null} />
+                <div className={`u3f10-encounter-boss is-${v.encBoss}`}>
+                  <BossFigure look="hooded" place={FLOOR10_ENCOUNTER.boss} clock={bossClock.current} armSweep={null} />
                 </div>
-                <div className="u3f10-fog is-back" />
-                <div className="u3f10-mid"><MapImg layer={final.mid} /><div className="u3f10-fog is-low" /></div>
-                <div className="u3f10-near" style={{ transitionDuration: "1800ms" }}>
+                <FogCanvas kind="back" className={`u3f10-fog-drift ${v.encBoss === 2 ? "is-cleared" : ""}`} />
+                {/* mid · ground · foreground · people move together: the mid's lower edge stays on the ground */}
+                <div className="u3f10-near" style={{ transitionDuration: `${FLOOR10_ENCOUNTER.lookUp.ms}ms` }}>
+                  <MapImg layer={final.mid} />
                   <MapImg layer={final.ground} />
                   <MapImg layer={final.foreground} />
                   {(["deneb", "kaiden", "kapp", "luna", "aron", "theo"] as AllyId[]).map((ally, i) => {
-                    const st = partyStandingSrc(ally, "R");
+                    const st = partyStandingSrc(ally, facingFor(i));
                     return <Person key={ally} standing={stageStanding(st.src, st.frameW, st.frameH, st.foot, st.cx, st.head)} flip={st.flip}
-                      x={1180 - i * 150} feetY={final.feetY} visibleH={ally === "deneb" ? 250 : 236} testId={`u3f10-encounter-${ally}`} />;
+                      x={FLOOR10_ENCOUNTER.partyX[i]} feetY={final.feetY} visibleH={ally === "deneb" ? 250 : FLOOR10_ENCOUNTER.visibleH} testId={`u3f10-encounter-${ally}`} />;
                   })}
+                  {v.encCircle > 0 && <FxSprite key={`circle-${v.encCircle}`} fx={{ id: -1, sheet: FLOOR10_SHEETS["vfx/deneb-cast"], x: 900, y: final.feetY - 40, scale: 3.2, layer: "screen", className: "is-encounter-circle" }} />}
                 </div>
-                <div className="u3f10-fog is-front" />
+                <FogCanvas kind="front" />
               </div>
             )}
             {/* ---------------- boss field (intro + battle) */}
@@ -853,31 +1136,39 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
                   <MapImg layer={bf.sky} />
                   <MapImg layer={bf.far} />
                   {v.fx.filter((f) => f.layer === "behindBoss").map((f) => <FxSprite key={f.id} fx={f} />)}
-                  {v.bossShown && <BossFigure look={v.bossLook} place={BOSS_PLACE} clock={bossClock.current} armSweep={v.armSweep} opacity={v.bossOpacity}
-                    onArmEnd={() => { armEnd.current?.(); armEnd.current = null; }} />}
+                  <div className={`u3f10-boss-wrap ${v.bossShake ? `is-shake-${v.bossShake % 2}` : ""} ${v.bossCrack ? "is-cracking" : ""}`}>
+                    <BossFigure look={v.bossLook} place={bossPlace} clock={bossClock.current} armSweep={v.armSweep} opacity={v.bossOpacity}
+                      onArmEnd={() => { armEnd.current?.(); armEnd.current = null; }} />
+                    {v.bossInner && <div className={`u3f10-boss-inner is-${v.bossInner}`} style={{ left: bossPlace.eyeX, top: bossPlace.eyeY + 170 }} />}
+                    <div className="u3f10-boss-veil" style={{ opacity: v.bossVeil, left: bossPlace.eyeX, top: bossPlace.eyeY + 120 }} />
+                  </div>
                   {v.fx.filter((f) => f.layer === "boss").map((f) => <FxSprite key={f.id} fx={f} />)}
                   {v.scene === "field" && <MapImg layer={bf.mid} />}
                   {v.scene === "field" && (
-                    <div className={`u3f10-formation ${v.formationUp ? "is-up" : ""}`} style={{ transitionDuration: `${v.formationMs}ms` }}>
-                      <MapImg layer={bf.ground} />
-                      {v.finalBeam !== "none" && <FinalBeam state={v.finalBeam} onStartEnd={() => patch({ finalBeam: "loop" })} />}
-                      <PartyFormation feetY={1075} action={v.action} hopeGlow={v.hope}
+                    <div className={`u3f10-formation ${v.formationUp ? "is-up" : ""} ${v.formationDown ? "is-lowered" : ""}`} style={{ transitionDuration: `${v.formationMs || 650}ms` }}>
+                      <MapImg layer={bf.ground} fit={FLOOR10_FIELD.ground.scale} />
+                      {v.barrier !== "none" && <BarrierVfx state={v.barrier} k={v.barrierKey} />}
+                      {v.finalBeam !== "none" && <FinalBeam state={v.finalBeam} pulse={v.finalPulse} bright={v.finalBright} onStartEnd={() => patch({ finalBeam: "loop" })} />}
+                      <PartyFormation action={v.action} hopeGlow={v.hope} powerUp={v.powerUp}
                         onSkillFrame={(ally, index) => { if (pendingSkill.current?.ally === ally) pendingSkill.current.onFrame(index); }}
                         onSkillEnd={(ally) => { if (pendingSkill.current?.ally === ally) pendingSkill.current.onEnd(); }} />
                     </div>
                   )}
                   {v.fx.filter((f) => f.layer === "field").map((f) => <FxSprite key={f.id} fx={f} />)}
                 </div>
+                {v.dark > 0 && <div className="u3f10-dark" style={{ opacity: v.dark * 0.55 }} />}
+                {v.hopeDescend && <div className="u3f10-hope-descend"><div className="u3f10-shafts" /><div className="u3f10-motes" /></div>}
+                {v.flashback && <img key={v.flashback.key} className="u3f10-flashback" src={v.flashback.src} alt="" />}
+                {v.memory && <img key={v.memory.key} className="u3f10-memory" src={v.memory.src} alt="" />}
                 {v.fx.filter((f) => f.layer === "screen").map((f) => <FxSprite key={f.id} fx={f} />)}
                 {v.burst > 0 && <div className="u3f10-burst" key={`burst-${v.burst}`} />}
               </div>
             )}
             {v.scene === "white" && <Floor10WhiteSpace view={v.white} choiceText={UNIT3_FLOOR10_WHITE_CHOICE} onChoice={answerWhiteChoice} />}
           </div>
-          {v.slice && <BeamSlice key={v.slice.key} stage={stageRef} onDone={() => patch({ slice: null })} />}
-          {v.weapon && field && <div className={`u3f10-weapon ${v.swing ? "is-swing" : ""}`} key={`w-${v.swing}-${v.recoil}`} data-recoil={v.recoil}
-            style={{ backgroundImage: `url(${weaponTexture})` }} />}
+          {v.cut && <BeamCut key={v.cut.key} stage={stageRef} onDone={() => { patch({ cut: null }); cutDone.current?.(); cutDone.current = null; }} />}
         </div>
+        <WeaponHud ref={weaponRef} weaponId={equippedWeaponId} visible={v.weapon && field} />
         {v.scene === "ending" && v.ending && <Floor10EndingScene ending={v.ending} playerName={playerName} viewScale={viewScale} sfx={sfx} bgm={bgm} onDone={finishEnding} />}
         {/* ---------------- screen overlays (not scaled) */}
         {v.redEdge > 0 && <div className="u3f10-red-edge" key={`red-${v.redEdge}`} />}
@@ -935,12 +1226,15 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
         {ui === "final" && (
           <div className="u3f10-final-input" data-testid="u3f10-final" role="button" tabIndex={0}
             onPointerDown={(e) => { e.preventDefault(); onFinalInput("down"); }} onPointerUp={() => onFinalInput("up")} onPointerLeave={() => onFinalInput("up")} onPointerCancel={() => onFinalInput("up")}>
-            <div className={`u3f10-hope-gauge ${hopeScore === 0 ? "is-empty" : ""}`} data-testid="u3f10-hope-gauge">
+            <div className={`u3f10-hope-gauge ${hopeScore === 0 ? "is-empty" : ""} ${v.finalPulse ? `is-pulse-${v.finalPulse % 2}` : ""}`} data-testid="u3f10-hope-gauge">
               <b>{UNIT3_FLOOR10_TEXTS.hopeLabel}</b>
-              <div className="u3f10-hope-track"><div className="u3f10-hope-fill" style={{ height: `${(hopeScore / 90) * 100}%` }} /><div className="u3f10-hope-progress" style={{ height: `${finalProgress * 100}%` }} /></div>
-              <strong>{hopeScore} / 90</strong>
+              <div className="u3f10-hope-track">
+                <div className="u3f10-hope-fill" style={{ height: `${(gaugeValue / 90) * 100}%` }} />
+                {v.finalPulse > 0 && <span className="u3f10-hope-spark" key={v.finalPulse} />}
+              </div>
+              <strong>{gaugeValue} / 90</strong>
             </div>
-            <p className="u3f10-final-hint">{UNIT3_FLOOR10_TEXTS.finalHint}</p>
+            <p className={`u3f10-final-hint ${finalProgress >= 1 ? "is-done" : ""}`}>{UNIT3_FLOOR10_TEXTS.finalHint}</p>
           </div>
         )}
         {ui === "gameover" && (
@@ -960,34 +1254,73 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   );
 }
 
-/** Blue_White_Beam Start (once) → Loop (repeats) → End; the hit point (960, 540) is the boss's eye in the final framing. */
-function FinalBeam({ state, onStartEnd }: { state: "start" | "loop" | "end"; onStartEnd: () => void }) {
+/** Giant_Barrier: Start (once) → Loop; partial = Break (crack → shatter); direct = Break from its shatter frames. */
+function BarrierVfx({ state, k }: { state: Barrier; k: number }) {
+  const { x, y, scale } = FLOOR10_BARRIER;
+  if (state === "start") return <FxSprite key={`bs-${k}`} fx={{ id: -2, sheet: FLOOR10_SHEETS["vfx/barrier-start"], x, y, scale, layer: "screen", className: "u3f10-barrier" }} />;
+  if (state === "loop" || state === "hold") return <div className={`u3f10-barrier-hold ${state === "hold" ? "is-fading" : ""}`}><FxSprite key={`bl-${k}`} fx={{ id: -3, sheet: FLOOR10_SHEETS["vfx/barrier-loop"], x, y, scale, layer: "screen", loop: true, className: "u3f10-barrier" }} /></div>;
+  if (state === "break") return <FxSprite key={`bb-${k}`} fx={{ id: -4, sheet: FLOOR10_SHEETS["vfx/barrier-break"], x, y, scale, layer: "screen", className: "u3f10-barrier" }} />;
+  return <FxSprite key={`bx-${k}`} fx={{ id: -5, sheet: FLOOR10_SHEETS["vfx/barrier-break"], x, y, scale, layer: "screen", range: [19, 35], className: "u3f10-barrier" }} />;
+}
+
+/** Blue_White_Beam Start (once) → Loop → End; the hit point (240, 135) on the boss's eye, rising from the party. */
+function FinalBeam({ state, pulse, bright, onStartEnd }: { state: "start" | "loop" | "end"; pulse: number; bright: boolean; onStartEnd: () => void }) {
   const sheet = state === "start" ? FLOOR10_SHEETS["vfx/blue-beam-start"] : state === "loop" ? FLOOR10_SHEETS["vfx/blue-beam-loop"] : FLOOR10_SHEETS["vfx/blue-beam-end"];
-  // the sheet's hit point (240, 135) goes on the boss's eye (× 5: the muzzle at the bottom edge ends at y ≈ 1005,
-  // behind the six companions — the beam rises from the party, over the ground)
-  const hit = 5;
-  return <div className="u3f10-final-beam" data-beam={state}>
-    <FxSprite key={state} fx={{ id: 0, sheet, x: BOSS_PLACE.eyeX, y: BOSS_PLACE.eyeY, anchor: [240, 135], scale: hit, layer: "screen", loop: state === "loop", onEnd: state === "start" ? onStartEnd : undefined }} />
+  const eye = FLOOR10_FIELD.boss.p2;
+  return <div className={`u3f10-final-beam ${bright ? "is-bright" : ""} ${pulse ? `is-pulse-${pulse % 2}` : ""}`} data-beam={state}>
+    <FxSprite key={state} fx={{ id: 0, sheet, x: eye.eyeX, y: eye.eyeY, anchor: [240, 135], scale: 5, layer: "screen", loop: state === "loop", onEnd: state === "start" ? onStartEnd : undefined }} />
+    {pulse > 0 && <span className="u3f10-final-hit" key={pulse} style={{ left: eye.eyeX, top: eye.eyeY + 40 }} />}
   </div>;
 }
 
-/** The eye beam's cut: the captured screen splits along the cut line, slides apart and comes back (≈ 0.5 s). */
-function BeamSlice({ stage, onDone }: { stage: React.RefObject<HTMLDivElement | null>; onDone: () => void }) {
+/**
+ * The eye beam's cut: the captured screen splits into bands along the beam line (Violet_Eye_Beam_Sweep_Burst cut,
+ * (0, 324) → (959, 216) on 960 × 540, ×2, placed on the eye), slides apart (0.15 s), HOLDS still (1.5 s), comes back
+ * (0.4 s). Rendering only (no JS pause); the canvas pieces are released at the end.
+ */
+function BeamCut({ stage, onDone }: { stage: React.RefObject<HTMLDivElement | null>; onDone: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const host = ref.current;
     const root = stage.current;
     if (!host || !root) { onDone(); return; }
-    const capture = captureFloor10Stage(root, { exclude: ".u3f10-hud" });
-    const url = capture.toDataURL("image/jpeg", 0.85);
+    const capture = captureFloor10Stage(root, { exclude: ".u3f10-cutting" });
+    const T = FLOOR10_TIMING.beamCut;
+    // the line in stage px: eye (960, 300) ↔ sheet eye (480, 135) ×2 → offset (0, 30)
+    const p0 = { x: 0, y: 324 * 2 + 30 }; const p1 = { x: 1920, y: 216 * 2 + 30 };
+    const offsets = [-150, -50, 50, 150];
+    const shifts = [-26, 18, -14, 24, -20];
+    const W = capture.width; const H = capture.height; const k = W / 1920;
+    const canvases: HTMLCanvasElement[] = [];
+    for (let i = 0; i <= offsets.length; i += 1) {
+      const top = i === 0 ? null : offsets[i - 1]; const bottom = i === offsets.length ? null : offsets[i];
+      const c = document.createElement("canvas");
+      c.width = W; c.height = H; c.className = "u3f10-cut-band";
+      const ctx = c.getContext("2d")!;
+      ctx.beginPath();
+      const yA = (o: number | null, x: number) => (o === null ? (x === 0 ? (top === null ? -10 : H + 10) : 0) : 0);
+      void yA;
+      const line = (o: number) => [{ x: 0, y: (p0.y + o) * k }, { x: W, y: (p1.y + o) * k }];
+      const up = top === null ? [{ x: 0, y: -10 }, { x: W, y: -10 }] : line(top);
+      const down = bottom === null ? [{ x: 0, y: H + 10 }, { x: W, y: H + 10 }] : line(bottom);
+      ctx.moveTo(up[0].x, up[0].y); ctx.lineTo(up[1].x, up[1].y); ctx.lineTo(down[1].x, down[1].y); ctx.lineTo(down[0].x, down[0].y); ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(capture, 0, 0);
+      // a thin bright edge on the cut
+      ctx.strokeStyle = "rgba(230,190,255,0.8)"; ctx.lineWidth = 2 * k; ctx.stroke();
+      const dx = shifts[i]; const len = Math.hypot(1920, p1.y - p0.y);
+      const ux = 1920 / len; const uy = (p1.y - p0.y) / len;
+      c.style.setProperty("--dx", `${dx * ux}px`); c.style.setProperty("--dy", `${dx * uy}px`);
+      c.style.animationDuration = `${(T.out + T.hold + T.back) * 1000}ms`;
+      host.appendChild(c);
+      canvases.push(c);
+    }
     capture.width = 0; capture.height = 0;
-    host.style.setProperty("--slice-url", `url(${url})`);
-    const timer = window.setTimeout(onDone, 620);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(onDone, (T.out + T.hold + T.back) * 1000);
+    return () => { window.clearTimeout(timer); canvases.forEach((c) => { c.remove(); c.width = 0; c.height = 0; }); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // cut line of Violet_Eye_Beam_Sweep_Burst in screen space: (0, 324)→(959, 216) on 960×540, ×2, shifted to the eye
-  return <div className="u3f10-slice" ref={ref} aria-hidden="true"><div className="is-top" /><div className="is-bottom" /></div>;
+  return <div className="u3f10-cut u3f10-cutting" ref={ref} aria-hidden="true" />;
 }
 
-export { FLOOR10_STANDINGS };
+export { bossIdleSheet };

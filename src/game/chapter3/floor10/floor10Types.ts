@@ -12,7 +12,8 @@ export type Floor10Sheet = {
 
 /** page + cell of a frame index */
 export function locateFrame(sheet: Floor10Sheet, index: number): { page: Floor10SheetPage; col: number; row: number } {
-  let i = Math.max(0, Math.min(sheet.frames - 1, index));
+  const total = sheet.pages.reduce((sum, page) => sum + page.frames, 0);
+  let i = Math.max(0, Math.min(total - 1, index + Number(sheet.meta.sliceFrom ?? 0)));
   for (const page of sheet.pages) {
     if (i < page.frames) return { page, col: i % page.cols, row: Math.floor(i / page.cols) };
     i -= page.frames;

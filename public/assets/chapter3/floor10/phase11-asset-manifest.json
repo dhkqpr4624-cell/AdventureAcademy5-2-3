@@ -239,10 +239,10 @@
   ],
   "fps": 8,
   "loop": true,
-  "foot": 425,
-  "cx": 237.5,
+  "foot": 424,
+  "cx": 209.5,
   "bodyH": 401,
-  "displayScale": 1.0
+  "displayScale": 1
  },
  "party/aron-skill": {
   "frameW": 443,
@@ -258,10 +258,10 @@
   ],
   "fps": 12,
   "loop": false,
-  "foot": 401,
-  "cx": 224.5,
+  "foot": 398,
+  "cx": 202.0,
   "bodyH": 361,
-  "displayScale": 1.0
+  "displayScale": 1
  },
  "party/kaiden-idle": {
   "frameW": 443,
@@ -277,10 +277,10 @@
   ],
   "fps": 8,
   "loop": true,
-  "foot": 431,
-  "cx": 237.5,
+  "foot": 428,
+  "cx": 223.0,
   "bodyH": 409,
-  "displayScale": 1.0
+  "displayScale": 1
  },
  "party/kaiden-skill": {
   "frameW": 443,
@@ -297,9 +297,9 @@
   "fps": 12,
   "loop": false,
   "foot": 414,
-  "cx": 240.5,
+  "cx": 199.0,
   "bodyH": 391,
-  "displayScale": 1.0
+  "displayScale": 1
  },
  "party/luna-idle": {
   "frameW": 443,
@@ -316,9 +316,9 @@
   "fps": 8,
   "loop": true,
   "foot": 424,
-  "cx": 226.0,
+  "cx": 206.0,
   "bodyH": 402,
-  "displayScale": 1.0
+  "displayScale": 1
  },
  "party/luna-skill": {
   "frameW": 443,
@@ -334,10 +334,10 @@
   ],
   "fps": 12,
   "loop": false,
-  "foot": 406,
-  "cx": 189.0,
+  "foot": 404,
+  "cx": 178.0,
   "bodyH": 381,
-  "displayScale": 1.0
+  "displayScale": 1
  },
  "party/kapp-idle": {
   "frameW": 443,
@@ -354,9 +354,9 @@
   "fps": 8,
   "loop": true,
   "foot": 430,
-  "cx": 254.0,
+  "cx": 242.5,
   "bodyH": 414,
-  "displayScale": 1.0
+  "displayScale": 1
  },
  "party/kapp-skill": {
   "frameW": 443,
@@ -373,9 +373,9 @@
   "fps": 12,
   "loop": false,
   "foot": 419,
-  "cx": 231.5,
+  "cx": 228.5,
   "bodyH": 393,
-  "displayScale": 1.0
+  "displayScale": 1
  },
  "party/theo-idle": {
   "frameW": 443,
@@ -391,10 +391,10 @@
   ],
   "fps": 8,
   "loop": true,
-  "foot": 426,
-  "cx": 223.0,
+  "foot": 424,
+  "cx": 215.0,
   "bodyH": 406,
-  "displayScale": 1.0
+  "displayScale": 1
  },
  "party/theo-skill": {
   "frameW": 362,
@@ -410,10 +410,10 @@
   ],
   "fps": 12,
   "loop": false,
-  "foot": 362,
-  "cx": 191.5,
+  "foot": 345,
+  "cx": 182.5,
   "bodyH": 328,
-  "displayScale": 1.22376
+  "displayScale": 1
  },
  "party/deneb-idle": {
   "frameW": 443,
@@ -430,9 +430,9 @@
   "fps": 8,
   "loop": true,
   "foot": 423,
-  "cx": 211.0,
+  "cx": 214.5,
   "bodyH": 422,
-  "displayScale": 1.0
+  "displayScale": 1
  },
  "party/deneb-skill": {
   "frameW": 443,
@@ -449,9 +449,9 @@
   "fps": 12,
   "loop": false,
   "foot": 428,
-  "cx": 202.5,
+  "cx": 222.0,
   "bodyH": 422,
-  "displayScale": 1.0
+  "displayScale": 1
  },
  "boss/clawed-idle": {
   "frameW": 713,

@@ -50,6 +50,33 @@ export const FLOOR10_CONFIG = {
   },
 } as const;
 
+/**
+ * Phase 11 hotfix 1 · presentation timings (ms). One place for every wait of the battle / transitions; damage is
+ * still applied on the VFX hit frames, so these change the pacing only (never the balance).
+ */
+export const FLOOR10_TIMING = {
+  turn: {
+    /** after the answer's explanation, before the weapon swing */
+    beforePlayerAttack: 350,
+    /** player attack finished → the companion's attack */
+    playerToAlly: 1500,
+    /** companion attack finished → the barrier (magic circle) starts */
+    allyToBarrier: 450,
+    /** barrier formed (start done, loop running) → the boss attack */
+    barrierHold: 2500,
+    /** after the impact: barrier holds / breaks, damage shown, VFX cleared */
+    afterImpact: 1100,
+    /** wrong answer: the self hit is shown before the companion attacks */
+    afterWrongHit: 900,
+  },
+  /** the screen-shatter transition (s): crack grows, then its glow rises for 2 s, then the break */
+  shatter: { freeze: 0.25, crackGrow: 0.9, glow: 2.0, breakDuration: 0.85 },
+  /** the eye-beam cut: out (s), hold (s), back (s) */
+  beamCut: { out: 0.15, hold: 1.5, back: 0.4 },
+  /** subtitles without a voice file: shown for base + per-character ms */
+  subtitle: { baseMs: 1500, perCharMs: 70 },
+} as const;
+
 export type Floor10Phase = 1 | 2 | 3;
 export const phaseKey = (phase: Floor10Phase) => (`p${phase}` as const);
 export const FLOOR10_TOTAL_QUESTIONS = FLOOR10_CONFIG.questions.p1 + FLOOR10_CONFIG.questions.p2 + FLOOR10_CONFIG.questions.p3;

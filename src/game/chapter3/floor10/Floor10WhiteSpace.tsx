@@ -1,65 +1,91 @@
 import { useMemo } from "react";
-import { FLOOR10_FLASHBACKS, FLOOR10_STANDINGS, partyStandingSrc } from "./floor10Assets";
+import { FLOOR10_STANDINGS, partyStandingSrc } from "./floor10Assets";
 import { Person, stageStanding } from "./Floor10Parts";
 import type { AllyId } from "./floor10Battle";
 import { PagedSprite } from "./PagedSprite";
 import { FLOOR10_SHEETS } from "./floor10Sheets.generated";
 
 /**
- * Phase 11 · the white space (code-made: white background + a faint floor line). The six companions stand with
- * vertical-flip reflections (low alpha, fading to the bottom); the souls are Silent_Shadow_Bright_Standing
- * (speaker "정체 불명의 영혼"): three first, then many; the boss silhouette flashes; 소망의 빛 adds blue light
- * shafts / particles / glow on the souls (effect layers only — no global bloom over the UI) and the flashbacks.
+ * Phase 11 (hotfix 1: the script's staging) · the white space — a code-made white room with a faint floor line.
+ * The six companions (standing PNGs, facing the souls) and every soul (Silent_Shadow_Bright_Standing; speaker
+ * 「정체 불명의 영혼」) have a weak mirror reflection (flipped, low alpha, fading downward). The camera moves along a
+ * world wider than the screen: soul 1 → soul 2 → soul 3, then zooms out over the many souls (near = sharp, far =
+ * small and faint, irregular), then frames the party with the three souls. The speaking soul is a little brighter.
+ * The player is never shown.
  */
-export type WhiteSpaceView = { shown: boolean; souls: 0 | 3; choice: boolean; swallowed: boolean; many: boolean; flash: number; hopeLight: boolean };
-export const WHITE_SPACE_INITIAL: WhiteSpaceView = { shown: false, souls: 0, choice: false, swallowed: false, many: false, flash: 0, hopeLight: false };
+export type WhiteSpaceView = {
+  shown: boolean;
+  /** souls that have appeared (1–3) */
+  souls: 0 | 1 | 2 | 3;
+  /** the soul that is speaking (brighter) */
+  speaking: 0 | 1 | 2 | null;
+  /** camera: 0 soul 1 · 1 soul 2 · 2 soul 3 · 3 wide (many) · 4 party + the three souls */
+  camX: 0 | 1 | 2 | 3 | 4;
+  many: boolean;
+  flash: number;
+  choice: boolean;
+  /** black energy rises, the souls flicker */
+  unstable: boolean;
+  /** the companions reach out */
+  reach: boolean;
+};
+export const WHITE_SPACE_INITIAL: WhiteSpaceView = { shown: false, souls: 0, speaking: null, camX: 0, many: false, flash: 0, choice: false, unstable: false, reach: false };
 
-const FLOOR_Y = 760;
+const FLOOR_Y = 800;
 const PARTY: { ally: AllyId; x: number }[] = [
-  { ally: "theo", x: 300 }, { ally: "aron", x: 450 }, { ally: "kapp", x: 600 }, { ally: "deneb", x: 750 }, { ally: "kaiden", x: 900 }, { ally: "luna", x: 1050 },
+  { ally: "theo", x: 260 }, { ally: "aron", x: 410 }, { ally: "kapp", x: 560 }, { ally: "deneb", x: 710 }, { ally: "kaiden", x: 860 }, { ally: "luna", x: 1010 },
 ];
-const SOULS3 = [1350, 1520, 1690];
+/** the three souls along the world (x) */
+export const WHITE_SOULS_X = [1330, 1960, 2590] as const;
+const CAMERA: Record<WhiteSpaceView["camX"], { x: number; scale: number }> = {
+  0: { x: 0, scale: 1 }, 1: { x: -630, scale: 1 }, 2: { x: -1260, scale: 1 }, 3: { x: 0, scale: 0.5 }, 4: { x: 0, scale: 0.66 },
+};
 
 export function Floor10WhiteSpace({ view, choiceText, onChoice }: { view: WhiteSpaceView; choiceText: string; onChoice: () => void }) {
-  // many souls: a fixed crowd spread over the back (deterministic)
-  const crowd = useMemo(() => Array.from({ length: 34 }, (_, i) => {
-    const row = i % 3;
-    return { x: 120 + ((i * 173) % 1700), feet: FLOOR_Y - 140 - row * 70, h: 170 - row * 30, delay: (i * 97) % 1400 };
-  }), []);
+  // the many souls: a fixed, irregular crowd over the whole world (deterministic), far ones small and faint
+  const crowd = useMemo(() => {
+    let seed = 41;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    return Array.from({ length: 46 }, () => {
+      const depth = rnd();
+      return { x: 80 + rnd() * 3700, feet: FLOOR_Y - 40 - depth * 260, h: 250 - depth * 150, alpha: 0.85 - depth * 0.55, blur: depth * 2.2, delay: Math.round(rnd() * 2600) };
+    }).sort((a, b) => a.feet - b.feet);
+  }, []);
   const soul = FLOOR10_STANDINGS.soul;
+  const cam = CAMERA[view.camX];
   return (
-    <div className={`u3f10-white ${view.hopeLight ? "is-hope" : ""}`} data-testid="u3f10-white">
-      <div className="u3f10-white-floor" style={{ top: FLOOR_Y }} />
-      {view.many && <div className="u3f10-white-crowd">
-        {crowd.map((c, i) => <Person key={i} standing={soul} x={c.x} feetY={c.feet} visibleH={c.h} className="u3f10-soul is-crowd" style={{ animationDelay: `${c.delay}ms` }} />)}
-      </div>}
-      {PARTY.map(({ ally, x }) => {
-        const st = partyStandingSrc(ally, "R");
-        const standing = stageStanding(st.src, st.frameW, st.frameH, st.foot, st.cx, st.head);
-        return (
-          <div key={ally} className="u3f10-white-member">
-            <Person standing={standing} flip={st.flip} x={x} feetY={FLOOR_Y} visibleH={ally === "deneb" ? 268 : 250} />
-            <Person standing={standing} flip={st.flip} x={x} feetY={FLOOR_Y} visibleH={ally === "deneb" ? 268 : 250} className="u3f10-reflection" />
+    <div className={`u3f10-white ${view.unstable ? "is-unstable" : ""}`} data-testid="u3f10-white" data-cam={view.camX}>
+      <div className="u3f10-white-world" style={{ transform: `translateX(${cam.x * cam.scale}px) scale(${cam.scale})` }}>
+        <div className="u3f10-white-floor" style={{ top: FLOOR_Y }} />
+        {view.many && <div className="u3f10-white-crowd">
+          {crowd.map((c, i) => (
+            <div key={i} className="u3f10-white-member is-crowd" style={{ animationDelay: `${c.delay}ms`, ["--a" as string]: c.alpha, filter: c.blur > 0.4 ? `blur(${c.blur.toFixed(1)}px)` : undefined }}>
+              <Person standing={soul} x={c.x} feetY={c.feet} visibleH={c.h} className="u3f10-soul" />
+              <Person standing={soul} x={c.x} feetY={c.feet} visibleH={c.h} className="u3f10-soul u3f10-reflection" />
+            </div>
+          ))}
+        </div>}
+        {PARTY.map(({ ally, x }) => {
+          const st = partyStandingSrc(ally, "R");
+          const standing = stageStanding(st.src, st.frameW, st.frameH, st.foot, st.cx, st.head);
+          const h = ally === "deneb" ? 268 : 250;
+          return (
+            <div key={ally} className={`u3f10-white-member is-party ${view.reach ? "is-reaching" : ""}`}>
+              <Person standing={standing} flip={st.flip} x={x} feetY={FLOOR_Y} visibleH={h} />
+              <Person standing={standing} flip={st.flip} x={x} feetY={FLOOR_Y} visibleH={h} className="u3f10-reflection" />
+            </div>
+          );
+        })}
+        {WHITE_SOULS_X.slice(0, view.souls).map((x, i) => (
+          <div key={x} className={`u3f10-white-member is-soul ${view.speaking === i ? "is-speaking" : ""}`}>
+            <Person standing={soul} x={x} feetY={FLOOR_Y} visibleH={262} flip className="u3f10-soul" />
+            <Person standing={soul} x={x} feetY={FLOOR_Y} visibleH={262} flip className="u3f10-soul u3f10-reflection" />
           </div>
-        );
-      })}
-      {view.souls === 3 && SOULS3.map((x, i) => (
-        <div key={x} className={`u3f10-white-member ${view.swallowed ? "is-swallowed" : ""}`} style={{ transitionDelay: `${i * 180}ms` }}>
-          <Person standing={soul} x={x} feetY={FLOOR_Y} visibleH={262} flip className="u3f10-soul" />
-          <Person standing={soul} x={x} feetY={FLOOR_Y} visibleH={262} flip className="u3f10-soul u3f10-reflection" />
-        </div>
-      ))}
+        ))}
+        {view.unstable && <div className="u3f10-white-dark" style={{ top: FLOOR_Y - 220 }} />}
+      </div>
       {view.flash > 0 && <div className="u3f10-silhouette" key={view.flash} aria-hidden="true">
         <PagedSprite sheet={FLOOR10_SHEETS["boss/clawed-idle"]} scale={2.4} holdFrame={0} className="u3f10-abs" style={{ left: 960 - 355 * 2.4, top: 330 - 196.5 * 2.4 }} />
-      </div>}
-      {view.hopeLight && <div className="u3f10-hope-light">
-        <div className="u3f10-shafts" />
-        <div className="u3f10-motes" />
-        <div className="u3f10-flashbacks">
-          {[FLOOR10_FLASHBACKS.sharing, FLOOR10_FLASHBACKS.classroom, FLOOR10_FLASHBACKS.familyName].map((src, i) => (
-            <img key={src} src={src} alt="" style={{ animationDelay: `${i * 1.6}s` }} />
-          ))}
-        </div>
       </div>}
       {view.choice && (
         <div className="u3f10-white-choice">

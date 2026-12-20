@@ -1,1 +1,5 @@
-public/assets/chapter3/floor7/standing/silent-figure.png
+# removed (replaced by the supplied hotfix SFX)
+public/assets/audio/sfx/unit3-f10/beam-sweep.mp3
+public/assets/audio/sfx/unit3-f10/blue-beam-start.mp3
+public/assets/audio/sfx/unit3-f10/burst-chain.mp3
+public/assets/audio/sfx/unit3-f10/claw-sweep.mp3

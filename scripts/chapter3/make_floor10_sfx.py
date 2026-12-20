@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase 11 · procedural SFX for Floor 10 that were not supplied (request: "제공하지 않은 효과음은 직접 제작").
+"""Phase 11 · procedural SFX (hotfix 1: claw / beam sweep / burst chain / hope-beam start now use the supplied files) for Floor 10 that were not supplied (request: "제공하지 않은 효과음은 직접 제작").
 
     python3 -I scripts/chapter3/make_floor10_sfx.py public/assets/audio/sfx/unit3-f10
 
@@ -349,11 +349,8 @@ def lullaby():
     return reverb(out, 1.8, 0.35)
 
 
-save("claw-sweep.mp3", claw_sweep())
 save("eye-charge.mp3", eye_charge())
-save("beam-sweep.mp3", beam_sweep())
 save("burst.mp3", burst())
-save("burst-chain.mp3", burst_chain())
 save("barrier-break.mp3", barrier_break())
 save("barrier-hum-loop.wav", barrier_hum())
 save("skill-kapp.mp3", sword_swing())
@@ -363,7 +360,6 @@ save("skill-theo.mp3", ice())
 save("skill-deneb.mp3", light_magic())
 save("deneb-cast.mp3", magic_circle())
 save("skill-aron.mp3", eagle_dive())
-save("blue-beam-start.mp3", blue_beam_start())
 save("blue-beam-loop.wav", blue_beam_loop())
 save("blue-pulse.mp3", blue_pulse())
 save("blue-beam-end.mp3", blue_beam_end())

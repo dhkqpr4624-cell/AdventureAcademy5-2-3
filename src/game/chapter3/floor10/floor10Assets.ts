@@ -89,14 +89,19 @@ export const partyHitSheet = (ally: AllyId): Floor10Sheet => FLOOR10_SHEETS[`vfx
 /** any sheet by id, typed loosely (meta read as unknown values) */
 export const sheet = (id: keyof typeof FLOOR10_SHEETS): Floor10Sheet => FLOOR10_SHEETS[id];
 
-/** Earlier floors' illustrations reused for the 소망의 빛 flashbacks and the A / B credits. */
+/**
+ * Earlier floors' illustrations reused for 소망의 빛 / the P3 memories / the P2 afterimage (no file of the script's
+ * names exists; the closest supplied scene of each is used — see the hotfix report).
+ */
 export const FLOOR10_FLASHBACKS = {
-  /** food shared with returning compatriots (Floor 7) */
-  sharing: `${BASE}assets/chapter3/floor7/illust/returning-compatriots-relief.png`,
-  /** the Korean-language classroom after liberation (Floor 7) */
+  /** 「서로 식량을 나누던 사람들」 → Floor 5 청산리: villagers handing food to the independence army */
+  sharing: `${BASE}assets/chapter3/floor5/illust/cheongsan-supply.png`,
+  /** 「우리말로 공부하던 아이들」 → Floor 7 우리말 교실 */
   classroom: `${BASE}assets/chapter3/floor7/illust/korean-classroom.png`,
-  /** a family keeping its own family name (Floor 6) */
+  /** 「가족의 이름을 적던 사람들」 → Floor 6 the family with its name ledger (closest; no exact scene was supplied) */
   familyName: `${BASE}assets/chapter3/floor6/illust/name-change-family.png`,
+  /** 「이름이 지워진 보급 기록」 → Floor 5 record */
+  records: `${BASE}assets/chapter3/floor5/records/name-erased-record.png`,
 } as const;
 export const FLOOR10_CREDIT_ILLUSTRATIONS: readonly string[] = [
   `${BASE}assets/chapter3/floor1/illust/street-1905.png`,
@@ -126,12 +131,16 @@ export const FLOOR10_SFX = {
   rumble: { url: `${BASE}assets/audio/sfx/unit3-f4/heavy-rumble.wav`, level: 0.42 },
   impact: { url: `${BASE}assets/audio/sfx/unit3-f4/heavy-impact.wav`, level: 0.45 },
   barrierStart: { url: `${BASE}assets/audio/sfx/barrier-spawn.wav`, level: 0.35 },
+  // supplied with hotfix 1 (unprocessed files; levels from their loudness: ebur128 −28 / −27 / −13.3 / −31 / −14.9 LUFS)
+  claw: { url: `${SFX}boss-claw.wav`, level: 0.75 },
+  debrisImpact: { url: `${SFX}boss-debris-impact.wav`, level: 0.7 },
+  beamSweep: { url: `${SFX}boss-beam-sweep.mp3`, level: 0.16 },
+  beamBurst: { url: `${SFX}boss-beam-burst.wav`, level: 1 },
+  hopeBeamStart: { url: `${SFX}hope-beam-start.mp3`, level: 0.2 },
   // made for Phase 11 (scripts/chapter3/make_floor10_sfx.py)
-  clawSweep: { url: `${SFX}claw-sweep.mp3`, level: 0.5 },
   eyeCharge: { url: `${SFX}eye-charge.mp3`, level: 0.45 },
-  beamSweep: { url: `${SFX}beam-sweep.mp3`, level: 0.5 },
   burst: { url: `${SFX}burst.mp3`, level: 0.5 },
-  burstChain: { url: `${SFX}burst-chain.mp3`, level: 0.5 },
+  /** kept, but not played on Floor 10 (hotfix 1: no barrier-break SFX) */
   barrierBreak: { url: `${SFX}barrier-break.mp3`, level: 0.5 },
   barrierHum: { url: `${SFX}barrier-hum-loop.wav`, level: 0.18 },
   skillAron: { url: `${SFX}skill-aron.mp3`, level: 0.45 },
@@ -141,7 +150,6 @@ export const FLOOR10_SFX = {
   skillTheo: { url: `${SFX}skill-theo.mp3`, level: 0.45 },
   skillDeneb: { url: `${SFX}skill-deneb.mp3`, level: 0.45 },
   denebCast: { url: `${SFX}deneb-cast.mp3`, level: 0.4 },
-  blueBeamStart: { url: `${SFX}blue-beam-start.mp3`, level: 0.5 },
   blueBeamLoop: { url: `${SFX}blue-beam-loop.wav`, level: 0.3 },
   bluePulse: { url: `${SFX}blue-pulse.mp3`, level: 0.32 },
   blueBeamEnd: { url: `${SFX}blue-beam-end.mp3`, level: 0.45 },

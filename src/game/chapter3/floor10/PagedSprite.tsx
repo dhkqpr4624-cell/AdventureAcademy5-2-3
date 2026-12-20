@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { locateFrame, type Floor10Sheet } from "./floor10Types";
 
 /**
@@ -9,13 +9,15 @@ import { locateFrame, type Floor10Sheet } from "./floor10Types";
  * for hit frames. Page layers carry data-cap so the screen capture redraws exactly the visible cell.
  */
 export function PagedSprite({ sheet, scale, loop = sheet.loop, fps = sheet.fps, paused = false, flip = false, startFrame = 0, holdFrame, hideAtEnd = false,
-  clockStart, onEnd, onFrame, className = "", style }: {
+  clockStart, playKey, onEnd, onFrame, className = "", style }: {
   sheet: Floor10Sheet; scale: number; loop?: boolean; fps?: number; paused?: boolean; flip?: boolean; startFrame?: number;
   /** show this frame only (no animation) */
   holdFrame?: number;
   hideAtEnd?: boolean;
   /** shared clock (performance.now() origin): sprites with the same origin show the same frame (layer swaps stay in sync) */
   clockStart?: number;
+  /** Phase 11 hotfix 1: a new value restarts a one-shot on the SAME element (no remount → no reload / blink) */
+  playKey?: number | string;
   onEnd?: () => void; onFrame?: (index: number) => void; className?: string; style?: React.CSSProperties;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -28,7 +30,8 @@ export function PagedSprite({ sheet, scale, loop = sheet.loop, fps = sheet.fps, 
   const w = sheet.frameW * scale;
   const h = sheet.frameH * scale;
 
-  useEffect(() => {
+  // layout effect: the first frame is positioned before the browser paints (a sheet switch never shows a stale cell)
+  useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
     const layers = Array.from(element.children) as HTMLDivElement[];
@@ -38,6 +41,7 @@ export function PagedSprite({ sheet, scale, loop = sheet.loop, fps = sheet.fps, 
     let ended = false;
     let last = performance.now();
     let elapsed = startFrame * (1000 / fps);
+    element.style.visibility = "";
     const draw = (index: number) => {
       if (index === shown) return;
       shown = index;
@@ -76,7 +80,7 @@ export function PagedSprite({ sheet, scale, loop = sheet.loop, fps = sheet.fps, 
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [sheet, w, h, loop, fps, startFrame, holdFrame, hideAtEnd, clockStart]);
+  }, [sheet, w, h, loop, fps, startFrame, holdFrame, hideAtEnd, clockStart, playKey]);
 
   return (
     <div ref={ref} data-flip={flip ? "1" : undefined} className={`u3f10-sprite ${className}`}

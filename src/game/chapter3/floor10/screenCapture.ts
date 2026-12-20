@@ -2,7 +2,7 @@
  * Phase 11 · redraws what is on screen into a canvas (for the Screen Shatter transition and the beam cut).
  *
  * The Floor 10 scenes are built only from images: every drawn element carries `data-cap` — `img` (an <img>) or
- * `sprite` (a div whose background is a sprite sheet / layer). The capture walks them in document order (the
+ * `sprite` (a div whose background is a sprite sheet / layer) or `canvas` (a canvas layer, e.g. the fog). The capture walks them in document order (the
  * scenes are written back-to-front), takes each one's on-screen box (getBoundingClientRect: CSS transforms,
  * zoom and camera included), its effective opacity and, for sprites, the background cell, and draws them at the
  * same place — so the canvas shows the real current frame of every layer, person, boss and VFX.
@@ -73,8 +73,21 @@ export function captureFloor10Stage(root: HTMLElement, options: { pixelRatio?: n
     ctx.globalAlpha = Math.min(1, opacity);
     if (element.dataset.flip === "1" || (element.parentElement as HTMLElement | null)?.dataset.flip === "1") { ctx.translate(x * 2 + rect.width, 0); ctx.scale(-1, 1); }
     try {
-      if (element instanceof HTMLImageElement) {
-        if (element.complete && element.naturalWidth) ctx.drawImage(element, x, y, rect.width, rect.height);
+      if (element instanceof HTMLCanvasElement) {
+        // hotfix 1: canvas-drawn layers (the fog) are captured too, so the shatter shows exactly what was on screen
+        if (element.width && element.height) ctx.drawImage(element, x, y, rect.width, rect.height);
+      } else if (element instanceof HTMLImageElement) {
+        const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(element).transform);
+        const [a, b] = m ? m[1].split(",").map(Number) : [1, 0];
+        const angle = Math.atan2(b, a);
+        if (element.complete && element.naturalWidth && Math.abs(angle) > 0.001) {
+          // a rotating image (the boss halo): drawn rotated about its centre at its own size
+          const w = element.offsetWidth; const h = element.offsetHeight;
+          const k = rect.width / (w * Math.abs(Math.cos(angle)) + h * Math.abs(Math.sin(angle)));
+          ctx.translate(x + rect.width / 2, y + rect.height / 2);
+          ctx.rotate(angle);
+          ctx.drawImage(element, (-w * k) / 2, (-h * k) / 2, w * k, h * k);
+        } else if (element.complete && element.naturalWidth) ctx.drawImage(element, x, y, rect.width, rect.height);
       } else {
         const style = getComputedStyle(element);
         const url = urlOf(style.backgroundImage);

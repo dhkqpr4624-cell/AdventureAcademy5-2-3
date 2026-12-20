@@ -12,8 +12,8 @@
  ],
  "fps": 8,
  "loop": true,
- "foot": 426,
- "cx": 223.0,
+ "foot": 424,
+ "cx": 215.0,
  "bodyH": 406,
- "displayScale": 1.0
+ "displayScale": 1
 }

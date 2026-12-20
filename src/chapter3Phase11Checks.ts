@@ -232,7 +232,7 @@ export function runChapter3Phase11Checks(): void {
     assert(frames === sheet.frames, `${id}: page frames sum to the sheet`);
   }
   assert(FLOOR10_SHEETS["boss/clawed-idle"].frames === 48 && FLOOR10_SHEETS["boss/clawed-idle-no-armL"].frames === 48 && FLOOR10_SHEETS["boss/clawed-idle-no-armR"].frames === 48, "idle + arm-less variants: 48 frames each (shared clock)");
-  assert(FLOOR10_SHEETS["party/theo-skill"].frameW === 362 && Number(FLOOR10_SHEETS["party/theo-skill"].meta.displayScale) > 1.2, "Theo's skill sheet keeps its own frame size (scaled to the idle)");
+  assert(FLOOR10_SHEETS["party/theo-skill"].frameW === 362 && Number(FLOOR10_SHEETS["party/theo-skill"].meta.displayScale ?? 1) === 1, "Theo's skill sheet keeps its own frame size at the idle's pixel density (hotfix 1: not enlarged)");
   for (const ally of FLOOR10_ALLIES) assert(FLOOR10_SHEETS[`party/${ally}-idle`] && FLOOR10_SHEETS[`party/${ally}-skill`] && FLOOR10_SHEETS[`vfx/skill-${ally}`], `${ally}: idle / skill / hit sheets`);
   for (const id of ["unit3-boss12", "unit3-boss3", "unit3-ending-credit", "unit3-epilogue"] as const) assert(BGM_URLS[id] && BGM_LOOP_REGIONS[id], `${id} registered with a loop region`);
   assert(C.bgm.whiteSpaceLoop[1] === 13 && C.bgm.phase3StartAt === 50, "white space 0–13 s loop, 소망의 빛 from 50 s");

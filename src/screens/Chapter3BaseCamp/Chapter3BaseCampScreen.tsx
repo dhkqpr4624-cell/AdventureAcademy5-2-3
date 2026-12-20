@@ -97,7 +97,7 @@ import {
   UNIT3_FLOOR10_ACHIEVEMENTS, UNIT3_FLOOR10_ID, UNIT3_FLOOR10_QUEST_TITLE, UNIT3_FLOOR10_TITLE, FLOOR10_ENDING_ORDER,
   acceptUnit3Floor10Quest, getUnit3Floor10EndingsSeen, getUnit3Floor10QuestPhase,
 } from "../../game/chapter3/unit3Floor10";
-import { UNIT3_FLOOR10_DEPART_CHECKPOINT, UNIT3_FLOOR10_QUEST_ACCEPTED_CHECKPOINT, createUnit3Floor10OfferStory } from "../../data/chapter3/floor10Stories";
+import { UNIT3_FLOOR10_DEPART_CHECKPOINT, createUnit3Floor10OfferStory } from "../../data/chapter3/floor10Stories";
 import { getHopeTotal } from "../../game/hope/hopeSystem";
 import { UNIT3_FLOOR5_STAGE_ID } from "../../data/chapter3/floor5Stories";
 import { Unit3Floor5Stage } from "../../game/chapter3/Unit3Floor5Stage";
@@ -197,6 +197,7 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   const floor10Phase = getUnit3Floor10QuestPhase(game);
   const floor10Open = floor10Phase !== "locked";
   const departRef = useRef(false);
+  const [departFade, setDepartFade] = useState(false);
   const questGiver: "deneb" | "kaiden" | "aron" = floor10Open ? "deneb" : campFloor === UNIT3_FLOOR3_ID || campFloor === UNIT3_FLOOR9_ID ? "kaiden"
     : campFloor === UNIT3_FLOOR8_ID ? "aron" : "deneb";
 
@@ -418,9 +419,14 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
     setStory(null);
     if (!current) return;
     if (current.kind === "offer10") {
-      // ① 출발하겠습니다 → straight into Floor 10 (accepted and saved first); ② 조금 더 준비하겠습니다 → stays (accepted)
-      requestSave("questAccepted", true);
-      if (departRef.current) { departRef.current = false; onEnterDungeon(UNIT3_FLOOR10_ID); }
+      // Phase 11 hotfix 1 (script): ① 출발하겠습니다 → accepted + saved → fade out → Floor 10;
+      // ② 조금 더 준비하겠습니다 → nothing is accepted (the offer comes again later)
+      if (departRef.current) {
+        departRef.current = false;
+        requestSave("questAccepted", true);
+        setDepartFade(true);
+        window.setTimeout(() => onEnterDungeon(UNIT3_FLOOR10_ID), 800);
+      }
       return;
     }
     if (current.kind === "hopeD2") {
@@ -591,9 +597,9 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
             stageRenderers={{ [UNIT3_FLOOR5_STAGE_ID]: (phase: string) => <Unit3Floor5Stage phase={phase} /> }}
             onCheckpointReached={(_storyId, checkpointId) => {
               if (checkpointId === UNIT3_HOPE_SPOTLIGHT_END_CHECKPOINT) { hopeSpotlightRef.current = false; setHopeSpotlight(false); return; }
-              if (checkpointId === UNIT3_FLOOR10_QUEST_ACCEPTED_CHECKPOINT || checkpointId === UNIT3_FLOOR10_DEPART_CHECKPOINT) {
+              if (checkpointId === UNIT3_FLOOR10_DEPART_CHECKPOINT) {
                 updateGame((state) => acceptUnit3Floor10Quest(state));
-                if (checkpointId === UNIT3_FLOOR10_DEPART_CHECKPOINT) departRef.current = true;
+                departRef.current = true;
                 return;
               }
               if (checkpointId === UNIT3_FLOOR1_QUEST_ACCEPTED_CHECKPOINT) updateGame((state) => acceptUnit3Floor1Quest(state));
@@ -756,6 +762,7 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
       <HopeGauge ref={hope.fillRef} value={hope.shown} flashKey={hope.flashKey} gain={hope.gain} spotlight={hopeSpotlight} spotlightInstant={spotlightInstant} />
       <div ref={hope.layerRef} className="hope-fx-layer" aria-hidden="true" />
       <div className="chapter3-camp-arrival-fade" aria-hidden="true" />
+      {departFade && <div className="u3f10-depart-fade" aria-hidden="true" />}
     </main>
   );
 }
