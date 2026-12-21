@@ -10,7 +10,8 @@ import {
 import { FLOOR10_BRIGHT_SKY, FLOOR10_CREDIT_ILLUSTRATIONS, FLOOR10_MAPS, FLOOR10_STANDINGS, partyStandingSrc, type Floor10SfxId, type Floor10Standing } from "./floor10Assets";
 import { BossFigure, MapImg, Person, stageStanding } from "./Floor10Parts";
 import type { AllyId, Floor10Ending as Ending } from "./floor10Battle";
-import { FLOOR10_ENDING_LAYOUT as L } from "./floor10EndingLayout";
+import { FLOOR10_ENDING_LAYOUT as L, type CreditExtra } from "./floor10EndingLayout";
+import { FLOOR10_TIMING } from "./floor10Config";
 import { FLOOR10_FIELD } from "./floor10Layout";
 import { MagicCircle } from "../Chapter3IntroStage";
 import { GridSprite } from "../eventMap/GridSprite";
@@ -34,7 +35,7 @@ import { CHAPTER3_ASSETS } from "../../../data/chapter3/chapter3Assets";
  *  D       「원정이 끝난 뒤, 몇 달 후」 → office → cinema → HQ front → the world subtitles (one per click, ▼) → title.
  *  Skip: A / B / C → the ending is recorded and the game goes to the title; D (before the epilogue) → the epilogue.
  */
-type Part = "common" | "map" | "credits" | "epilogue" | "done";
+type Part = "common" | "map" | "credits" | "epilogue" | "thanks" | "done";
 type CommonStage = "field" | "dissolve" | "sky" | "clear";
 type CreditMap = "museum" | "classroom" | "military";
 type Facing = "L" | "R" | "F";
@@ -58,7 +59,7 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
   const [curtain, setCurtain] = useState({ value: 0, ms: 0 });
   const [white, setWhite] = useState({ value: 0, ms: 0 });
   const [story, setStory] = useState<{ key: string; sequence: StorySequence } | null>(null);
-  const [map, setMap] = useState({ whiteSky: false, souls: 0, partyShown: true, exclaim: 0, exclaimOn: false, warp: 0 as 0 | 1 | 2, names: [] as { name: string; x: number; key: number }[] });
+  const [map, setMap] = useState({ whiteSky: false, souls: 0, gone: [] as number[], partyShown: true, exclaim: 0, exclaimOn: false, warp: 0 as 0 | 1 | 2, names: [] as { name: string; x: number; key: number }[] });
   const [credit, setCredit] = useState<{ item: Floor10CreditItem | null; shown: boolean }>({ item: null, shown: false });
   const [title, setTitle] = useState({ on: false, shown: false });
   const [protagonist, setProtagonist] = useState({ on: false, shown: false });
@@ -70,6 +71,9 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
   epiRef.current = epi;
   const [caption, setCaption] = useState(false);
   const [world, setWorld] = useState(-1);
+  const [thanksOn, setThanksOn] = useState(false);
+  const thanksShown = useRef(false);
+  const clickReadyAt = useRef(0);
   const token = useRef({ cancelled: false, timers: new Set<number>(), intervals: new Set<number>(), rejects: new Set<(e: Error) => void>() });
   const storyDone = useRef<(() => void) | null>(null);
   const clickNext = useRef<(() => void) | null>(null);
@@ -145,6 +149,17 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
     actor(id, { walking: false, facing: endFacing ?? dir });
   };
 
+  /** walk keeping the front standing (travel outfits have no side view): the image moves with a walking bob */
+  const walkFront = async (id: string, to: number, pxPerSec: number) => {
+    const from = epiRef.current.actors[id]?.x ?? to;
+    const ms = Math.max(300, (Math.abs(to - from) / pxPerSec) * 1000);
+    actor(id, { facing: "F", walking: true, ms: 0 });
+    await wait(30);
+    actor(id, { x: to, ms });
+    await wait(ms + 30);
+    actor(id, { walking: false });
+  };
+
   /* ============================================================ the ending */
   const playEnding = () => run(async () => {
     setPart("common"); setCommon("field");
@@ -160,7 +175,7 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
     await wait(2400);
     await fade(1, 1200);
     setPart("map");
-    setMap({ whiteSky: false, souls: 0, partyShown: true, exclaim: 0, exclaimOn: false, warp: 0, names: [] });
+    setMap({ whiteSky: false, souls: 0, gone: [], partyShown: true, exclaim: 0, exclaimOn: false, warp: 0, names: [] });
     await wait(300);
     await fade(0, 1400);
     await say("endCommon1");
@@ -181,21 +196,28 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
       await say("endB1");
       bgm("unit3-ending-credit", 600, { fadeInMs: 2500 });
       await say("endB2");
-      // the souls vanish one by one, each a name of light rising; the three first, then faster, many
+      // hotfix 2: one soul at a time FADES out (≈ 1.5 s) and its name appears as it goes, rising slowly; the three
+      // named souls first, then the others one by one, then the many names (wider gaps than hotfix 1)
+      const NM = FLOOR10_TIMING.names;
       const xs = [...L.finalMap.soulsLeft, ...L.finalMap.soulsRight];
+      const order = [...L.finalMap.namedSouls, ...xs.map((_, i) => i).filter((i) => !(L.finalMap.namedSouls as readonly number[]).includes(i))];
+      const vanish = (index: number) => setMap((m) => ({ ...m, gone: m.gone.includes(index) ? m.gone : [...m.gone, index] }));
+      const addName = (name: string, x: number) => setMap((m) => ({ ...m, names: [...m.names, { name, x, key: nextKey() }] }));
       for (let i = 0; i < UNIT3_FLOOR10_SOUL_NAMES.length; i += 1) {
-        const x = xs[[1, 5, 8][i]];
-        setMap((m) => ({ ...m, souls: m.souls - 1, names: [...m.names, { name: UNIT3_FLOOR10_SOUL_NAMES[i], x, key: nextKey() }] }));
+        const index = order[i];
+        vanish(index);
+        await wait(Math.round(NM.soulFadeMs * 0.45));
+        addName(UNIT3_FLOOR10_SOUL_NAMES[i], xs[index]);
         sfx("nameRise", { level: 0.25 });
-        await wait(1500);
+        await wait(NM.firstGapMs);
       }
       for (let i = 0; i < UNIT3_FLOOR10_RISING_NAMES.length; i += 1) {
-        const x = 80 + ((i * 397) % 1760);
-        setMap((m) => ({ ...m, souls: Math.max(0, m.souls - 1), names: [...m.names, { name: UNIT3_FLOOR10_RISING_NAMES[i], x, key: nextKey() }] }));
-        await wait(Math.max(110, 420 - i * 14));
+        const soul = order[UNIT3_FLOOR10_SOUL_NAMES.length + i];
+        if (soul !== undefined) vanish(soul);
+        addName(UNIT3_FLOOR10_RISING_NAMES[i], soul !== undefined ? xs[soul] : 80 + ((i * 397) % 1760));
+        await wait(Math.max(NM.gapMinMs, NM.gapStartMs - i * 20));
       }
-      setMap((m) => ({ ...m, souls: 0 }));
-      await wait(2600);
+      await wait(NM.riseMs * 0.6);
       await say("endB3");
       setMap((m) => ({ ...m, whiteSky: false }));
       await wait(2400);
@@ -220,11 +242,12 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
     await say("hq1");
     if (startBgm) bgm("unit3-ending-credit", 600, { fadeInMs: 2500 });
     await say("hq2");
-    // the intro's teleport: circles under everyone, light pillars rising
-    warpRef.current = track(startWarpCharge(14000));
-    setMap((m) => ({ ...m, warp: 1 }));
-    await wait(1200);
     await say("hq3");
+    // hotfix 2: every line done and the dialogue gone → the teleport SFX → the intro's circles + pillars → away
+    await wait(400);
+    warpRef.current = track(startWarpCharge(5200));
+    setMap((m) => ({ ...m, warp: 1 }));
+    await wait(2000);
     setMap((m) => ({ ...m, warp: 2 }));
     await wait(1600);
     warpRef.current?.distort();
@@ -300,8 +323,22 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
     await wait(C.fadeOut + 600);
     setProtagonist({ on: false, shown: false });
     if (ending === "D") playEpilogue();
-    else { bgm(null, 1600); await wait(1700); finish(); }
+    else await thanks();
   });
+
+  /** hotfix 2 · the closing screen of every ending (black, centred, ≈ 10 s), then the title — shown once */
+  const thanks = async () => {
+    if (thanksShown.current) return;
+    thanksShown.current = true;
+    setPart("thanks");
+    setCurtain({ value: 0, ms: 0 });
+    bgm(null, 2400);
+    setThanksOn(true);
+    await wait(FLOOR10_TIMING.thanks.fadeMs + FLOOR10_TIMING.thanks.holdMs);
+    setThanksOn(false);
+    await wait(900);
+    finish();
+  };
 
   /* ============================================================ D: epilogue */
   const playEpilogue = () => run(async () => {
@@ -317,7 +354,8 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
     setCaption(false);
     await wait(1000);
 
-    // 1 · the commander's office: the nameplate first, then the room
+    // 1 · the commander's office (new layers): the nameplate first, then the room; 카프 (mirrored, facing left) and
+    //     아론 (left of him) stand in front of the desk
     setEpi({ scene: "office", cam: { zoom: E.office.nameplate.zoom, x: E.office.nameplate.x, y: E.office.nameplate.y, ms: 0 }, ticket: "none", actors: {
       kapp: { x: E.office.kapp.x, facing: "F", walking: false, ms: 0 }, aron: { x: E.office.aron.x, facing: "F", walking: false, ms: 0 } } });
     await fade(0, 1000);
@@ -325,66 +363,66 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
     setEpi((e) => ({ ...e, cam: { ...WIDE, ms: 1800 } }));
     await wait(2000);
     await say("epi1a");
-    actor("aron", { x: E.office.aronToDesk, walking: true, ms: 700 });
-    await wait(720);
+    // 아론 hands the documents over: a step towards 카프 and back
+    actor("aron", { x: E.office.aronToKapp, walking: true, ms: 600 });
+    await wait(620);
     actor("aron", { walking: false, placing: true });
     await wait(900);
-    actor("aron", { placing: false });
+    actor("aron", { placing: false, x: E.office.aron.x, walking: true, ms: 600 });
+    await wait(620);
+    actor("aron", { walking: false });
     await say("epi1b");
     await wait(600);
     await fade(1, 900);
 
-    // 2 · the cinema: 테오 waits with two tickets; 루나 comes in from the side
+    // 2 · the cinema (no ticket drawing): 테오 waits; 루나 comes in from the side; a closer camera on the entrance
     const C = E.cinema;
-    setEpi({ scene: "cinema", cam: WIDE, ticket: "theo", actors: { theo: { x: C.theo, facing: "L", walking: false, ms: 0 }, luna: { x: C.lunaFrom, facing: "R", walking: false, ms: 0 } } });
+    setEpi({ scene: "cinema", cam: { ...C.cam, ms: 0 }, ticket: "none", actors: { theo: { x: C.theo, facing: "L", walking: false, ms: 0 }, luna: { x: C.lunaFrom, facing: "R", walking: false, ms: 0 } } });
     await fade(0, 900);
     await wait(900);
-    await walk("luna", C.luna, 300, "R");
+    await walk("luna", C.luna, 260, "R");
     await say("epi2a");
     await say("epi2b");
     await say("epi2c");
-    setEpi((e) => ({ ...e, ticket: "moving" }));
-    await wait(900);
-    setEpi((e) => ({ ...e, ticket: "luna" }));
     await say("epi2d");
-    await Promise.all([walk("luna", C.entrance - 40, 160), walk("theo", C.entrance + 40, 160)]);
+    await Promise.all([walk("luna", C.entrance - 30, 140), walk("theo", C.entrance + 30, 140)]);
     await fade(1, 1000);
 
-    // 3 · in front of the HQ: 데네브 by her bag, 카이든 arrives, the four at the gate
+    // 3 · in front of the HQ (≈ 1/3 size, closer camera): only 데네브 first; 카이든 walks in from the left in his
+    //     travel outfit (the travel standing moves with a walking bob — never a normal walking sprite); then the
+    //     camera moves left a little and the four behind them come into view
     const H = E.hq;
     setEpi({ scene: "hq", cam: { ...H.camDeneb, ms: 0 }, ticket: "none", actors: {
-      deneb: { x: H.deneb.x, facing: "F", walking: false, ms: 0 }, kaiden: { x: H.kaiden.from, facing: "L", walking: false, ms: 0 },
+      deneb: { x: H.deneb.x, facing: "F", walking: false, ms: 0 }, kaiden: { x: H.kaiden.from, facing: "F", walking: false, ms: 0 },
       kapp: { x: H.gate.kapp, facing: "R", walking: false, ms: 0 }, aron: { x: H.gate.aron, facing: "R", walking: false, ms: 0 },
       luna: { x: H.gate.luna, facing: "R", walking: false, ms: 0 }, theo: { x: H.gate.theo, facing: "R", walking: false, ms: 0 } } });
     await fade(0, 900);
     await wait(700);
     await say("epi3a");
-    await walk("kaiden", H.kaiden.x, 280, "F");
+    await walkFront("kaiden", H.kaiden.x, 150);
     await say("epi3b");
     await say("epi3c");
-    setEpi((e) => ({ ...e, cam: { ...H.camGate, ms: 1800 } }));
-    await wait(1900);
+    setEpi((e) => ({ ...e, cam: { ...H.camGate, ms: 2200 } }));
+    await wait(2300);
     await say("epi3d");
-    setEpi((e) => ({ ...e, cam: { ...WIDE, ms: 1400 } }));
-    await wait(1500);
-    await Promise.all([walk("deneb", H.turnX, 170), walk("kaiden", H.turnX + 150, 170)]);
-    actor("deneb", { facing: "L" });
+    await Promise.all([walkFront("deneb", H.turnX, 110), walkFront("kaiden", H.turnX - 90, 110)]);
     await wait(500);
     await say("epi3e");
     await wait(300);
-    await Promise.all([walk("deneb", H.exitX, 170), walk("kaiden", H.exitX + 150, 170)]);
+    await Promise.all([walkFront("deneb", H.exitX, 110), walkFront("kaiden", H.exitX - 90, 110)]);
     await fade(1, 1100);
 
-    // the world subtitles: one more line per click
+    // the world subtitles: one more line per click (anywhere on the screen)
     setEpi((e) => ({ ...e, scene: "world" }));
     await fade(0, 500);
     for (let i = 0; i < UNIT3_FLOOR10_EPILOGUE_WORLD.length; i += 1) {
       setWorld(i);
+      clickReadyAt.current = performance.now() + 450;
       await click();
     }
-    bgm(null, 1600);
     await fade(1, 1200);
-    finish();
+    setWorld(-1);
+    await thanks();
   });
 
   useEffect(() => { playEnding(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
@@ -404,7 +442,7 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
   }), []);
   const souls = useMemo(() => [...L.finalMap.soulsLeft.map((x) => ({ x, flip: false })), ...L.finalMap.soulsRight.map((x) => ({ x, flip: true }))], []);
   return (
-    <div className="u3f10-ending" data-testid="u3f10-ending-scene" data-part={part} data-ending={ending} data-epi={epi.scene}>
+    <div className="u3f10-ending u3f10-owns-skip" data-testid="u3f10-ending-scene" data-part={part} data-ending={ending} data-epi={epi.scene}>
       <div className="u3f10-stage" style={{ transform: `scale(${viewScale})` }}>
         {part === "common" && (
           <div className={`u3f10-field u3f10-ending-field is-${common}`}>
@@ -430,7 +468,8 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
             <MapImg layer={final.ground} className="is-cleared" />
             <MapImg layer={final.foreground} className="is-cleared" />
             {souls.slice(0, map.souls).map((s, i) => (
-              <Person key={`soul-${i}`} standing={FLOOR10_STANDINGS.soul} x={s.x} feetY={final.feetY - (i % 2) * 14} visibleH={L.finalMap.soulH[i % L.finalMap.soulH.length]} flip={s.flip} className="u3f10-soul is-ending" />
+              <Person key={`soul-${i}`} standing={FLOOR10_STANDINGS.soul} x={s.x} feetY={final.feetY - (i % 2) * 14} visibleH={L.finalMap.soulH[i % L.finalMap.soulH.length]} flip={s.flip}
+                className={`u3f10-soul is-ending ${map.gone.includes(i) ? "is-fading" : ""}`} style={{ transitionDuration: `${FLOOR10_TIMING.names.soulFadeMs}ms` }} />
             ))}
             <div className={`u3f10-teleport is-warp-${map.warp}`}>
               {party.map((p) => (
@@ -444,7 +483,7 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
                 </div>
               ))}
             </div>
-            <div className="u3f10-names">{map.names.map((n, i) => <span key={n.key} className={i < 3 ? "is-soul" : ""} style={{ left: n.x, top: final.feetY - 140 }}>{n.name}</span>)}</div>
+            <div className="u3f10-names">{map.names.map((n, i) => <span key={n.key} className={i < 3 ? "is-soul" : ""} style={{ left: n.x, top: final.feetY - 150, animationDuration: `${FLOOR10_TIMING.names.riseMs}ms` }}>{n.name}</span>)}</div>
           </div>
         )}
         {part === "credits" && (ending === "A" || ending === "B") && (
@@ -461,7 +500,7 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
           </div>
         )}
         {part === "credits" && credit.item && (
-          <div className={`u3f10-credit ${creditMap ? "is-left" : "is-center"} ${credit.shown ? "is-shown" : ""}`}
+          <div className={`u3f10-credit ${creditMap ? "is-left" : "is-center"} ${credit.shown ? "is-shown" : ""}`} data-area={creditMap ? "left" : "center"}
             style={{ transitionDuration: `${credit.shown ? L.credits.fadeIn : L.credits.fadeOut}ms` }} data-testid="u3f10-credit">
             <small>{credit.item.role}</small>
             {credit.item.names.map((name) => <strong key={name}>{name}</strong>)}
@@ -478,12 +517,16 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
         {part === "epilogue" && <EpilogueScene scene={epi.scene} cam={epi.cam} actors={epi.actors} ticket={epi.ticket} />}
         {part === "epilogue" && caption && <div className="u3f10-epilogue-caption">{UNIT3_FLOOR10_TEXTS.epilogueCaption}</div>}
         {part === "epilogue" && epi.scene === "world" && world >= 0 && (
-          <div className="u3f10-world" data-testid="u3f10-world" onClick={() => clickNext.current?.()}>
+          <div className="u3f10-world" data-testid="u3f10-world">
             {UNIT3_FLOOR10_EPILOGUE_WORLD.slice(0, world + 1).map((text, i) => <p key={i}>{text}</p>)}
             <span className="u3f10-world-next" aria-hidden="true">▼</span>
           </div>
         )}
       </div>
+      {part === "epilogue" && epi.scene === "world" && world >= 0 && (
+        <div className="u3f10-world-click" data-testid="u3f10-world-click" onClick={() => { if (performance.now() < clickReadyAt.current) return; clickReadyAt.current = performance.now() + 450; clickNext.current?.(); }} />
+      )}
+      {part === "thanks" && <Floor10Thanks shown={thanksOn} />}
       <div className="u3f10-whiteout is-ending" style={{ opacity: white.value, transitionDuration: `${white.ms}ms` }} />
       <div className="u3f10-curtain is-ending" style={{ opacity: curtain.value, transitionDuration: `${curtain.ms}ms` }} />
       {story && (
@@ -491,40 +534,71 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
           <StoryPlayer key={story.key} sequence={story.sequence} playerName={playerName} presentationMode="baseCampOverlay" onNavigate={() => undefined} onComplete={() => storyDone.current?.()} />
         </div>
       )}
-      {part !== "done" && <button type="button" className="story-dialogue-skip-button u3f10-skip" data-testid="u3f10-ending-skip" onClick={skip}>건너뛰기</button>}
+      {part !== "done" && part !== "thanks" && <button type="button" className="story-dialogue-skip-button u3f10-skip" data-testid="u3f10-ending-skip" onClick={skip}>건너뛰기</button>}
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ C / D credit maps */
-const CREDIT_CAST: Record<CreditMap, { lead: Floor10Standing; extra: Floor10Standing; leadKey: Floor10Bubble["who"]; extraKey: Floor10Bubble["who"] }> = {
-  museum: { lead: FLOOR10_STANDINGS.hwayeon, extra: FLOOR10_STANDINGS.museumVisitor, leadKey: "hwayeon", extraKey: "hwayeon" },
-  classroom: { lead: FLOOR10_STANDINGS.jeonghun, extra: FLOOR10_STANDINGS.student, leadKey: "jeonghun", extraKey: "student" },
-  military: { lead: FLOOR10_STANDINGS.haeseong, extra: FLOOR10_STANDINGS.cadet, leadKey: "haeseong", extraKey: "cadets" },
+const CREDIT_CAST: Record<CreditMap, { lead: Floor10Standing; extra: Floor10Standing; leadKey: Floor10Bubble["who"] }> = {
+  museum: { lead: FLOOR10_STANDINGS.hwayeon, extra: FLOOR10_STANDINGS.museumVisitor, leadKey: "hwayeon" },
+  classroom: { lead: FLOOR10_STANDINGS.jeonghun, extra: FLOOR10_STANDINGS.student, leadKey: "jeonghun" },
+  military: { lead: FLOOR10_STANDINGS.haeseong, extra: FLOOR10_STANDINGS.cadet, leadKey: "haeseong" },
 };
+/** the top of a standing's visible pixels when drawn at visibleH with its feet on feetY */
+const headTop = (_st: Floor10Standing, feetY: number, h: number) => feetY - h;
+/**
+ * Hotfix 2 · the map scene of a C / D credit: drawn as the 1920 × 1080 scene, shown scaled inside the right-hand box
+ * (black around it, the edges feathered); the people stand on the ground line; a bubble sits above the speaker's
+ * head (from the visible pixels), clamped inside the box.
+ */
 function CreditMapScene({ map, bubble }: { map: CreditMap; bubble: (Floor10Bubble & { key: number }) | null }) {
   const cast = CREDIT_CAST[map];
   const spec = L.credits[map];
+  const box = L.credits.box;
+  const k = box.width / 1920;
   const maps = FLOOR10_MAPS;
   const back = map === "museum" ? [maps.museum.background, maps.museum.ground]
     : map === "classroom" ? [maps.school.background, maps.school.ground]
       : [maps.military.sky, maps.military.background, maps.military.ground];
-  const front = map === "classroom" ? maps.school.foreground : map === "military" ? maps.military.foreground : null;
-  // the student's bubble sits over the middle student; the cadets' line over their group
-  const bubbleX = !bubble ? 0 : bubble.who === cast.leadKey ? spec.lead.x
-    : bubble.who === "cadets" ? (spec.extras[0].x + spec.extras[spec.extras.length - 1].x) / 2 : spec.extras[1].x;
-  const bubbleTop = !bubble ? 0 : bubble.who === cast.leadKey ? spec.feetY - spec.lead.h - 40 : spec.extrasFeetY - spec.extras[1].h - 40;
-  const extras = spec.extras.map((e, i) => <Person key={i} standing={cast.extra} x={e.x} feetY={spec.extrasFeetY - (i % 2) * 6} visibleH={e.h} flip={e.flip} />);
-  const lead = <Person standing={cast.lead} x={spec.lead.x} feetY={spec.feetY} visibleH={spec.lead.h} />;
+  const front = map === "classroom" ? maps.school.foreground : null;
+  const extras = spec.extras as CreditExtra[];
+  // who speaks: the lead, the middle student, or the cadets as a group
+  let speaker: { x: number; top: number } | null = null;
+  if (bubble) {
+    if (bubble.who === cast.leadKey) speaker = { x: spec.lead.x, top: headTop(cast.lead, spec.lead.feetY, spec.lead.h) };
+    else if (bubble.who === "cadets") speaker = { x: (extras[0].x + extras[extras.length - 1].x) / 2, top: Math.min(...extras.map((e) => headTop(cast.extra, e.feetY, e.h))) };
+    else { const e = extras[1]; speaker = { x: e.x, top: headTop(cast.extra, e.feetY, e.h) }; }
+  }
+  const C = L.credits.bubbleClamp;
+  const bubbleX = speaker ? Math.min(C.maxX - 290, Math.max(C.minX + 290, speaker.x + spec.shiftX)) : 0;
+  const bubbleBottom = speaker ? Math.max(C.minY + 140, speaker.top - 34) : 0;
+  const extraEls = extras.map((e, i) => <Person key={i} standing={cast.extra} x={e.x} feetY={e.feetY} visibleH={e.h} flip={e.flip} />);
+  const lead = <Person standing={cast.lead} x={spec.lead.x} feetY={spec.lead.feetY} visibleH={spec.lead.h} />;
   return (
-    <div className="u3f10-credit-map" key={map} data-map={map}>
-      {back.map((l) => <MapImg key={l.src} layer={l} fit={1} />)}
-      {!spec.extrasInFront && extras}
-      {!spec.leadInFront && lead}
-      {front && <MapImg layer={front} fit={1} />}
-      {spec.extrasInFront && extras}
-      {spec.leadInFront && lead}
-      {bubble && <div className={`u3f10-bubble ${bubble.who === "cadets" ? "is-group" : ""}`} key={bubble.key} style={{ left: bubbleX, top: bubbleTop }}>{bubble.text}</div>}
+    <div className="u3f10-credit-box" key={map} data-map={map} style={{ left: box.left, top: box.top, width: box.width, height: box.height }}>
+      <div className="u3f10-credit-scene" style={{ transform: `scale(${k})` }}>
+        <div className="u3f10-credit-shift" style={{ transform: `translateX(${spec.shiftX}px)` }}>
+          {back.map((l) => <MapImg key={l.src} layer={l} fit={1} />)}
+          {!spec.leadFront && lead}
+          {front && <MapImg layer={front} fit={1} />}
+          {/* back rows first (smaller feetY), so nearer people overlap the farther ones */}
+          {[...extraEls].map((el, i) => ({ el, y: extras[i].feetY })).sort((p1, p2) => p1.y - p2.y).map(({ el }) => el)}
+          {spec.leadFront && lead}
+        </div>
+        {bubble && speaker && (
+          <div className={`u3f10-bubble is-credit ${bubble.who === "cadets" ? "is-group" : ""}`} key={bubble.key} style={{ left: bubbleX, top: bubbleBottom }}>{bubble.text}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Hotfix 2 · the closing thank-you screen (shared by every ending) */
+export function Floor10Thanks({ shown }: { shown: boolean }) {
+  return (
+    <div className="u3f10-thanks" data-testid="u3f10-thanks">
+      <p className={shown ? "is-shown" : ""} style={{ transitionDuration: `${FLOOR10_TIMING.thanks.fadeMs}ms` }}>{UNIT3_FLOOR10_TEXTS.thanks}</p>
     </div>
   );
 }
@@ -541,14 +615,14 @@ function EpilogueScene({ scene, cam, actors, ticket }: { scene: EpiScene; cam: C
   const cx = Math.min(1920 - 960 / cam.zoom, Math.max(960 / cam.zoom, cam.x));
   const cy = Math.min(1080 - 540 / cam.zoom, Math.max(540 / cam.zoom, cam.y));
   const camStyle: CSSProperties = { transform: `translate(${960 - cx * cam.zoom}px, ${540 - cy * cam.zoom}px) scale(${cam.zoom})`, transitionDuration: `${cam.ms}ms` };
-  const person = (id: string, feetY: number, h: number) => {
+  const person = (id: string, feetY: number, h: number, mirror = false) => {
     const a = actors[id];
     if (!a || a.hidden) return null;
     const front = FRONT_STANDING[scene]?.[id];
     let standing: Floor10Standing | ReturnType<typeof stageStanding>;
     let flip = false;
     let visibleH = h;
-    if (a.facing === "F" && front) standing = front;
+    if (a.facing === "F" && front) { standing = front; flip = mirror; }
     else {
       const st = partyStandingSrc(id as AllyId, a.facing === "L" ? "L" : "R");
       standing = stageStanding(st.src, st.frameW, st.frameH, st.foot, st.cx, st.head);
@@ -559,35 +633,30 @@ function EpilogueScene({ scene, cam, actors, ticket }: { scene: EpiScene; cam: C
       className={a.placing ? "is-placing" : ""} style={{ transition: `left ${a.ms}ms linear` }} />;
   };
   const off = FLOOR10_MAPS.office; const cin = FLOOR10_MAPS.cinema; const hq = FLOOR10_MAPS.epilogueHq;
+  void ticket;
   return (
     <div className="u3f10-epilogue" data-scene={scene}>
       <div className="u3f10-cam" style={camStyle}>
         {scene === "office" && <>
           <MapImg layer={off.background} />
-          <MapImg layer={off.ground} fit="width" />
-          <MapImg layer={off.foreground} fit="width" />
-          {person("kapp", E.office.kapp.feetY, E.office.kapp.h)}
-          {/* the desk front again, over 카프's legs (the chair behind him stays behind) */}
-          <MapImg layer={off.foreground} fit="width" className="u3f10-desk-front"
-            style={{ clipPath: `polygon(${E.office.deskFront.left}px ${E.office.deskFront.top - 440}px, ${E.office.deskFront.right}px ${E.office.deskFront.top - 440}px, ${E.office.deskFront.right}px 100%, ${E.office.deskFront.left}px 100%)` }} />
+          <MapImg layer={off.ground} />
+          <MapImg layer={off.foreground} />
+          {/* both in front of the furniture; 카프 mirrored to face 아론 on his left */}
           {person("aron", E.office.aron.feetY, E.office.aron.h)}
+          {person("kapp", E.office.kapp.feetY, E.office.kapp.h, true)}
         </>}
         {scene === "cinema" && <>
           <MapImg layer={cin.sky} /><MapImg layer={cin.background} /><MapImg layer={cin.ground} />
+          <MapImg layer={cin.foreground} />
           {person("theo", E.cinema.feetY, E.cinema.h)}
           {person("luna", E.cinema.feetY, E.cinema.h * 0.96)}
-          {ticket !== "none" && <>
-            <span className={`u3f10-ticket is-${ticket}`} style={{ ["--from" as string]: `${E.cinema.theo - 46}px`, ["--to" as string]: `${E.cinema.luna + 40}px`, top: E.cinema.ticket.y }} />
-            <span className="u3f10-ticket is-theo is-second" style={{ ["--from" as string]: `${E.cinema.theo - 40}px`, top: E.cinema.ticket.y + 8 }} />
-          </>}
-          <MapImg layer={cin.foreground} />
         </>}
         {scene === "hq" && <>
           <MapImg layer={hq.sky} /><MapImg layer={hq.background} /><MapImg layer={hq.ground} />
-          {(["kapp", "aron", "luna", "theo"] as const).map((id) => person(id, E.hq.feetY - 30, E.hq.gateH))}
+          <MapImg layer={hq.foreground} />
+          {(["kapp", "aron", "luna", "theo"] as const).map((id) => person(id, E.hq.feetY, E.hq.gateH))}
           {person("deneb", E.hq.feetY, E.hq.deneb.h)}
           {person("kaiden", E.hq.feetY, E.hq.kaiden.h)}
-          <MapImg layer={hq.foreground} />
         </>}
       </div>
     </div>

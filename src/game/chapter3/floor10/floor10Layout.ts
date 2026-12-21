@@ -12,8 +12,9 @@ export const FLOOR10_FIELD = {
   ground: { scale: 1.32 },
   boss: {
     /** phase 1 (hooded) and phases 2–3 (clawed): eye position and scale of the @0.5x frames */
-    p1: { eyeX: 960, eyeY: 300, scale: 1.55 },
-    p2: { eyeX: 960, eyeY: 300, scale: 1.6 },
+    // hotfix 2: 1.5 × the hotfix-1 size (1.55 / 1.6), the eye a little lower so the head and halo stay in frame
+    p1: { eyeX: 960, eyeY: 345, scale: 2.33 },
+    p2: { eyeX: 960, eyeY: 345, scale: 2.4 },
   },
 } as const;
 
@@ -29,13 +30,30 @@ export const FLOOR10_FORMATION: Record<AllyId, { x: number; feetY: number; scale
 /** draw order: back row first */
 export const FLOOR10_FORMATION_ORDER: readonly AllyId[] = ["aron", "deneb", "luna", "theo", "kapp", "kaiden"];
 
-/** the encounter map (Final): where the party stands */
+/** the encounter map (Final): where the party stands (hotfix 2: smaller, they walk in from the left) */
 export const FLOOR10_ENCOUNTER = {
-  partyX: [1180, 1030, 880, 730, 580, 430] as const,
-  visibleH: 236,
+  partyX: [1130, 1000, 870, 740, 610, 480] as const,
+  visibleH: 200,
+  denebH: 212,
+  /** the walk-in: start just outside the left edge, px / s, delay between two companions (ms) */
+  walk: { fromX: -140, speed: 420, staggerMs: 430 },
   lookUp: { y: 330, scale: 0.84, ms: 2000 },
   boss: { eyeX: 960, eyeY: 250, scale: 2.1 },
 };
 
-/** the barrier (Giant_Barrier, 480 × 270 frames on a 4 px grid): drawn ×4 full screen, centred a little low */
-export const FLOOR10_BARRIER = { x: 960, y: 600, scale: 4 };
+/**
+ * The barrier (Giant_Barrier, 480 × 270 frames): start / loop / break all use this one placement — ×4.5 (2160 ×
+ * 1215) centred on the screen, so it covers the whole view with no empty band at the top. Drawn behind the ground.
+ */
+export const FLOOR10_BARRIER = { x: 960, y: 548, scale: 4.5 };
+
+/**
+ * Hotfix 2 · the boss intro as hard cuts (no camera travel between shots). Each shot is set before its first frame,
+ * then drifts down by `driftY` (stage px) linearly while its lines play. Shot 3 then zooms out fast to the full boss.
+ */
+export const FLOOR10_INTRO_SHOTS = {
+  right: { x: 1290, y: 470, zoom: 2.0, driftY: 34, driftMs: 9000 },
+  left: { x: 630, y: 480, zoom: 2.0, driftY: 34, driftMs: 9000 },
+  center: { x: 960, y: 420, zoom: 1.75, driftY: 24, driftMs: 7000 },
+  zoomOutMs: 520,
+} as const;

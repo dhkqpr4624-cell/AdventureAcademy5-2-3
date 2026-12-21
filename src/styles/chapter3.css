@@ -791,6 +791,3 @@ html.u3f9-shake .u3f9-frame { animation-name: u3f9-shake-frame; }
 .chapter3-base-camp-screen.is-floor9-return .base-camp-npc-view { animation: u3f9-npc-in 900ms ease-out both; }
 @keyframes u3f9-npc-in { from { opacity: 0; } to { opacity: 1; } }
 
-/* Phase 11 hotfix 1 · the base camp fades out before Floor 10 (offer ① 출발하겠습니다) */
-.u3f10-depart-fade { position: fixed; inset: 0; z-index: 95; background: #000; pointer-events: all; animation: u3f10-depart 700ms ease-in both; }
-@keyframes u3f10-depart { from { opacity: 0; } to { opacity: 1; } }

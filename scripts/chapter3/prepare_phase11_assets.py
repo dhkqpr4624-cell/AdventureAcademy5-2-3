@@ -160,12 +160,15 @@ for pid, stem in PARTY.items():
         b0 = a0.getbbox()
         # head centre: the visible pixels of the top 12 % of the body on frame 1 (weapons / capes do not move it)
         head = a0.crop((0, b0[1], fh, b0[1] + max(1, int((b0[3] - b0[1]) * 0.12)))).getbbox()
-        # Phase 11 hotfix 1: every sheet (Theo's 362 px skill frames too) is drawn at the same pixel density — the
-        # head is the same width — so all are shown at the same scale; idle and skill are aligned on frame 1's
-        # feet (lowest visible row) and head centre, so switching sheets never moves or resizes the body.
+        # Phase 11 hotfix 2: idle and skill are aligned on frame 1's feet (lowest visible row) and head centre, and the
+        # skill sheet is scaled so its frame-1 body (visible height, both are the standing ready pose) is the idle's
+        # body height — the sheets are not drawn at the same pixel density (Theo's 362 px skill frames are ~19 %
+        # smaller), so the frame size cannot be the reference.
+        body = b0[3] - b0[1]
+        idle_body = manifest[f"party/{pid}-idle"]["bodyH"] if kind == "skill" else body
         manifest[f"party/{pid}-{kind}"] = pack(frs, f"party/{pid}-{kind}", {
             "fps": 8 if kind == "idle" else 12, "loop": kind == "idle",
-            "foot": b0[3], "cx": (head[0] + head[2]) / 2, "bodyH": b0[3] - b0[1], "displayScale": 1})
+            "foot": b0[3], "cx": (head[0] + head[2]) / 2, "bodyH": body, "displayScale": round(idle_body / body, 4)})
 
 # ------------------------------------------------------------------ boss
 KIT = os.path.join(NEST, "AdventureAcademy_pixelfx_kit", "Assets", "Art")

@@ -2,9 +2,9 @@ import { createInitialGameSaveState, type GameSaveState } from "./save/saveState
 import { completeChapter3Intro } from "./app/chapter3Flow";
 import { FLOOR10_CONFIG, FLOOR10_TOTAL_QUESTIONS } from "./game/chapter3/floor10/floor10Config";
 import {
-  FLOOR10_ALLIES, applyBossDamage, applyPlayerDamage, bossAttacksForPhase, checkFloor10Survival, counterDamage, createFloor10Battle, dueFloor10Event,
+  FLOOR10_ALLIES, applyBossDamage, applyPlayerDamage, bossAttacksForPhase, checkFloor10Survival, createFloor10Battle, resolveFloor10Defense, FLOOR10_DIRECTIONS, dueFloor10Event,
   finalAttackSeconds, finishFloor10Turn, floor10EndingForHope, healFloor10, isPhaseFinished, markFloor10Event, planFloor10Turn, reviveFloor10, seededRandom,
-  simulateFloor10Balance, startFloor10Phase, wrongHitDamage, type Floor10BattleState, type TurnPlan,
+  simulateFloor10Balance, startFloor10Phase, type Floor10BattleState, type TurnPlan,
 } from "./game/chapter3/floor10/floor10Battle";
 import {
   UNIT3_FLOOR10_ACHIEVEMENTS, UNIT3_FLOOR10_FLAGS, UNIT3_FLOOR10_ID, UNIT3_FLOOR10_QUEST_ID, acceptUnit3Floor10Quest, endingsUnlockedBy, getUnit3Floor10EndingsSeen,
@@ -42,12 +42,17 @@ function playTurn(state: Floor10BattleState, correct: boolean, random: () => num
     if (check === "revive") s = reviveFloor10(s, random).state;
     if (check === "gameOver") s = { ...s, gameOver: true };
   };
-  if (plan.correct) s = applyBossDamage(s, `${plan.turnId}:player`, plan.playerAttack);
-  else { s = applyPlayerDamage(s, `${plan.turnId}:wrong`, plan.wrongHit); survive(); }
-  if (!s.gameOver) {
+  const chosen = plan.correct ? FLOOR10_DIRECTIONS[Math.floor(random() * 3)] : null;
+  const hit = resolveFloor10Defense(s.phase, plan, chosen);
+  if (plan.correct) {
+    s = applyBossDamage(s, `${plan.turnId}:player`, plan.playerAttack);
     s = applyBossDamage(s, `${plan.turnId}:ally`, plan.allyDamage);
-    s = applyPlayerDamage(s, `${plan.turnId}:counter`, plan.counter.damage);
+    s = applyPlayerDamage(s, `${plan.turnId}:boss`, hit.damage);
     survive();
+  } else {
+    s = applyPlayerDamage(s, `${plan.turnId}:boss`, hit.damage);
+    survive();
+    if (!s.gameOver) s = applyBossDamage(s, `${plan.turnId}:ally`, plan.allyDamage);
   }
   if (!s.gameOver) s = finishFloor10Turn(s, plan);
   return { state: s, plan, survival };
@@ -78,33 +83,36 @@ export function runChapter3Phase11Checks(): void {
   const s0 = createFloor10Battle({ hp: BASE, maxHp: BASE });
   const pc = planFloor10Turn(s0, true, seededRandom(3));
   const pw = planFloor10Turn(s0, false, seededRandom(3));
-  assert(pc.playerAttack === 50 && pc.allyDamage === 50 && !pc.boosted && pc.wrongHit === 0, "correct = weapon 50 + companion 50, no self hit");
+  assert(pc.playerAttack === 50 && pc.allyDamage === 50 && !pc.boosted, "correct = weapon 50 + companion 50");
   assert(pw.playerAttack === 0 && pw.allyDamage === 100 && pw.boosted, "wrong = no weapon attack, boosted companion 100");
   assert(pc.playerAttack + pc.allyDamage === pw.playerAttack + pw.allyDamage, "the same boss damage per question either way");
-  assert(pw.wrongHit === wrongHitDamage(BASE) && pw.wrongHit === Math.round(BASE * C.wrong.selfHitPct), "wrong hit ≈ 5–6 % of the BASE max HP");
-  // the wrong hit and the counter are two separate steps, each applied once
-  let w = applyPlayerDamage(s0, `${pw.turnId}:wrong`, pw.wrongHit);
-  w = applyPlayerDamage(w, `${pw.turnId}:wrong`, pw.wrongHit);
-  assert(w.hp === BASE - pw.wrongHit, "the wrong hit lands once");
-  w = applyPlayerDamage(w, `${pw.turnId}:counter`, 4);
-  assert(w.hp === BASE - pw.wrongHit - 4, "the counter is a separate hit after the wrong hit");
+  // hotfix 2: one boss attack per turn, applied once
+  let w = applyPlayerDamage(s0, `${pw.turnId}:boss`, 21);
+  w = applyPlayerDamage(w, `${pw.turnId}:boss`, 21);
+  assert(w.hp === BASE - 21, "the boss attack lands once");
 
-  /* ---------------- counter damage: base max HP %, block / partial / direct */
+  /* ---------------- hotfix 2: direction defence */
   for (const phase of [1, 2, 3] as const) {
-    const direct = Math.round(BASE * C.counterPct[`p${phase}`]);
-    assert(counterDamage(phase, "block", BASE) === 0, "full block = 0");
-    assert(counterDamage(phase, "direct", BASE) === direct, `P${phase} direct = ${direct}`);
-    assert(counterDamage(phase, "partial", BASE) === Math.max(1, Math.round(direct * 0.4)), `P${phase} partial = 40 %`);
-    // equipment raises max HP, not the damage (percentages of the BASE max HP)
-    const equipped = createFloor10Battle({ hp: 70, maxHp: 70 });
-    assert(planFloor10Turn({ ...equipped, phase }, false, seededRandom(5)).counter.damage === planFloor10Turn({ ...createFloor10Battle({ hp: 50, maxHp: 50 }), phase }, false, seededRandom(5)).counter.damage,
-      "counter damage independent of the equipped max HP");
+    const d = C.damage[`p${phase}`];
+    const normal = { ...pc, attack: { ...pc.attack, direction: "up" as const, heavy: false } };
+    const heavy = { ...pc, attack: { ...pc.attack, direction: "left" as const, heavy: true } };
+    assert(resolveFloor10Defense(phase, normal, "up").result === "block" && resolveFloor10Defense(phase, normal, "up").damage === 0, "normal attack guessed → block, 0");
+    assert(resolveFloor10Defense(phase, heavy, "left").result === "partial" && resolveFloor10Defense(phase, heavy, "left").damage === Math.round(d.heavy * C.defense.partialShare), "heavy guessed → partial");
+    assert(resolveFloor10Defense(phase, normal, "left").damage === d.normal && resolveFloor10Defense(phase, heavy, "right").damage === d.heavy, "wrong direction → full damage");
+    assert(resolveFloor10Defense(phase, pw, null).result === "unguarded" && d.wrong > d.heavy, "wrong answer → unguarded, more than any guarded hit");
+    if (phase > 1) { const p = C.damage[`p${phase - 1}` as "p1" | "p2"]; assert(d.wrong >= p.wrong && d.heavy >= p.heavy, "damage rises with the phase"); }
   }
   assert(bossAttacksForPhase(1).join() === "claw" && bossAttacksForPhase(2).join() === "claw,debris" && bossAttacksForPhase(3).join() === "claw,debris,beam", "attacks per phase");
-  const rolls = { block: 0, partial: 0, direct: 0 };
+  const dirs = { left: 0, up: 0, right: 0 }; let heavies = 0;
   const rr = seededRandom(77);
-  for (let i = 0; i < 20000; i += 1) rolls[planFloor10Turn(s0, true, rr).counter.defense] += 1;
-  assert(Math.abs(rolls.block / 20000 - 0.3) < 0.02 && Math.abs(rolls.partial / 20000 - 0.45) < 0.02 && Math.abs(rolls.direct / 20000 - 0.25) < 0.02, `defence 30 / 45 / 25 % (${JSON.stringify(rolls)})`);
+  for (let i = 0; i < 20000; i += 1) { const plan = planFloor10Turn({ ...s0, phase: 3 }, true, rr); dirs[plan.attack.direction] += 1; if (plan.attack.heavy) heavies += 1; }
+  assert(Object.values(dirs).every((n) => Math.abs(n / 20000 - 1 / 3) < 0.02), `directions uniform (${JSON.stringify(dirs)})`);
+  assert(Math.abs(heavies / 20000 - C.heavyChance.p3) < 0.02, "heavy chance as configured");
+  // the plan never depends on the choice: resolving with every direction leaves it unchanged
+  const fixed = planFloor10Turn(s0, true, seededRandom(4));
+  const frozen = JSON.stringify(fixed);
+  FLOOR10_DIRECTIONS.forEach((dir) => resolveFloor10Defense(1, fixed, dir));
+  assert(JSON.stringify(fixed) === frozen, "the attack is fixed before the choice");
 
   /* ---------------- duplicate answer / hit protection */
   let d = applyBossDamage(s0, "p1-q1:player", 50);
@@ -118,7 +126,7 @@ export function runChapter3Phase11Checks(): void {
   let last = startFloor10Phase(createFloor10Battle({ hp: 500, maxHp: 500 }), 3);
   last = { ...last, answeredInPhase: C.questions.p3 - 1 };
   const lastTurn = planFloor10Turn(last, true, seededRandom(2));
-  assert(!last.enemyDamageOver && applyPlayerDamage(last, `${lastTurn.turnId}:counter`, 6).hp === 494, "P3's last question: the counter still hits");
+  assert(!last.enemyDamageOver && applyPlayerDamage(last, `${lastTurn.turnId}:boss`, 6).hp === 494, "P3's last question: the boss attack still hits");
   const lastDone = playTurn(last, true, seededRandom(2));
   assert(lastDone.survival.length >= 1 && lastDone.state.enemyDamageOver, "P3's last question: survival checked, then enemy damage ends");
 
@@ -232,7 +240,7 @@ export function runChapter3Phase11Checks(): void {
     assert(frames === sheet.frames, `${id}: page frames sum to the sheet`);
   }
   assert(FLOOR10_SHEETS["boss/clawed-idle"].frames === 48 && FLOOR10_SHEETS["boss/clawed-idle-no-armL"].frames === 48 && FLOOR10_SHEETS["boss/clawed-idle-no-armR"].frames === 48, "idle + arm-less variants: 48 frames each (shared clock)");
-  assert(FLOOR10_SHEETS["party/theo-skill"].frameW === 362 && Number(FLOOR10_SHEETS["party/theo-skill"].meta.displayScale ?? 1) === 1, "Theo's skill sheet keeps its own frame size at the idle's pixel density (hotfix 1: not enlarged)");
+  assert(FLOOR10_SHEETS["party/theo-skill"].frameW === 362 && Math.abs(Number(FLOOR10_SHEETS["party/theo-skill"].meta.displayScale) * Number(FLOOR10_SHEETS["party/theo-skill"].meta.bodyH) - Number(FLOOR10_SHEETS["party/theo-idle"].meta.bodyH)) < 1.5, "Theo's skill body is scaled to the idle body (hotfix 2)");
   for (const ally of FLOOR10_ALLIES) assert(FLOOR10_SHEETS[`party/${ally}-idle`] && FLOOR10_SHEETS[`party/${ally}-skill`] && FLOOR10_SHEETS[`vfx/skill-${ally}`], `${ally}: idle / skill / hit sheets`);
   for (const id of ["unit3-boss12", "unit3-boss3", "unit3-ending-credit", "unit3-epilogue"] as const) assert(BGM_URLS[id] && BGM_LOOP_REGIONS[id], `${id} registered with a loop region`);
   assert(C.bgm.whiteSpaceLoop[1] === 13 && C.bgm.phase3StartAt === 50, "white space 0–13 s loop, 소망의 빛 from 50 s");
@@ -241,17 +249,20 @@ export function runChapter3Phase11Checks(): void {
   const cells = voronoiCells(1920, 1080, 56, { x: 960, y: 320 });
   assert(cells.length >= 40 && cells.length <= 70, `shatter: 40–70 pieces (${cells.length})`);
 
-  /* ---------------- balance simulation (printed) */
+  /* ---------------- balance simulation (printed; hotfix 2 targets) */
   const rows: string[] = [];
-  for (const maxHp of [50, 70]) for (const potions of [0, 2]) {
-    rows.push(`    maxHp ${maxHp} · potions ${potions}: ` + [0, 0.3, 0.5, 0.7, 0.9, 1].map((accuracy) => {
-      const result = simulateFloor10Balance({ accuracy, maxHp, potions, runs: 600, seed: 11 });
-      return `${Math.round(accuracy * 100)}% → clear ${Math.round(result.clearRate * 100)}% (revives ${result.avgRevives.toFixed(2)})`;
-    }).join(" | "));
+  for (const accuracy of [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]) {
+    const kits: [number, number][] = accuracy <= 0.5 ? [[3, 2], [5, 3]] : [[3, 2]];
+    for (const [small, medium] of kits) {
+      const r = simulateFloor10Balance({ accuracy, maxHp: 70, small, medium, runs: 2000, seed: 11 });
+      rows.push(`    ${Math.round(accuracy * 100)}% · potions ${small}/${medium}: clear ${Math.round(r.clearRate * 100)}% · no-revive clear ${Math.round(r.noReviveClearRate * 100)}% · revives ${r.avgRevives.toFixed(2)} · small ${r.avgSmallUsed.toFixed(1)} · medium ${r.avgMediumUsed.toFixed(1)} · damage P1/P2/P3 ${r.avgPhaseDamage.map((v) => Math.round(v)).join("/")}`);
+    }
   }
-  const strong = simulateFloor10Balance({ accuracy: 0.7, maxHp: 70, potions: 2, runs: 600, seed: 3 });
-  assert(strong.clearRate > 0.97, "70 % accuracy with the usual kit clears");
-  const weak = simulateFloor10Balance({ accuracy: 0, maxHp: 50, potions: 0, runs: 600, seed: 3 });
-  assert(weak.clearRate < 0.2, "0 % accuracy with no potions and base HP usually falls");
-  console.log(`  floor 10 balance (direct ${Math.round(C.counterPct.p1 * 100)}/${Math.round(C.counterPct.p2 * 100)}/${Math.round(C.counterPct.p3 * 100)} % of base HP, wrong hit ${Math.round(C.wrong.selfHitPct * 100)} %, defence 30/45/25):\n${rows.join("\n")}`);
+  const high = simulateFloor10Balance({ accuracy: 0.9, maxHp: 70, small: 3, medium: 2, runs: 2000, seed: 3 });
+  assert(high.clearRate > 0.97 && high.noReviveClearRate > 0.75, "90 % accuracy clears, mostly without a revive");
+  const low = simulateFloor10Balance({ accuracy: 0.4, maxHp: 70, small: 5, medium: 3, runs: 2000, seed: 3 });
+  assert(low.clearRate < 0.3, "40 % accuracy usually falls even with 5 small + 3 medium potions");
+  const mid = simulateFloor10Balance({ accuracy: 0.7, maxHp: 70, small: 3, medium: 2, runs: 2000, seed: 3 });
+  assert(mid.clearRate > 0.55 && mid.avgRevives > 0.8, "70 % accuracy clears with about one revive or more");
+  console.log(`  floor 10 balance (hotfix 2 · max HP 70 = floor-9 armour, potion below 28 HP, random guard guess):\n${rows.join("\n")}`);
 }

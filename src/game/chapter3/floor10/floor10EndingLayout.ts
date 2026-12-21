@@ -1,56 +1,86 @@
 /**
- * Phase 11 hotfix 1 · ending / credits / epilogue staging, one place per scene (logical 1920 × 1080 stage).
- * x = centre of the visible pixels, feetY = their bottom row, h = visible height. Facing: "L" / "R" use the
- * party's own side-view sprites (never mirrored when a directional image exists); "F" = the scene's front
- * standing PNG (commander / documents / travel outfits), used only while standing still.
+ * Phase 11 hotfix 1 + 2 · ending / credits / epilogue staging, one place per scene (logical 1920 × 1080 stage).
+ * x = centre of the visible pixels, feetY = their bottom row (on the ground line), h = visible height. Facing:
+ * "L" / "R" use the party's own side-view sprites; "F" = the scene's front standing PNG (commander / documents /
+ * travel outfits).
  */
 export type EndingActor = { x: number; feetY: number; h: number };
+export type CreditExtra = { x: number; feetY: number; h: number; flip: boolean };
 
 export const FLOOR10_ENDING_LAYOUT = {
   /** the Final event map (bright): the party in the middle, the souls on both sides */
   finalMap: {
-    party: { deneb: 1180, kaiden: 1030, kapp: 880, luna: 730, aron: 580, theo: 430 } as Record<string, number>,
-    partyH: 236, denebH: 250,
-    soulsLeft: [70, 150, 230, 300], soulsRight: [1330, 1420, 1500, 1590, 1680, 1770, 1850],
-    soulH: [228, 214, 236, 220, 230, 210, 232, 218, 226, 212, 234],
+    party: { deneb: 1130, kaiden: 1000, kapp: 870, luna: 740, aron: 610, theo: 480 } as Record<string, number>,
+    partyH: 200, denebH: 212,
+    soulsLeft: [70, 150, 230, 300], soulsRight: [1290, 1380, 1460, 1550, 1640, 1730, 1820],
+    soulH: [200, 188, 206, 194, 202, 184, 204, 192, 198, 186, 205],
+    /** the three named souls vanish first (indices into left + right) */
+    namedSouls: [1, 5, 8] as const,
   },
   credits: {
     fadeIn: 800, fadeOut: 800, gap: 300, titleMs: 4000, illustEveryMs: 5200, protagonistMs: 5000,
     bubbleBaseMs: 1500, bubblePerCharMs: 60, bubbleGap: 350,
-    /** C · D maps (height-fitted 2172 × 724 strips): the people right of the credits */
-    museum: { feetY: 1000, lead: { x: 1120, h: 380 }, leadInFront: true, extrasFeetY: 1000, extrasInFront: true, extras: [{ x: 1420, h: 350, flip: true }, { x: 1580, h: 335, flip: false }, { x: 1740, h: 345, flip: true }] },
-    /** the teacher beside the lectern (behind the foreground desk), the three students at their desks in front of it */
-    classroom: { feetY: 965, lead: { x: 1010, h: 390 }, leadInFront: false, extrasFeetY: 1060, extrasInFront: true,
-      extras: [{ x: 1150, h: 280, flip: false }, { x: 1420, h: 285, flip: false }, { x: 1690, h: 280, flip: false }] },
-    /** everyone stands in front of the training props (feet visible on the sand) */
-    military: { feetY: 985, lead: { x: 1000, h: 380 }, leadInFront: true, extrasFeetY: 1000, extrasInFront: true,
-      extras: [{ x: 1300, h: 345, flip: false }, { x: 1470, h: 340, flip: false }, { x: 1640, h: 346, flip: false }, { x: 1810, h: 340, flip: false }] },
+    /**
+     * Hotfix 2 · C / D: black screen; the credits on the left (0 … `textW`), the map on the right in a box that keeps
+     * the 16:9 scene (`box`), its edges feathered into the black. People positions are in the 1920 × 1080 scene.
+     */
+    textW: 520,
+    box: { left: 540, top: 150, width: 1340, height: 754 },
+    /** bubbles never cross these scene x / y limits (the box edges, with a margin) */
+    bubbleClamp: { minX: 230, maxX: 1690, minY: 120 },
+    museum: {
+      shiftX: 0,
+      lead: { x: 760, feetY: 1000, h: 330 },
+      leadFront: true,
+      extras: [
+        { x: 1010, feetY: 968, h: 286, flip: true }, { x: 1150, feetY: 975, h: 296, flip: false }, { x: 1290, feetY: 966, h: 288, flip: true },
+        { x: 1085, feetY: 1020, h: 312, flip: false }, { x: 1230, feetY: 1030, h: 318, flip: true }, { x: 1385, feetY: 1012, h: 306, flip: false },
+        { x: 1500, feetY: 990, h: 296, flip: true },
+      ] as CreditExtra[],
+    },
+    /** the teacher on the dais (top step ≈ y 843 at this scale), the students on the floor to his left */
+    classroom: {
+      shiftX: -170,
+      lead: { x: 1290, feetY: 846, h: 330 },
+      leadFront: false,
+      extras: [
+        { x: 520, feetY: 1040, h: 220, flip: false }, { x: 760, feetY: 1048, h: 226, flip: false },
+        { x: 1000, feetY: 1040, h: 220, flip: false }, { x: 640, feetY: 990, h: 196, flip: false },
+      ] as CreditExtra[],
+    },
+    /** 해성 on the right, the cadets on his left facing him (the sheet faces left → mirrored), on the sand */
+    military: {
+      shiftX: 0,
+      lead: { x: 1420, feetY: 985, h: 320 },
+      leadFront: true,
+      extras: [
+        { x: 640, feetY: 975, h: 300, flip: true }, { x: 820, feetY: 985, h: 304, flip: true },
+        { x: 1000, feetY: 975, h: 300, flip: true }, { x: 1180, feetY: 985, h: 304, flip: true },
+      ] as CreditExtra[],
+    },
   },
   epilogue: {
+    /** hotfix 2: the new 1920 × 1080 office layers; both stand in front of the desk, ~2/3 of the hotfix-1 size */
     office: {
-      /** 2172 × 724 ground / foreground fitted to the width: k = 0.884, top 440. The desk front (y ≥ 807) is drawn again
-       *  in front of 카프 so he stands behind it; the chair stays behind him. */
-      deskFront: { left: 825, right: 1475, top: 807 },
-      nameplate: { x: 1170, y: 790, zoom: 2.6 },
-      kapp: { x: 1170, feetY: 940, h: 350 } as EndingActor,
-      aron: { x: 1640, feetY: 985, h: 340 } as EndingActor,
-      aronToDesk: 1500,
+      nameplate: { x: 1088, y: 776, zoom: 2.6 },
+      kapp: { x: 1270, feetY: 1048, h: 233 } as EndingActor,
+      aron: { x: 1010, feetY: 1050, h: 227 } as EndingActor,
+      aronToKapp: 1080,
     },
+    /** hotfix 2: ~2/3 size, feet on the pavement's top edge, a slightly closer camera on the entrance */
     cinema: {
-      feetY: 985, h: 300,
-      theo: 1080, lunaFrom: -160, luna: 820,
-      /** the entrance (doors under the marquee) */
-      entrance: 870,
-      ticket: { y: 820 },
+      feetY: 975, h: 200,
+      theo: 1010, lunaFrom: -120, luna: 820,
+      entrance: 880,
+      cam: { zoom: 1.22, x: 900, y: 700 },
     },
+    /** hotfix 2: ~1/3 size, a closer camera; 카이든 walks in from the left in his travel outfit */
     hq: {
-      feetY: 985,
-      deneb: { x: 1260, h: 330 }, kaiden: { x: 1480, h: 345, from: 2120 },
-      /** the four at the academy gate */
-      gate: { kapp: 520, aron: 640, luna: 760, theo: 880 } as Record<string, number>, gateH: 285,
-      /** framing is clamped to the map (no empty edge) */
-      camDeneb: { zoom: 1.22, x: 1330, y: 640 }, camGate: { zoom: 1.22, x: 760, y: 640 },
-      exitX: 2150, turnX: 1700,
+      feetY: 1012,
+      deneb: { x: 1340, h: 118 }, kaiden: { x: 1220, h: 122, from: 560 },
+      gate: { kapp: 330, aron: 410, luna: 490, theo: 570 } as Record<string, number>, gateH: 100,
+      camDeneb: { zoom: 1.6, x: 1310, y: 760 }, camGate: { zoom: 1.6, x: 900, y: 760 },
+      exitX: 2150, turnX: 1560,
     },
   },
 } as const;

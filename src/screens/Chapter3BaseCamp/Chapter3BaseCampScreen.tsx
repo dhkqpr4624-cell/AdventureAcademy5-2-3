@@ -197,7 +197,6 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   const floor10Phase = getUnit3Floor10QuestPhase(game);
   const floor10Open = floor10Phase !== "locked";
   const departRef = useRef(false);
-  const [departFade, setDepartFade] = useState(false);
   const questGiver: "deneb" | "kaiden" | "aron" = floor10Open ? "deneb" : campFloor === UNIT3_FLOOR3_ID || campFloor === UNIT3_FLOOR9_ID ? "kaiden"
     : campFloor === UNIT3_FLOOR8_ID ? "aron" : "deneb";
 
@@ -419,13 +418,11 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
     setStory(null);
     if (!current) return;
     if (current.kind === "offer10") {
-      // Phase 11 hotfix 1 (script): ① 출발하겠습니다 → accepted + saved → fade out → Floor 10;
-      // ② 조금 더 준비하겠습니다 → nothing is accepted (the offer comes again later)
+      // Phase 11 hotfix 2: ① 출발하겠습니다 → accepted + saved, the player stays in the camp and enters Floor 10
+      // through the dungeon entrance like every other floor; ② 조금 더 준비하겠습니다 → nothing is accepted
       if (departRef.current) {
         departRef.current = false;
         requestSave("questAccepted", true);
-        setDepartFade(true);
-        window.setTimeout(() => onEnterDungeon(UNIT3_FLOOR10_ID), 800);
       }
       return;
     }
@@ -762,7 +759,6 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
       <HopeGauge ref={hope.fillRef} value={hope.shown} flashKey={hope.flashKey} gain={hope.gain} spotlight={hopeSpotlight} spotlightInstant={spotlightInstant} />
       <div ref={hope.layerRef} className="hope-fx-layer" aria-hidden="true" />
       <div className="chapter3-camp-arrival-fade" aria-hidden="true" />
-      {departFade && <div className="u3f10-depart-fade" aria-hidden="true" />}
     </main>
   );
 }

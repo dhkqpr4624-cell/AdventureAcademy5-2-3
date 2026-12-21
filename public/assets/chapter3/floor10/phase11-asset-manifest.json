@@ -76,12 +76,12 @@
   "h": 1080
  },
  "maps/office/foreground.png": {
-  "w": 2172,
-  "h": 724
+  "w": 1920,
+  "h": 1080
  },
  "maps/office/ground.png": {
-  "w": 2172,
-  "h": 724
+  "w": 1920,
+  "h": 1080
  },
  "maps/cinema/sky.png": {
   "w": 1344,
@@ -261,7 +261,7 @@
   "foot": 398,
   "cx": 202.0,
   "bodyH": 361,
-  "displayScale": 1
+  "displayScale": 1.1108
  },
  "party/kaiden-idle": {
   "frameW": 443,
@@ -299,7 +299,7 @@
   "foot": 414,
   "cx": 199.0,
   "bodyH": 391,
-  "displayScale": 1
+  "displayScale": 1.046
  },
  "party/luna-idle": {
   "frameW": 443,
@@ -337,7 +337,7 @@
   "foot": 404,
   "cx": 178.0,
   "bodyH": 381,
-  "displayScale": 1
+  "displayScale": 1.0551
  },
  "party/kapp-idle": {
   "frameW": 443,
@@ -375,7 +375,7 @@
   "foot": 419,
   "cx": 228.5,
   "bodyH": 393,
-  "displayScale": 1
+  "displayScale": 1.0534
  },
  "party/theo-idle": {
   "frameW": 443,
@@ -413,7 +413,7 @@
   "foot": 345,
   "cx": 182.5,
   "bodyH": 328,
-  "displayScale": 1
+  "displayScale": 1.2378
  },
  "party/deneb-idle": {
   "frameW": 443,
@@ -451,7 +451,7 @@
   "foot": 428,
   "cx": 222.0,
   "bodyH": 422,
-  "displayScale": 1
+  "displayScale": 1.0
  },
  "boss/clawed-idle": {
   "frameW": 713,

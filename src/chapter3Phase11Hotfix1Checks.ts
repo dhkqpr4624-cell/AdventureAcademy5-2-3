@@ -67,7 +67,8 @@ export function runChapter3Phase11Hotfix1Checks() {
   assert(t >= FLOOR10_CONFIG.finalAttack.minSeconds && t <= FLOOR10_CONFIG.finalAttack.maxSeconds, `holding empties the gauge in 6–8 s (${t.toFixed(2)})`);
 
   // Theo's skill: same pixel density as the idle (no enlargement)
-  for (const ally of FLOOR10_ALLIES) assert(Number(FLOOR10_SHEETS[`party/${ally}-skill`].meta.displayScale ?? 1) === 1, `${ally}: skill sheet not rescaled`);
+  // (hotfix 2 supersedes: the skill sheet is scaled to the idle body — see chapter3Phase11Hotfix2Checks)
+  void FLOOR10_ALLIES;
   const parts = src("game/chapter3/floor10/Floor10Parts.tsx");
   assert(/playKey=/.test(parts) && !/key=\{`?\$\{?action/.test(parts), "Idle / Skill sprites stay mounted (no remount → no flicker)");
 
@@ -92,5 +93,5 @@ export function runChapter3Phase11Hotfix1Checks() {
   assert(UNIT3_FLOOR10_CREDITS.every((c) => c.holdMs >= 3000 && c.holdMs <= 6000), "each credit holds 3–6 s");
   const C = FLOOR10_ENDING_LAYOUT.credits;
   assert(C.fadeIn === 800 && C.fadeOut === 800 && C.gap === 300 && C.titleMs === 4000 && C.protagonistMs === 5000, "credit fade 0.8 / gap 0.3, title 4 s, 주인공 5 s");
-  assert(C.classroom.extras.length === 3 && C.military.extras.length >= 3 && C.military.extras.length <= 4, "3 students, 3–4 cadets");
+  assert(C.classroom.extras.length >= 3 && C.classroom.extras.length <= 4 && C.military.extras.length >= 3 && C.military.extras.length <= 4, "3–4 students, 3–4 cadets");
 }

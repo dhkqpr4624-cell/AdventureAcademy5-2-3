@@ -153,9 +153,11 @@ export const PartyFormation = memo(function PartyFormation({ action, hopeGlow, p
         return (
           <div key={ally} className={`u3f10-ally ${acting ? "is-acting" : ""} ${acting && action?.boosted ? "is-boosted" : ""} is-${slot.row}`} data-ally={ally} data-acting={acting ? "1" : "0"}>
             <PagedSprite sheet={idle} scale={slot.scale * Number(idle.meta.displayScale ?? 1)} loop className={`u3f10-abs ${acting ? "is-hidden" : ""}`} style={box(idle)} />
+            {/* hotfix 2: exactly one sprite per companion — the skill only while acting (the final beam's power-up is a
+                glow on the idle, never the skill sheet) */}
             <PagedSprite sheet={skill} scale={slot.scale * Number(skill.meta.displayScale ?? 1)} loop={false}
-              holdFrame={acting || powerUp ? undefined : 0} playKey={acting ? action!.key : powerUp ? "power" : "parked"}
-              className={`u3f10-abs ${acting || powerUp ? "" : "is-hidden"}`} style={box(skill)}
+              holdFrame={acting ? undefined : 0} playKey={acting ? action!.key : "parked"}
+              className={`u3f10-abs ${acting ? "" : "is-hidden"}`} style={box(skill)}
               onFrame={acting ? (i) => onSkillFrame?.(ally, i) : undefined} onEnd={acting ? () => onSkillEnd?.(ally) : undefined} />
           </div>
         );

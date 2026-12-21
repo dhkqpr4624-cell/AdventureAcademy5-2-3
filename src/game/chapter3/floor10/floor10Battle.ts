@@ -5,19 +5,22 @@ import { FLOOR10_CONFIG, phaseKey, type Floor10Phase } from "./floor10Config";
  * Phase 11 · the Floor 10 battle rules — pure functions only (no timers, no React), so the screen, the checks and
  * the balance simulation run the very same code.
  *
- * One question = one TURN, always in this order (the screen plays each step and calls the matching function once):
- *   quiz → answer → result / explanation →
- *     correct: playerAttack (weapon, 50) → allyAttack (random companion skill, 50)
- *     wrong:   wrongHit (separate hit on the player, ~5 % of the base max HP) → allyAttack (boosted, 100)
- *   → bossCounter (auto defence: block / partial / direct) → survival check (revive / game over) → next.
- * The last question of a phase has its counter and survival check too. Damage to the boss is applied ONCE per step
- * (`applyBossDamage` refuses a step id it has already applied), the same for the player (`applyPlayerDamage`).
- * Companions have no HP. No damage depends on time.
+ * Hotfix 2 — one question = one TURN, in this order (the screen plays each step and calls the matching function once):
+ *   correct: playerAttack (weapon, 50) → allyAttack (random companion, 50) → barrier + DIRECTION CHOICE (left / up /
+ *            right; the attack's direction + kind were fixed before the choice) → bossAttack → resolveFloor10Defense
+ *            (block / partial / direct) → survival check → next.
+ *   wrong:   bossAttack straight at the player (no barrier, no choice; `damage.wrong`) → survival check → allyAttack
+ *            (boosted, 100: the player's share included, ONE attack) → next. No second boss attack.
+ * Damage to the boss is applied ONCE per step (`applyBossDamage` refuses a step id it has already applied), the same
+ * for the player (`applyPlayerDamage`). Companions have no HP. No damage depends on time or on the player's record.
  */
 export type AllyId = "aron" | "kaiden" | "luna" | "kapp" | "theo" | "deneb";
 export const FLOOR10_ALLIES: readonly AllyId[] = ["aron", "kaiden", "luna", "kapp", "theo", "deneb"];
 export type BossAttackKind = "claw" | "debris" | "beam";
-export type DefenseResult = "block" | "partial" | "direct";
+export type GuardDirection = "left" | "up" | "right";
+export const FLOOR10_DIRECTIONS: readonly GuardDirection[] = ["left", "up", "right"];
+/** block: normal attack guessed · partial: heavy attack guessed · direct: wrong guess · unguarded: wrong answer */
+export type DefenseResult = "block" | "partial" | "direct" | "unguarded";
 
 export type Floor10BattleState = {
   phase: Floor10Phase;
@@ -31,7 +34,7 @@ export type Floor10BattleState = {
   hp: number;
   /** the equipped max HP (heals / revives cap here) */
   maxHp: number;
-  /** BASE max HP — damage percentages use this */
+  /** BASE max HP (kept for reference; hotfix 2 damage is absolute) */
   baseMaxHp: number;
   revivesUsed: number;
   lastReviveAlly: AllyId | null;
@@ -47,6 +50,13 @@ export type Floor10BattleState = {
   clawSide: "left" | "right";
 };
 
+export type BossAttackPlan = {
+  kind: BossAttackKind;
+  side: "left" | "right";
+  /** where the attack comes from — fixed before the player chooses */
+  direction: GuardDirection;
+  heavy: boolean;
+};
 export type TurnPlan = {
   turnId: string;
   correct: boolean;
@@ -55,9 +65,7 @@ export type TurnPlan = {
   ally: AllyId;
   allyDamage: number;
   boosted: boolean;
-  /** wrong only: the separate hit right after the answer */
-  wrongHit: number;
-  counter: { kind: BossAttackKind; side: "left" | "right"; defense: DefenseResult; damage: number };
+  attack: BossAttackPlan;
 };
 
 export type Random = () => number;
@@ -76,30 +84,18 @@ export function createFloor10Battle(input: { hp: number; maxHp: number; baseMaxH
 export const questionsInPhase = (phase: Floor10Phase) => FLOOR10_CONFIG.questions[phaseKey(phase)];
 export const isPhaseFinished = (state: Floor10BattleState) => state.answeredInPhase >= questionsInPhase(state.phase);
 
-/** the counter attacks a phase may use (P1 claw only; P2 + falling debris; P3 + the eye beam) */
+/** the attacks a phase may use (P1 claw only; P2 + falling debris; P3 + the eye beam) */
 export function bossAttacksForPhase(phase: Floor10Phase): readonly BossAttackKind[] {
   return phase === 1 ? ["claw"] : phase === 2 ? ["claw", "debris"] : ["claw", "debris", "beam"];
 }
 
-export function rollDefense(random: Random): DefenseResult {
-  const r = random();
-  const { block, partial } = FLOOR10_CONFIG.defense;
-  return r < block ? "block" : r < block + partial ? "partial" : "direct";
-}
-
-export function counterDamage(phase: Floor10Phase, defense: DefenseResult, baseMaxHp: number): number {
-  if (defense === "block") return 0;
-  const direct = Math.max(1, Math.round(baseMaxHp * FLOOR10_CONFIG.counterPct[phaseKey(phase)]));
-  return defense === "direct" ? direct : Math.max(1, Math.round(direct * FLOOR10_CONFIG.defense.partialShare));
-}
-export const wrongHitDamage = (baseMaxHp: number) => Math.max(1, Math.round(baseMaxHp * FLOOR10_CONFIG.wrong.selfHitPct));
-
 const pick = <T,>(list: readonly T[], random: Random): T => list[Math.min(list.length - 1, Math.floor(random() * list.length))];
 
-/** Plans the whole turn of the NEXT question (no state change). */
+/** Plans the whole turn of the NEXT question (no state change): the attack's direction + kind are decided here. */
 export function planFloor10Turn(state: Floor10BattleState, correct: boolean, random: Random = Math.random): TurnPlan {
   const kind = pick(bossAttacksForPhase(state.phase), random);
-  const defense = rollDefense(random);
+  const direction = pick(FLOOR10_DIRECTIONS, random);
+  const heavy = random() < FLOOR10_CONFIG.heavyChance[phaseKey(state.phase)];
   return {
     turnId: `p${state.phase}-q${state.answeredInPhase + 1}`,
     correct,
@@ -107,9 +103,21 @@ export function planFloor10Turn(state: Floor10BattleState, correct: boolean, ran
     ally: pick(FLOOR10_ALLIES, random),
     allyDamage: correct ? FLOOR10_CONFIG.correct.allyAttack : FLOOR10_CONFIG.wrong.allyBoostedAttack,
     boosted: !correct,
-    wrongHit: correct ? 0 : wrongHitDamage(state.baseMaxHp),
-    counter: { kind, side: kind === "claw" ? state.clawSide : "right", defense, damage: counterDamage(state.phase, defense, state.baseMaxHp) },
+    attack: { kind, side: kind === "claw" ? state.clawSide : "right", direction, heavy },
   };
+}
+
+/**
+ * The defence result of a planned attack. `chosen` = the player's direction (correct answers only; null for a
+ * wrong answer). The plan is never changed by the choice.
+ */
+export function resolveFloor10Defense(phase: Floor10Phase, plan: TurnPlan, chosen: GuardDirection | null): { result: DefenseResult; damage: number } {
+  const d = FLOOR10_CONFIG.damage[phaseKey(phase)];
+  if (!plan.correct || chosen === null) return { result: "unguarded", damage: d.wrong };
+  const full = plan.attack.heavy ? d.heavy : d.normal;
+  if (chosen !== plan.attack.direction) return { result: "direct", damage: full };
+  if (!plan.attack.heavy) return { result: "block", damage: 0 };
+  return { result: "partial", damage: Math.max(1, Math.round(d.heavy * FLOOR10_CONFIG.defense.partialShare)) };
 }
 
 /** Damage to the boss for one step (idempotent per stepId). P3 never goes below the minimum the final attack needs. */
@@ -159,7 +167,7 @@ export function finishFloor10Turn(state: Floor10BattleState, plan: TurnPlan): Fl
     answeredInPhase,
     answeredTotal: state.answeredTotal + 1,
     correctTotal: state.correctTotal + (plan.correct ? 1 : 0),
-    clawSide: plan.counter.kind === "claw" ? (state.clawSide === "right" ? "left" : "right") : state.clawSide,
+    clawSide: plan.attack.kind === "claw" ? (state.clawSide === "right" ? "left" : "right") : state.clawSide,
     enemyDamageOver: lastOfBattle || state.enemyDamageOver,
     applied: [...state.applied, `${plan.turnId}:done`],
   };
@@ -194,7 +202,11 @@ export function floor10EndingForHope(score: number): Floor10Ending {
 }
 
 /* ------------------------------------------------------------------ balance simulation (checks + report) */
-export type BalanceResult = { accuracy: number; potions: number; runs: number; clearRate: number; avgRevives: number; avgMinHp: number; avgPotionsUsed: number };
+export type BalanceResult = {
+  accuracy: number; runs: number; small: number; medium: number;
+  clearRate: number; noReviveClearRate: number; avgRevives: number;
+  avgSmallUsed: number; avgMediumUsed: number; avgPhaseDamage: [number, number, number];
+};
 
 /** mulberry32 — deterministic random for the checks */
 export function seededRandom(seed: number): Random {
@@ -209,42 +221,62 @@ export function seededRandom(seed: number): Random {
 }
 
 /**
- * Plays whole battles with the real rules: answers correct with probability `accuracy`; a small potion
- * (`potionHeal`) is drunk between questions whenever HP ≤ `potionBelow` and one is left.
+ * Plays whole battles with the real rules (planFloor10Turn / resolveFloor10Defense / revive):
+ * answers are correct with probability `accuracy`; the guarded direction is a uniform random guess (no hint);
+ * potions between questions: whenever HP ≤ `potionBelow`, a medium one if ≥ 35 HP is missing, else a small one
+ * (else a medium one) while any is left. Only for the checks / the report — never used by the game.
  */
-export function simulateFloor10Balance(opts: { accuracy: number; maxHp: number; potions: number; potionHeal?: number; potionBelow?: number; runs?: number; seed?: number }): BalanceResult {
-  const runs = opts.runs ?? 2000;
+export function simulateFloor10Balance(opts: { accuracy: number; maxHp: number; small: number; medium: number; potionBelow?: number; runs?: number; seed?: number }): BalanceResult {
+  const runs = opts.runs ?? 4000;
   const random = seededRandom(opts.seed ?? 7);
-  let clears = 0; let revives = 0; let minHpSum = 0; let potionsUsed = 0;
+  const below = opts.potionBelow ?? 28;
+  let clears = 0; let noRevive = 0; let revives = 0; let smallUsed = 0; let mediumUsed = 0;
+  const phaseDamage: [number, number, number] = [0, 0, 0];
   for (let run = 0; run < runs; run += 1) {
     let s = createFloor10Battle({ hp: opts.maxHp, maxHp: opts.maxHp });
-    let potions = opts.potions;
-    let minHp = s.hp;
+    let small = opts.small; let medium = opts.medium;
+    const survive = (): boolean => {
+      const check = checkFloor10Survival(s);
+      if (check === "revive") { s = reviveFloor10(s, random).state; revives += 1; return true; }
+      if (check === "gameOver") { s = markFloor10GameOver(s); return false; }
+      return true;
+    };
     outer: for (const phase of [1, 2, 3] as const) {
       if (phase !== 1) s = startFloor10Phase(s, phase);
       while (!isPhaseFinished(s)) {
-        while (potions > 0 && s.hp <= (opts.potionBelow ?? Math.round(opts.maxHp * 0.35)) && s.hp < s.maxHp) { s = healFloor10(s, opts.potionHeal ?? 20); potions -= 1; potionsUsed += 1; }
+        while (s.hp <= below && s.hp < s.maxHp) {
+          const missing = s.maxHp - s.hp;
+          if (medium > 0 && (missing >= 35 || small === 0)) { s = healFloor10(s, 35); medium -= 1; mediumUsed += 1; }
+          else if (small > 0) { s = healFloor10(s, 20); small -= 1; smallUsed += 1; }
+          else break;
+        }
         const plan = planFloor10Turn(s, random() < opts.accuracy, random);
-        const survive = (): boolean => {
-          let check = checkFloor10Survival(s);
-          if (check === "revive") { s = reviveFloor10(s, random).state; revives += 1; check = "alive"; }
-          if (check === "gameOver") { s = markFloor10GameOver(s); return false; }
-          minHp = Math.min(minHp, s.hp);
-          return true;
-        };
-        if (plan.correct) s = applyBossDamage(s, `${plan.turnId}:player`, plan.playerAttack);
-        else { s = applyPlayerDamage(s, `${plan.turnId}:wrong`, plan.wrongHit); minHp = Math.min(minHp, s.hp); if (!survive()) break outer; }
-        s = applyBossDamage(s, `${plan.turnId}:ally`, plan.allyDamage);
-        s = applyPlayerDamage(s, `${plan.turnId}:counter`, plan.counter.damage);
-        minHp = Math.min(minHp, s.hp);
-        if (!survive()) break outer;
+        const chosen = plan.correct ? FLOOR10_DIRECTIONS[Math.floor(random() * 3)] : null;
+        const hit = resolveFloor10Defense(phase, plan, chosen);
+        const before = s.hp;
+        if (plan.correct) {
+          s = applyBossDamage(s, `${plan.turnId}:player`, plan.playerAttack);
+          s = applyBossDamage(s, `${plan.turnId}:ally`, plan.allyDamage);
+          s = applyPlayerDamage(s, `${plan.turnId}:boss`, hit.damage);
+          phaseDamage[phase - 1] += before - s.hp;
+          if (!survive()) break outer;
+        } else {
+          s = applyPlayerDamage(s, `${plan.turnId}:boss`, hit.damage);
+          phaseDamage[phase - 1] += before - s.hp;
+          if (!survive()) break outer;
+          s = applyBossDamage(s, `${plan.turnId}:ally`, plan.allyDamage);
+        }
         s = finishFloor10Turn(s, plan);
       }
     }
-    if (!s.gameOver) clears += 1;
-    minHpSum += Math.max(0, minHp);
+    if (!s.gameOver) { clears += 1; if (s.revivesUsed === 0) noRevive += 1; }
   }
-  return { accuracy: opts.accuracy, potions: opts.potions, runs, clearRate: clears / runs, avgRevives: revives / runs, avgMinHp: minHpSum / runs, avgPotionsUsed: potionsUsed / runs };
+  return {
+    accuracy: opts.accuracy, runs, small: opts.small, medium: opts.medium,
+    clearRate: clears / runs, noReviveClearRate: noRevive / runs, avgRevives: revives / runs,
+    avgSmallUsed: smallUsed / runs, avgMediumUsed: mediumUsed / runs,
+    avgPhaseDamage: phaseDamage.map((v) => v / runs) as [number, number, number],
+  };
 }
 
 /* ------------------------------------------------------------------ final attack (pure stepper) */

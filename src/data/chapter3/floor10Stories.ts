@@ -1,5 +1,6 @@
 import type { StoryActor, StorySequence, StoryStep } from "../../types/story";
 import { CHAPTER3_STORY_ACTORS, UNIT3_KAF_ACADEMY_ACTOR } from "./chapter3Actors";
+import researcherHqPortrait from "../../assets/portraits/chapter3/floor10/researcher-hq.png";
 
 /**
  * Unit 3 · Floor 10 — 「최종 결전」 / 퀘스트 「잊고 싶지 않은 것들」 (Phase 11 · hotfix 1: the full script).
@@ -33,7 +34,12 @@ export const UNIT3_FLOOR10_ACTORS: Record<Who, StoryActor> = {
   luna: alias({ ...CHAPTER3_STORY_ACTORS.luna, displayRole: undefined }, UNIT3_FLOOR10_EXPRESSION_FALLBACKS.luna),
   aron: alias({ ...CHAPTER3_STORY_ACTORS.aron, displayRole: undefined }, UNIT3_FLOOR10_EXPRESSION_FALLBACKS.aron),
   theo: alias({ ...CHAPTER3_STORY_ACTORS.theo, displayRole: undefined }, UNIT3_FLOOR10_EXPRESSION_FALLBACKS.theo),
-  researcher: { ...CHAPTER3_STORY_ACTORS.researcher, name: "본부 연구원", displayRole: undefined },
+  // hotfix 2: the ending's 본부 연구원 uses the new portrait (only here — other scenes keep theirs)
+  researcher: {
+    ...CHAPTER3_STORY_ACTORS.researcher, name: "본부 연구원", displayRole: undefined,
+    portraits: { default: { imageUrl: researcherHqPortrait, placeholder: { label: "본부 연구원", gradient: "linear-gradient(135deg, #30291f, #111)" } } },
+    defaultExpression: "default",
+  },
   soul: voiceActor("soul", "정체 불명의 영혼"),
 };
 
@@ -89,8 +95,10 @@ const SEG = {
   enc1: [d("luna", "default", "…여기가 맞아? 아무도 없는데."), d("aron", "serious", "흔적은 분명 이곳까지 이어져 있습니다.")],
   enc2: [d("theo", "serious", "기운은 바로 앞에서 느껴집니다만…"), d("kaiden", "serious", "흩어지지 마라.")],
   enc3: [d("luna", "surprised", "…!"), ...ds("deneb", "serious", "…!", "이 기운은… 위쪽이에요!")],
-  enc4: [
-    d("luna", "surprised", "…저게… 전부 몸이라고?"), d("theo", "surprised", "이렇게나 거대하다니…!"), d("kaf", "angry", "윽, 지독한 독기군요!"),
+  // hotfix 2: 루나's line is its own segment (a pause before it; the boss BGM starts with it)
+  enc4a: [d("luna", "surprised", "…저게… 전부 몸이라고?")],
+  enc4b: [
+    d("theo", "surprised", "이렇게나 거대하다니…!"), d("kaf", "angry", "윽, 지독한 독기군요!"),
     d("aron", "shout", "보스가 움직입니다!"), d("deneb", "angry", "방어 마법진을 펼치겠습니다!"),
   ],
   enc5: ds("kaiden", "shout", "…해야 할 일은 변함없다!", "전원, 전투 준비!"),
@@ -140,7 +148,7 @@ const SEG = {
   // 3페이즈 기억 (dialogue 내레이션)
   p3m3: [n("당신은 서로 먹을 것을 나누던 사람들의 염원을 떠올렸다."), n("모두 무사히 집으로 돌아가기를 바랐던 마음이 전해졌다.")],
   p3m6: [n("당신은 우리말로 글을 배우던 아이들의 염원을 떠올렸다."), n("내일도 이곳에서 함께 공부하고 싶다는 마음이 전해졌다.")],
-  p3m9: [n("당신은 헤어진 가족의 이름을 적던 사람들의 염원을 떠올렸다."), n("언젠가 다시 만나 그 이름을 부르고 싶다는 마음이 전해졌다.")],
+  p3m9: [n("당신은 헤어진 가족을 그리워하던 사람들의 모습을 떠올렸다."), n("언젠가 다시 만나 그 이름을 부르고 싶다는 마음이 전해졌다.")],
   // 엔딩 공통
   endCommon1: [d("luna", "default", "…끝난... 건가?"), ...ds("theo", "default", "…", "그 대사를 말하면 보통... 물리쳤던 적도 다시 살아 돌아오던데요..."),
     ...ds("luna", "scared", "히익?!", "싫어! 싫어! 취소할래 취소!"), d("theo", "smile", "취소하고 싶으시면 퉤퉤퉤하십시오."), d("luna", "scared", "퉤퉤퉤!")],
@@ -256,7 +264,32 @@ export const UNIT3_FLOOR10_TEXTS = {
   creditsTitle: "어드벤처 아카데미",
   creditsSubtitle: "잊고 싶지 않은 것들",
   nameplate: "지휘관 카프",
+  // hotfix 2
+  finalTitle: "최종결전",
+  finalSubtitle: "역사포식자",
+  guardPrompt: "방어막을 펼쳤다. 어디를 막을까?",
+  guardNext: "다음",
+  guardLeft: "왼쪽", guardUp: "위쪽", guardRight: "오른쪽",
+  guardNone: "공격 없음", guardNormal: "공격", guardHeavy: "강공격",
+  reviveEyes: "눈이 점점 감긴다...",
+  reviveUp: "동료의 도움을 받아, 당신은 다시 일어섰다!",
+  thanks: "지금까지 Adventure Academy를 플레이해주셔서 감사합니다.",
 } as const;
+/** 「○○가 공격을 지원한다!」 — the support caption (가 / 이 by the name's last syllable) */
+export const UNIT3_FLOOR10_ALLY_NAMES = { deneb: "데네브", kaiden: "카이든", kapp: "카프", aron: "아론", luna: "루나", theo: "테오" } as const;
+export function unit3Floor10SupportCaption(ally: keyof typeof UNIT3_FLOOR10_ALLY_NAMES): string {
+  const name = UNIT3_FLOOR10_ALLY_NAMES[ally];
+  const code = name.charCodeAt(name.length - 1) - 0xac00;
+  const batchim = code >= 0 && code % 28 !== 0;
+  return `${name}${batchim ? "이" : "가"} 공격을 지원한다!`;
+}
+/**
+ * Hotfix 2 · each companion's revive line. The script has none and none existed before: left empty on purpose
+ * (no invented lines) — the black screen then shows only the companion's name. Fill to add them.
+ */
+export const UNIT3_FLOOR10_REVIVE_LINES: Partial<Record<keyof typeof UNIT3_FLOOR10_ALLY_NAMES, { text: string; voice?: string }>> = {};
+/** Hotfix 2 · 루나's automatic line while the light fills the white space (no next button). */
+export const UNIT3_FLOOR10_LUNA_LIGHT_LINE = { who: "luna" as const, expression: "surprised", text: "윽...?! 다시 빛이...!" };
 /** The three souls (one spelling everywhere: 화연 · 정훈 · 해성). */
 export const UNIT3_FLOOR10_SOUL_NAMES = ["화연", "정훈", "해성"] as const;
 /**

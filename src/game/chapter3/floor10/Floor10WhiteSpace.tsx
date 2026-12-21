@@ -4,6 +4,8 @@ import { Person, stageStanding } from "./Floor10Parts";
 import type { AllyId } from "./floor10Battle";
 import { PagedSprite } from "./PagedSprite";
 import { FLOOR10_SHEETS } from "./floor10Sheets.generated";
+import { GridSprite } from "../eventMap/GridSprite";
+import { CHAPTER3_ASSETS } from "../../../data/chapter3/chapter3Assets";
 
 /**
  * Phase 11 (hotfix 1: the script's staging) · the white space — a code-made white room with a faint floor line.
@@ -21,7 +23,12 @@ export type WhiteSpaceView = {
   speaking: 0 | 1 | 2 | null;
   /** camera: 0 soul 1 · 1 soul 2 · 2 soul 3 · 3 wide (many) · 4 party + the three souls */
   camX: 0 | 1 | 2 | 3 | 4;
-  many: boolean;
+  /** hotfix 2: how many of the crowd's groups have faded in (0 = none) */
+  manyGroups: number;
+  /** hotfix 2: the companions are shown (2 s after the map) */
+  party: boolean;
+  /** hotfix 2: 「!」 over the six (sheet replays on change) */
+  exclaim: number;
   flash: number;
   choice: boolean;
   /** black energy rises, the souls flicker */
@@ -29,7 +36,8 @@ export type WhiteSpaceView = {
   /** the companions reach out */
   reach: boolean;
 };
-export const WHITE_SPACE_INITIAL: WhiteSpaceView = { shown: false, souls: 0, speaking: null, camX: 0, many: false, flash: 0, choice: false, unstable: false, reach: false };
+export const WHITE_SPACE_INITIAL: WhiteSpaceView = { shown: false, souls: 0, speaking: null, camX: 0, manyGroups: 0, party: true, exclaim: 0, flash: 0, choice: false, unstable: false, reach: false };
+const CROWD_GROUPS = 4;
 
 const FLOOR_Y = 800;
 const PARTY: { ally: AllyId; x: number }[] = [
@@ -48,7 +56,7 @@ export function Floor10WhiteSpace({ view, choiceText, onChoice }: { view: WhiteS
     const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
     return Array.from({ length: 46 }, () => {
       const depth = rnd();
-      return { x: 80 + rnd() * 3700, feet: FLOOR_Y - 40 - depth * 260, h: 250 - depth * 150, alpha: 0.85 - depth * 0.55, blur: depth * 2.2, delay: Math.round(rnd() * 2600) };
+      return { x: 80 + rnd() * 3700, feet: FLOOR_Y - 40 - depth * 260, h: 250 - depth * 150, alpha: 0.85 - depth * 0.55, blur: depth * 2.2, delay: Math.round(rnd() * 1400), group: 1 + Math.floor(rnd() * CROWD_GROUPS) };
     }).sort((a, b) => a.feet - b.feet);
   }, []);
   const soul = FLOOR10_STANDINGS.soul;
@@ -57,8 +65,8 @@ export function Floor10WhiteSpace({ view, choiceText, onChoice }: { view: WhiteS
     <div className={`u3f10-white ${view.unstable ? "is-unstable" : ""}`} data-testid="u3f10-white" data-cam={view.camX}>
       <div className="u3f10-white-world" style={{ transform: `translateX(${cam.x * cam.scale}px) scale(${cam.scale})` }}>
         <div className="u3f10-white-floor" style={{ top: FLOOR_Y }} />
-        {view.many && <div className="u3f10-white-crowd">
-          {crowd.map((c, i) => (
+        {view.manyGroups > 0 && <div className="u3f10-white-crowd">
+          {crowd.filter((c) => c.group <= view.manyGroups).map((c, i) => (
             <div key={i} className="u3f10-white-member is-crowd" style={{ animationDelay: `${c.delay}ms`, ["--a" as string]: c.alpha, filter: c.blur > 0.4 ? `blur(${c.blur.toFixed(1)}px)` : undefined }}>
               <Person standing={soul} x={c.x} feetY={c.feet} visibleH={c.h} className="u3f10-soul" />
               <Person standing={soul} x={c.x} feetY={c.feet} visibleH={c.h} className="u3f10-soul u3f10-reflection" />
@@ -70,9 +78,13 @@ export function Floor10WhiteSpace({ view, choiceText, onChoice }: { view: WhiteS
           const standing = stageStanding(st.src, st.frameW, st.frameH, st.foot, st.cx, st.head);
           const h = ally === "deneb" ? 268 : 250;
           return (
-            <div key={ally} className={`u3f10-white-member is-party ${view.reach ? "is-reaching" : ""}`}>
+            <div key={ally} className={`u3f10-white-member is-party ${view.reach ? "is-reaching" : ""} ${view.party ? "is-shown" : "is-waiting"}`}>
               <Person standing={standing} flip={st.flip} x={x} feetY={FLOOR_Y} visibleH={h} />
               <Person standing={standing} flip={st.flip} x={x} feetY={FLOOR_Y} visibleH={h} className="u3f10-reflection" />
+              {view.exclaim > 0 && (
+                <GridSprite key={`ex-${view.exclaim}`} src={CHAPTER3_ASSETS.vfx.exclamationSheet} cols={12} rows={1} frames={12} fps={7} frameW={60} frameH={60} scale={1.2}
+                  loop={false} className="u3f10-exclaim" style={{ left: x - 36, top: FLOOR_Y - h - 86 }} />
+              )}
             </div>
           );
         })}
@@ -82,14 +94,13 @@ export function Floor10WhiteSpace({ view, choiceText, onChoice }: { view: WhiteS
             <Person standing={soul} x={x} feetY={FLOOR_Y} visibleH={262} flip className="u3f10-soul u3f10-reflection" />
           </div>
         ))}
-        {view.unstable && <div className="u3f10-white-dark" style={{ top: FLOOR_Y - 220 }} />}
       </div>
       {view.flash > 0 && <div className="u3f10-silhouette" key={view.flash} aria-hidden="true">
         <PagedSprite sheet={FLOOR10_SHEETS["boss/clawed-idle"]} scale={2.4} holdFrame={0} className="u3f10-abs" style={{ left: 960 - 355 * 2.4, top: 330 - 196.5 * 2.4 }} />
       </div>}
       {view.choice && (
         <div className="u3f10-white-choice">
-          <button type="button" data-testid="u3f10-white-choice" onClick={onChoice}>{choiceText}</button>
+          <button type="button" className="u3f10-white-choice-button" data-testid="u3f10-white-choice" onClick={onChoice}>{choiceText}</button>
         </div>
       )}
     </div>

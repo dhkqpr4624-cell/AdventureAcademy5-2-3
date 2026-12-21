@@ -13,16 +13,29 @@ export const FLOOR10_CONFIG = {
   /** correct answer: the player's weapon (hit frame) + one random companion skill */
   correct: { playerAttack: 50, allyAttack: 50 },
   /** wrong answer: no player attack; one random companion makes a boosted attack (equal total per question) */
-  wrong: { allyBoostedAttack: 100, /** separate hit on the player right after the wrong answer (of base max HP) */ selfHitPct: 0.06 },
+  wrong: { allyBoostedAttack: 100 },
   /**
    * Phase 3: the boss is never brought to 0 by the questions — at least this much stays for the final attack
    * (the HP bar is hidden before the final attack; the final kill is the 소망의 빛).
    */
   p3MinRemainingHp: 12,
-  /** automatic defence against every boss counter (probabilities sum to 1) */
-  defense: { block: 0.3, partial: 0.45, direct: 0.25, /** partial = this share of the direct damage */ partialShare: 0.4 },
-  /** direct-hit damage of one boss counter, share of the base max HP */
-  counterPct: { p1: 0.1, p2: 0.12, p3: 0.14 },
+  /**
+   * Hotfix 2 · the boss attack + the direction defence (replaces the random automatic defence).
+   * A CORRECT answer gives a defence: the player picks left / up / right while the barrier loops; the attack's
+   * direction (uniform of the three) and kind (normal / heavy by `heavyChance`) are fixed BEFORE the choice opens.
+   *   normal attack, right direction → full block (0) · heavy attack, right direction → partial (heavy × partialShare)
+   *   wrong direction → the attack's full damage (normal or heavy).
+   * A WRONG answer: no defence, the boss hits directly for `wrong` (higher than any guarded hit).
+   * Absolute HP (the player has 50 base + armour; small potion +20, medium +35, revive = 50 % of max HP).
+   * Tuned with simulateFloor10Balance — see the hotfix 2 report.
+   */
+  damage: {
+    p1: { normal: 3, heavy: 7, wrong: 21 },
+    p2: { normal: 3, heavy: 8, wrong: 26 },
+    p3: { normal: 4, heavy: 9, wrong: 30 },
+  },
+  heavyChance: { p1: 0.25, p2: 0.3, p3: 0.3 },
+  defense: { /** a guessed heavy attack still deals this share */ partialShare: 0.5 },
   /** revives per attempt (the 3rd fall is the game over); restores this share of the CURRENT (equipped) max HP */
   revives: { max: 2, hpShare: 0.5 },
   /**
@@ -75,6 +88,23 @@ export const FLOOR10_TIMING = {
   beamCut: { out: 0.15, hold: 1.5, back: 0.4 },
   /** subtitles without a voice file: shown for base + per-character ms */
   subtitle: { baseMs: 1500, perCharMs: 70 },
+  /** hotfix 2 · encounter / intro / rise / title */
+  encounter: { lunaPauseMs: 1500 },
+  intro: { riseMs: 1800, titleMs: 3300 },
+  /** hotfix 2 · direction defence: how long the result row stays before the attack; the support caption */
+  guard: { resultMs: 1250 },
+  support: { markMs: 650, captionMs: 1800 },
+  /** hotfix 2 · revive: line on screen, fade to black, black lifts slowly */
+  revive: { eyesMs: 2300, toBlackMs: 1800, lightenMs: 3200 },
+  /** hotfix 2 · phase 2 end / white space / the light (2 × the hotfix-1 times) */
+  white: { p2EndWhiteMs: 3200, mapFadeMs: 2800, partyDelayMs: 2000, manySouls: { zoomMs: 2400, exclaimMs: 1900, silenceMs: 1500, groups: 4, groupMs: 2600, settleMs: 2400 },
+    trappedLightMs: 3000, lunaLineMs: 2600 },
+  /** hotfix 2 · 소망의 빛: the playing BGM rises (gain only, capped) instead of an SFX */
+  hopeSwell: { level: 0.62, ms: 4500 },
+  /** hotfix 2 · ending names: soul fade-out, rise time, interval (s / ms) */
+  names: { soulFadeMs: 1500, riseMs: 8000, firstGapMs: 2100, gapStartMs: 590, gapMinMs: 160 },
+  /** hotfix 2 · the closing thank-you screen */
+  thanks: { fadeMs: 1400, holdMs: 10000 },
 } as const;
 
 export type Floor10Phase = 1 | 2 | 3;
