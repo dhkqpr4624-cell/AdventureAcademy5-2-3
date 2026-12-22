@@ -85,7 +85,8 @@ export function runChapter3Phase11Hotfix2Checks() {
   assert(many >= 3 * 6400 * 0.9, `the many-souls reveal ≈ 3 × hotfix 1 (${many} ms)`);
   // 25 · revive texts, no invented lines
   assert(UNIT3_FLOOR10_TEXTS.reviveEyes === "눈이 점점 감긴다..." && UNIT3_FLOOR10_TEXTS.reviveUp === "동료의 도움을 받아, 당신은 다시 일어섰다!", "revive texts");
-  assert(Object.keys(UNIT3_FLOOR10_REVIVE_LINES).length === 0, "no revive line invented (none existed)");
+  // hotfix 3 supplied the six lines (checked in chapter3Phase11Hotfix3Checks); still no voice files for them
+  assert(Object.values(UNIT3_FLOOR10_REVIVE_LINES).every((line) => !line.voice), "revive lines carry no invented voice");
   assert(/waitUi<void>\("reviveClick"\)/.test(screen) && /reviveLock\.current/.test(screen), "the revive waits for one click (no double)");
   // 29 · teleport SFX after the lines · 30 · thank-you screen · 31 · world click
   assert(ending.indexOf('await say("hq3");') < ending.indexOf("startWarpCharge("), "the teleport SFX after every line");

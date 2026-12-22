@@ -7,6 +7,7 @@ import { runChapter3Phase10Checks } from "./chapter3Phase10Checks";
 import { runChapter3Phase11Checks } from "./chapter3Phase11Checks";
 import { runChapter3Phase11Hotfix1Checks } from "./chapter3Phase11Hotfix1Checks";
 import { runChapter3Phase11Hotfix2Checks } from "./chapter3Phase11Hotfix2Checks";
+import { runChapter3Phase11Hotfix3Checks } from "./chapter3Phase11Hotfix3Checks";
 import { runChapter3Phase5Checks } from "./chapter3Phase5Checks";
 import { runFinalNineFixesChecks } from "./finalNineFixesChecks";
 import { runPlayerStatusChecks } from "./components/playerStatusChecks";
@@ -153,6 +154,7 @@ const checks = [
   ["chapter3 phase 11 checks (floor 10 battle rules / revives / events / endings / records / final attack / debug / assets / balance)", runChapter3Phase11Checks],
   ["chapter3 phase 11 hotfix 1 checks (turn / shatter / beam-cut timings / formation / P1 idle / barrier / SFX mapping / gauge / offer / script / credits)", runChapter3Phase11Hotfix1Checks],
   ["chapter3 phase 11 hotfix 2 checks (camp entry / intro cuts / wind / boss size / barrier layer / idle-skill size / support / wrong order / direction defence / removed overlays / white timings / revive / teleport / thanks / credits / epilogue / skip)", runChapter3Phase11Hotfix2Checks],
+  ["chapter3 phase 11 hotfix 3 checks (encounter layers / battle BGM volume / revive lines / souls removed / section skips / epilogue feet + HQ zoom / weapon hit VFX)", runChapter3Phase11Hotfix3Checks],
 ] as const;
 
 for (const [label, run] of checks) {

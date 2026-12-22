@@ -53,6 +53,15 @@ export const FLOOR10_CONFIG = {
   finalAttack: { minSeconds: 6, maxSeconds: 8, /** one tap adds this many seconds of progress */ tapSeconds: 0.55, /** holding fills at this rate (s per s) */ holdRate: 1.15, /** idle fill so it can never stall */ idleRate: 0.46 },
   /** BGM windows (seconds) */
   bgm: {
+    /**
+     * hotfix 3 · the boss battle BGM volume (before the per-track loudness trim), used from Screen Shatter on for
+     * P1–2 and for P3 — one value, so both themes sit at the same level. Before the shatter (and in the white
+     * space / 소망의 빛) the tracks keep their previous scene volume `sceneVolume`.
+     */
+    battleVolume: 0.75,
+    sceneVolume: 0.42,
+    /** ramp from the scene volume to the battle volume, started at the shatter */
+    battleRampMs: 1200,
     phase12Loop: [0.64, 118.0] as const,
     /** white space: a very quiet 0–13 s loop of the phase-3 theme (the file has 1.24 s of silence first) */
     whiteSpaceLoop: [1.2, 13.0] as const,

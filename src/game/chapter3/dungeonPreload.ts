@@ -1,4 +1,5 @@
 import { getItemDefinition } from "../inventory/itemDefinitions";
+import { GRID_ATTACK_VFX, resolveWeaponAttackVfxId } from "../combat/attackVfxDefinitions";
 
 /**
  * Phase 3 hotfix: base-camp preloading of what a dungeon entry needs, in priority order —
@@ -22,6 +23,7 @@ const WEAPON_VFX_FILES: Readonly<Record<string, string>> = {
   "powerful-impact": "powerful-impact.png",
   "uibyeong-hwando-slash": "uibyeong-hwando-slash.png",
   "independence-rifle-hit": "independence-rifle-hit.png",
+  ...Object.fromEntries(Object.values(GRID_ATTACK_VFX).map((spec) => [spec.id, spec.assetFile])),
 };
 const UNIT3_FLOOR_MONSTERS: Readonly<Record<string, readonly string[]>> = {
   "unit3-floor-1": ["unit3-inked-treaty-document", "unit3-informant-shadow", "unit3-residency-general-watcher"],
@@ -69,7 +71,7 @@ export function scheduleUnit3DungeonPreload(enterableFloorIds: readonly string[]
       }),
       async () => {
         const weapon = equippedWeaponSkinId ? getItemDefinition(equippedWeaponSkinId) : null;
-        const file = weapon?.type === "weaponSkin" ? WEAPON_VFX_FILES[weapon.attackVfxId ?? "fire-attack"] : undefined;
+        const file = weapon?.type === "weaponSkin" ? WEAPON_VFX_FILES[resolveWeaponAttackVfxId(weapon.id, weapon.attackVfxId)] : undefined;
         if (file) await preloadImage(`${import.meta.env.BASE_URL}assets/combat/vfx/${file}`);
       },
       async () => {

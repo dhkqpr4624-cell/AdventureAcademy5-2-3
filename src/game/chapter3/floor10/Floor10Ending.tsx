@@ -33,7 +33,9 @@ import { CHAPTER3_ASSETS } from "../../../data/chapter3/chapter3Assets";
  *          C · D: museum (화연 + visitors) → classroom (정훈 + students) → military school (해성 + cadets), credits on
  *          the left, each map waits for its own bubbles. Last: 「주인공」 + the player's name.
  *  D       「원정이 끝난 뒤, 몇 달 후」 → office → cinema → HQ front → the world subtitles (one per click, ▼) → title.
- *  Skip: A / B / C → the ending is recorded and the game goes to the title; D (before the epilogue) → the epilogue.
+ *  Skip (hotfix 3, one section at a time; the ending is still recorded by the closing screen → finish):
+ *          boss disappearance (common) → the ending story · ending story (map) → the credits · credits: NOT skippable
+ *          (no button) · D epilogue 1 → 2 → 3 → the world subtitles (click-anywhere, no button) → thanks → title.
  */
 type Part = "common" | "map" | "credits" | "epilogue" | "thanks" | "done";
 type CommonStage = "field" | "dissolve" | "sky" | "clear";
@@ -48,8 +50,11 @@ const CREDIT_MAPS: readonly CreditMap[] = ["museum", "classroom", "military"];
 
 class Cancelled extends Error {}
 
-export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone }: {
+export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone, startAt = "common" }: {
   ending: Ending; playerName: string; viewScale: number;
+  /** hotfix 3 · "story": the boss-defeat skip enters straight at the ending story (the disappearance is skipped);
+   *  "epilogue": Debug only (특별 에필로그 확인) — the credits can no longer be skipped to reach it */
+  startAt?: "common" | "story" | "epilogue";
   sfx: (id: Floor10SfxId, options?: { loop?: boolean; level?: number; fadeInMs?: number }) => Chapter3SfxHandle;
   bgm: (id: BgmTrackId | null, fadeMs?: number, options?: { level?: number; fadeInMs?: number }) => void;
   onDone: () => void;
@@ -59,7 +64,7 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
   const [curtain, setCurtain] = useState({ value: 0, ms: 0 });
   const [white, setWhite] = useState({ value: 0, ms: 0 });
   const [story, setStory] = useState<{ key: string; sequence: StorySequence } | null>(null);
-  const [map, setMap] = useState({ whiteSky: false, souls: 0, gone: [] as number[], partyShown: true, exclaim: 0, exclaimOn: false, warp: 0 as 0 | 1 | 2, names: [] as { name: string; x: number; key: number }[] });
+  const [map, setMap] = useState({ whiteSky: false, souls: 0, gone: [] as number[], removed: [] as number[], partyShown: true, exclaim: 0, exclaimOn: false, warp: 0 as 0 | 1 | 2, names: [] as { name: string; x: number; key: number }[] });
   const [credit, setCredit] = useState<{ item: Floor10CreditItem | null; shown: boolean }>({ item: null, shown: false });
   const [title, setTitle] = useState({ on: false, shown: false });
   const [protagonist, setProtagonist] = useState({ on: false, shown: false });
@@ -83,6 +88,10 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
   const sounds = useRef(new Set<Chapter3SfxHandle>());
   const warpRef = useRef<WarpHandle | null>(null);
   const partRef = useRef<Part>("common");
+  /** hotfix 3 · the epilogue section running (1 office · 2 cinema · 3 HQ · 4 world); a skip moves exactly one on */
+  const epiSection = useRef<1 | 2 | 3 | 4>(1);
+  const [epiSectionView, setEpiSectionView] = useState<1 | 2 | 3 | 4>(1);
+  const skipLockUntil = useRef(0);
   partRef.current = part;
   const high = ending !== "A";
   const nextKey = () => (keyRef.current += 1);
@@ -174,8 +183,15 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
     setCommon("clear");
     await wait(2400);
     await fade(1, 1200);
+    playStory();
+  });
+
+  /** the ending story on the Final map (endCommon1–3, then A or B · C · D), then the credits */
+  const playStory = () => run(async () => {
     setPart("map");
-    setMap({ whiteSky: false, souls: 0, gone: [], partyShown: true, exclaim: 0, exclaimOn: false, warp: 0, names: [] });
+    setCurtain({ value: 1, ms: 0 });
+    setWhite({ value: 0, ms: 0 });
+    setMap({ whiteSky: false, souls: 0, gone: [], removed: [], partyShown: true, exclaim: 0, exclaimOn: false, warp: 0, names: [] });
     await wait(300);
     await fade(0, 1400);
     await say("endCommon1");
@@ -201,7 +217,12 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
       const NM = FLOOR10_TIMING.names;
       const xs = [...L.finalMap.soulsLeft, ...L.finalMap.soulsRight];
       const order = [...L.finalMap.namedSouls, ...xs.map((_, i) => i).filter((i) => !(L.finalMap.namedSouls as readonly number[]).includes(i))];
-      const vanish = (index: number) => setMap((m) => ({ ...m, gone: m.gone.includes(index) ? m.gone : [...m.gone, index] }));
+      // hotfix 3: each soul fades to 0 and is then REMOVED (it can never come back); endB3 waits for all of them
+      const fades: Promise<void>[] = [];
+      const vanish = (index: number) => {
+        setMap((m) => ({ ...m, gone: m.gone.includes(index) ? m.gone : [...m.gone, index] }));
+        fades.push(wait(NM.soulFadeMs + 80).then(() => setMap((m) => ({ ...m, removed: m.removed.includes(index) ? m.removed : [...m.removed, index] }))).catch(() => undefined));
+      };
       const addName = (name: string, x: number) => setMap((m) => ({ ...m, names: [...m.names, { name, x, key: nextKey() }] }));
       for (let i = 0; i < UNIT3_FLOOR10_SOUL_NAMES.length; i += 1) {
         const index = order[i];
@@ -218,6 +239,8 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
         await wait(Math.max(NM.gapMinMs, NM.gapStartMs - i * 20));
       }
       await wait(NM.riseMs * 0.6);
+      await Promise.all(fades);
+      setMap((m) => ({ ...m, removed: souls.map((_, i) => i) }));
       await say("endB3");
       setMap((m) => ({ ...m, whiteSky: false }));
       await wait(2400);
@@ -341,12 +364,25 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
   };
 
   /* ============================================================ D: epilogue */
-  const playEpilogue = () => run(async () => {
-    const E = L.epilogue;
+  const enterEpilogue = (n: 1 | 2 | 3 | 4) => {
+    epiSection.current = n; setEpiSectionView(n);
     setPart("epilogue");
     setTitle({ on: false, shown: false }); setProtagonist({ on: false, shown: false }); setCredit({ item: null, shown: false }); setCreditMap(null);
     setCurtain({ value: 1, ms: 0 });
+    setWhite({ value: 0, ms: 0 });
+    // the same track is never restarted (bgm() keeps a playing epilogue theme)
     bgm("unit3-epilogue", 1200, { fadeInMs: 2000 });
+  };
+  /** hotfix 3 · each epilogue section is its own run (a skip cancels its timers / SFX and starts the next one) */
+  const playEpilogue = (from: 1 | 2 | 3 | 4 = 1) => {
+    if (from === 1) playEpiOffice();
+    else if (from === 2) playEpiCinema();
+    else if (from === 3) playEpiHq();
+    else playEpiWorld();
+  };
+  const playEpiOffice = () => run(async () => {
+    const E = L.epilogue;
+    enterEpilogue(1);
     setEpi({ scene: "caption", cam: WIDE, actors: {}, ticket: "none" });
     await wait(500);
     setCaption(true);
@@ -374,6 +410,11 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
     await say("epi1b");
     await wait(600);
     await fade(1, 900);
+    playEpilogue(2);
+  });
+  const playEpiCinema = () => run(async () => {
+    const E = L.epilogue;
+    enterEpilogue(2);
 
     // 2 · the cinema (no ticket drawing): 테오 waits; 루나 comes in from the side; a closer camera on the entrance
     const C = E.cinema;
@@ -387,6 +428,11 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
     await say("epi2d");
     await Promise.all([walk("luna", C.entrance - 30, 140), walk("theo", C.entrance + 30, 140)]);
     await fade(1, 1000);
+    playEpilogue(3);
+  });
+  const playEpiHq = () => run(async () => {
+    const E = L.epilogue;
+    enterEpilogue(3);
 
     // 3 · in front of the HQ (≈ 1/3 size, closer camera): only 데네브 first; 카이든 walks in from the left in his
     //     travel outfit (the travel standing moves with a walking bob — never a normal walking sprite); then the
@@ -411,9 +457,13 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
     await wait(300);
     await Promise.all([walkFront("deneb", H.exitX, 110), walkFront("kaiden", H.exitX - 90, 110)]);
     await fade(1, 1100);
+    playEpilogue(4);
+  });
 
-    // the world subtitles: one more line per click (anywhere on the screen)
-    setEpi((e) => ({ ...e, scene: "world" }));
+  /** the world subtitles: one more line per click (anywhere on the screen); then the closing screen */
+  const playEpiWorld = () => run(async () => {
+    enterEpilogue(4);
+    setEpi((e) => ({ ...e, scene: "world", actors: {} }));
     await fade(0, 500);
     for (let i = 0; i < UNIT3_FLOOR10_EPILOGUE_WORLD.length; i += 1) {
       setWorld(i);
@@ -425,14 +475,38 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
     await thanks();
   });
 
-  useEffect(() => { playEnding(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => {
+    if (startAt === "story") { setCurtain({ value: 1, ms: 0 }); playStory(); }
+    else if (startAt === "epilogue" && ending === "D") playEpilogue(1);
+    else playEnding();
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, []);
 
+  /**
+   * hotfix 3 · section skip: disappearance → story → credits; epilogue n → n + 1. Credits, the world subtitles and
+   * the closing screen have no skip. A short lock stops a double click from skipping two sections.
+   */
+  const skipTarget = (): (() => void) | null => {
+    const p = partRef.current;
+    if (p === "common") return () => playStory();
+    if (p === "map") return () => playCredits();
+    if (p === "epilogue" && epiSection.current < 4) { const next = (epiSection.current + 1) as 2 | 3 | 4; return () => playEpilogue(next); }
+    return null;
+  };
   const skip = () => {
+    const now = performance.now();
+    if (now < skipLockUntil.current || doneRef.current) return;
+    const target = skipTarget();
+    if (!target) return;
+    skipLockUntil.current = now + 900;
+    cancelAll();
     stopSounds(150);
     setWhite({ value: 0, ms: 0 });
-    if (ending === "D" && partRef.current !== "epilogue") playEpilogue();
-    else { bgm(null, 900); finish(); }
+    setCurtain({ value: 1, ms: 0 });
+    setBubble(null);
+    target();
   };
+  const canSkip = (part === "common" || part === "map" || (part === "epilogue" && epiSectionView < 4));
 
   /* ------------------------------------------------------------ render */
   const final = FLOOR10_MAPS.final;
@@ -467,9 +541,9 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
             <MapImg layer={final.mid} className="is-cleared" />
             <MapImg layer={final.ground} className="is-cleared" />
             <MapImg layer={final.foreground} className="is-cleared" />
-            {souls.slice(0, map.souls).map((s, i) => (
+            {souls.slice(0, map.souls).map((s, i) => map.removed.includes(i) ? null : (
               <Person key={`soul-${i}`} standing={FLOOR10_STANDINGS.soul} x={s.x} feetY={final.feetY - (i % 2) * 14} visibleH={L.finalMap.soulH[i % L.finalMap.soulH.length]} flip={s.flip}
-                className={`u3f10-soul is-ending ${map.gone.includes(i) ? "is-fading" : ""}`} style={{ transitionDuration: `${FLOOR10_TIMING.names.soulFadeMs}ms` }} />
+                className={`u3f10-soul is-ending ${map.gone.includes(i) ? "is-fading" : ""}`} style={{ transitionDuration: `${FLOOR10_TIMING.names.soulFadeMs}ms`, ["--u3f10-soul-fade" as string]: `${FLOOR10_TIMING.names.soulFadeMs}ms` }} testId={`u3f10-end-soul-${i}`} />
             ))}
             <div className={`u3f10-teleport is-warp-${map.warp}`}>
               {party.map((p) => (
@@ -534,7 +608,7 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone 
           <StoryPlayer key={story.key} sequence={story.sequence} playerName={playerName} presentationMode="baseCampOverlay" onNavigate={() => undefined} onComplete={() => storyDone.current?.()} />
         </div>
       )}
-      {part !== "done" && part !== "thanks" && <button type="button" className="story-dialogue-skip-button u3f10-skip" data-testid="u3f10-ending-skip" onClick={skip}>건너뛰기</button>}
+      {canSkip && <button type="button" className="story-dialogue-skip-button u3f10-skip" data-testid="u3f10-ending-skip" data-skip-section={part === "epilogue" ? `epi${epiSectionView}` : part} onClick={skip}>건너뛰기</button>}
     </div>
   );
 }

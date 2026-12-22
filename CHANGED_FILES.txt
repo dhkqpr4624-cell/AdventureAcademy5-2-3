@@ -1,39 +1,19 @@
-# M = modified, A = added (paths relative to the repository root)
-M public/assets/chapter3/floor10/maps/final/foreground.png
-M public/assets/chapter3/floor10/maps/final/mid.png
-M public/assets/chapter3/floor10/maps/military/background.png
-M public/assets/chapter3/floor10/maps/military/ground.png
-M public/assets/chapter3/floor10/maps/military/sky.png
-M public/assets/chapter3/floor10/maps/office/background.png
-M public/assets/chapter3/floor10/maps/office/foreground.png
-M public/assets/chapter3/floor10/maps/office/ground.png
-M public/assets/chapter3/floor10/maps/school/background.png
-M public/assets/chapter3/floor10/maps/school/foreground.png
-M public/assets/chapter3/floor10/maps/school/ground.png
-M public/assets/chapter3/floor10/party/aron-skill.pages.json
-M public/assets/chapter3/floor10/party/deneb-skill.pages.json
-M public/assets/chapter3/floor10/party/kaiden-skill.pages.json
-M public/assets/chapter3/floor10/party/kapp-skill.pages.json
-M public/assets/chapter3/floor10/party/luna-skill.pages.json
-M public/assets/chapter3/floor10/party/theo-skill.pages.json
-M public/assets/chapter3/floor10/phase11-asset-manifest.json
-M scripts/chapter3/prepare_phase11_assets.py
-M src/chapter3Phase11Checks.ts
-M src/chapter3Phase11Hotfix1Checks.ts
-M src/components/DungeonFloorIntro.tsx
-M src/data/chapter3/floor10Stories.ts
-M src/game/chapter3/floor10/Floor10Ending.tsx
-M src/game/chapter3/floor10/Floor10Parts.tsx
-M src/game/chapter3/floor10/Floor10WhiteSpace.tsx
-M src/game/chapter3/floor10/Unit3Floor10Screen.tsx
-M src/game/chapter3/floor10/floor10Battle.ts
-M src/game/chapter3/floor10/floor10Config.ts
-M src/game/chapter3/floor10/floor10EndingLayout.ts
-M src/game/chapter3/floor10/floor10Layout.ts
-M src/game/chapter3/floor10/floor10Sheets.generated.ts
-M src/game/chapter3/floor10/unit3Floor10.css
-M src/runAllChecks.ts
-M src/screens/Chapter3BaseCamp/Chapter3BaseCampScreen.tsx
-M src/styles/chapter3.css
-A src/assets/portraits/chapter3/floor10/researcher-hq.png
-A src/chapter3Phase11Hotfix2Checks.ts
+src/chapter3Phase11Hotfix2Checks.ts
+src/data/chapter3/floor10Stories.ts
+src/game/audioBgm.ts
+src/game/chapter3/dungeonPreload.ts
+src/game/chapter3/floor10/Floor10Ending.tsx
+src/game/chapter3/floor10/Unit3Floor10Screen.tsx
+src/game/chapter3/floor10/floor10Config.ts
+src/game/chapter3/floor10/floor10EndingLayout.ts
+src/game/chapter3/floor10/unit3Floor10.css
+src/game/combat/attackVfxDefinitions.ts
+src/runAllChecks.ts
+src/screens/DungeonScreen/DungeonScreen.tsx
+src/styles.css
+public/assets/combat/vfx/Fountain_Pen_Ink_Hit.png
+public/assets/combat/vfx/Gavel_Impact_Hit.png
+public/assets/combat/vfx/Lunchbox_Burst_Hit.png
+public/assets/combat/vfx/Taegeuk_Flag_Hit.png
+src/chapter3Phase11Hotfix3Checks.ts
+src/game/combat/GridAttackVfx.tsx

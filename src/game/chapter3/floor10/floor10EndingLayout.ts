@@ -63,23 +63,27 @@ export const FLOOR10_ENDING_LAYOUT = {
     /** hotfix 2: the new 1920 × 1080 office layers; both stand in front of the desk, ~2/3 of the hotfix-1 size */
     office: {
       nameplate: { x: 1088, y: 776, zoom: 2.6 },
-      kapp: { x: 1270, feetY: 1048, h: 233 } as EndingActor,
-      aron: { x: 1010, feetY: 1050, h: 227 } as EndingActor,
+      /** hotfix 3: feet on the floor's walkable top band (ground rows 941–960), no longer in the marble front face */
+      kapp: { x: 1270, feetY: 957, h: 233 } as EndingActor,
+      aron: { x: 1010, feetY: 957, h: 227 } as EndingActor,
       aronToKapp: 1080,
     },
     /** hotfix 2: ~2/3 size, feet on the pavement's top edge, a slightly closer camera on the entrance */
     cinema: {
-      feetY: 975, h: 200,
+      /** hotfix 3: feet on the sidewalk paving (ground rows ≈ 933–959), above the curb's front edge */
+      feetY: 950, h: 200,
       theo: 1010, lunaFrom: -120, luna: 820,
       entrance: 880,
       cam: { zoom: 1.22, x: 900, y: 700 },
     },
     /** hotfix 2: ~1/3 size, a closer camera; 카이든 walks in from the left in his travel outfit */
     hq: {
-      feetY: 1012,
-      deneb: { x: 1340, h: 118 }, kaiden: { x: 1220, h: 122, from: 560 },
-      gate: { kapp: 330, aron: 410, luna: 490, theo: 570 } as Record<string, number>, gateH: 100,
-      camDeneb: { zoom: 1.6, x: 1310, y: 760 }, camGate: { zoom: 1.6, x: 900, y: 760 },
+      /** hotfix 3: feet on the pavement (above its front ledge); camera zoom ×1.2 of hotfix 2 (1.6 → 1.92) with the
+       *  people moved in so nobody is cropped at either framing (visible width 1000 at 1.92) */
+      feetY: 995,
+      deneb: { x: 1300, h: 118 }, kaiden: { x: 1190, h: 122, from: 560 },
+      gate: { kapp: 430, aron: 505, luna: 580, theo: 655 } as Record<string, number>, gateH: 100,
+      camDeneb: { zoom: 1.92, x: 1280, y: 790 }, camGate: { zoom: 1.92, x: 880, y: 790 },
       exitX: 2150, turnX: 1560,
     },
   },

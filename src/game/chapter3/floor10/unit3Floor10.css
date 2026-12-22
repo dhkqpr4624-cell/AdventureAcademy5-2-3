@@ -334,7 +334,11 @@
 .u3f10-autoline p { margin: 4px 0 0; font-size: clamp(1rem, 2vw, 1.3rem); }
 /* ending: souls fade, names rise slower (duration from FLOOR10_TIMING.names) */
 .u3f10-soul.is-ending { transition-property: opacity, filter; transition-timing-function: ease-in-out; }
-.u3f10-soul.is-ending.is-fading { opacity: 0; filter: brightness(1.8) blur(2px); }
+/* hotfix 3: the fade is an animation that REPLACES the fill-mode "both" map-in animation (whose end value
+   opacity 1 used to win over the opacity 0 of .is-fading, so the souls stayed); it ends and stays at 0, and the
+   sprite is then removed from the tree (Floor10Ending · map.removed). */
+.u3f10-soul.is-ending.is-fading { opacity: 0; filter: brightness(1.8) blur(2px); animation: u3f10-soul-vanish var(--u3f10-soul-fade, 1500ms) ease-in-out forwards; }
+@keyframes u3f10-soul-vanish { from { opacity: 1; filter: none; } to { opacity: 0; filter: brightness(1.8) blur(2px); } }
 .u3f10-names span { animation-name: u3f10-rise; animation-timing-function: linear; animation-fill-mode: forwards; }
 /* C / D credits: black, text on the left, the map scene in a feathered box on the right */
 .u3f10-credit.is-left { left: 60px; width: 440px; background: none; padding: 0; border-radius: 0; text-shadow: none; }

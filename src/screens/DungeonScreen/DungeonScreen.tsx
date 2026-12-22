@@ -11,7 +11,8 @@ import { runNormalCombatChecks } from "../../game/combat/normalCombatChecks";
 import { runCriticalChecks } from "../../game/combat/criticalChecks";
 import { runPotionChecks } from "../../game/combat/potionChecks";
 import { runEliteCombatChecks } from "../../game/combat/eliteCombatChecks";
-import { INDEPENDENCE_RIFLE_HIT_VFX, POWERFUL_IMPACT_VFX, UIBYEONG_HWANDO_SLASH_VFX } from "../../game/combat/attackVfxDefinitions";
+import { GRID_ATTACK_VFX, INDEPENDENCE_RIFLE_HIT_VFX, POWERFUL_IMPACT_VFX, UIBYEONG_HWANDO_SLASH_VFX, resolveWeaponAttackVfxId, type GridAttackVfxSpec } from "../../game/combat/attackVfxDefinitions";
+import { GridAttackVfx } from "../../game/combat/GridAttackVfx";
 import { runDungeonMapChecks } from "../../game/dungeon/dungeonMapChecks";
 import { runDungeonCameraChecks } from "../../game/dungeon/dungeonCameraChecks";
 import { runDungeonCompletionChecks } from "../../game/dungeon/dungeonCompletionChecks";
@@ -677,6 +678,9 @@ export function DungeonScreen({
   const [floatingText, setFloatingText] = useState<string | null>(null);
   const [damageFlash, setDamageFlash] = useState(false);
   const [attackVfxVisible, setAttackVfxVisible] = useState<"fire-attack" | "water-thunderbolt" | "ink-brush-attack" | "powerful-impact" | "uibyeong-hwando-slash" | "independence-rifle-hit" | null>(null);
+  /** Phase 11 hotfix 3 · weapon-specific grid hit VFX (own key so every attack restarts it once) */
+  const [gridAttackVfx, setGridAttackVfx] = useState<{ spec: GridAttackVfxSpec; key: number } | null>(null);
+  const gridAttackVfxKeyRef = useRef(0);
   const [resolution, setResolution] =
     useState<CombatResolution | null>(null);
   const [goldDrop, setGoldDrop] = useState(0);
@@ -706,11 +710,36 @@ export function DungeonScreen({
     return getMonsterVisualDefinition(room.type === "elite" ? room.eliteConfig!.monsterId : room.combatConfig!.monsterId);
   };
   const activeMonsterName = () => activeMonsterDefinition().name;
+  // Phase 11 hotfix 3: the equipped weapon's grid hit sheet is decoded on entry, so its first attack never flickers
+  const equippedWeaponForVfx = inventoryState.equippedItemIds.weaponSkin ?? null;
+  useEffect(() => {
+    const spec = GRID_ATTACK_VFX[resolveWeaponAttackVfxId(equippedWeaponForVfx, equippedWeaponForVfx ? getItemDefinition(equippedWeaponForVfx)?.attackVfxId : null)];
+    if (!spec || typeof Image === "undefined") return;
+    const image = new Image();
+    image.src = `${import.meta.env.BASE_URL}assets/combat/vfx/${spec.assetFile}`;
+    void image.decode?.().catch(() => undefined);
+  }, [equippedWeaponForVfx]);
   const playEquippedWeaponVfx = async () => {
     const weaponId = inventoryState.equippedItemIds.weaponSkin;
     const weaponDefinition = weaponId ? getItemDefinition(weaponId) : null;
     if (!weaponDefinition || weaponDefinition.type !== "weaponSkin") return;
-    const attackVfxId = weaponDefinition.attackVfxId ?? "fire-attack";
+    const attackVfxId = resolveWeaponAttackVfxId(weaponId, weaponDefinition.attackVfxId);
+    const gridSpec = GRID_ATTACK_VFX[attackVfxId];
+    if (gridSpec) {
+      gridAttackVfxKeyRef.current += 1;
+      setGridAttackVfx({ spec: gridSpec, key: gridAttackVfxKeyRef.current });
+      await new Promise<void>((resolve) => {
+        fireAttackResolveRef.current = resolve;
+        fireAttackTimerRef.current = window.setTimeout(() => {
+          fireAttackTimerRef.current = null;
+          fireAttackResolveRef.current = null;
+          resolve();
+        }, gridSpec.waitMs);
+      });
+      if (!mountedRef.current) return;
+      setGridAttackVfx(null);
+      return;
+    }
     if (attackVfxId !== "fire-attack" && attackVfxId !== "water-thunderbolt" && attackVfxId !== "ink-brush-attack" && attackVfxId !== "powerful-impact" && attackVfxId !== UIBYEONG_HWANDO_SLASH_VFX.id && attackVfxId !== INDEPENDENCE_RIFLE_HIT_VFX.id) return;
     setAttackVfxVisible(attackVfxId);
     await new Promise<void>((resolve) => {
@@ -2680,6 +2709,7 @@ export function DungeonScreen({
         className="dungeon-scene"
         aria-label="고정 테스트 던전"
       />
+      {gridAttackVfx && <GridAttackVfx key={gridAttackVfx.key} spec={gridAttackVfx.spec} />}
       {attackVfxVisible && <div className={attackVfxVisible === "water-thunderbolt" ? "weapon-water-vfx" : attackVfxVisible === "ink-brush-attack" ? "weapon-ink-brush-vfx" : attackVfxVisible === "powerful-impact" ? "weapon-powerful-impact-vfx" : attackVfxVisible === UIBYEONG_HWANDO_SLASH_VFX.id ? "weapon-hwando-slash-vfx" : attackVfxVisible === INDEPENDENCE_RIFLE_HIT_VFX.id ? "weapon-hwando-slash-vfx weapon-rifle-hit-vfx" : "wooden-wand-fire-vfx"} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}assets/combat/vfx/${attackVfxVisible === "water-thunderbolt" ? "water-blade-slash.png" : attackVfxVisible === "ink-brush-attack" ? "ink-brush-attack.png" : attackVfxVisible === "powerful-impact" ? "powerful-impact.png" : attackVfxVisible === UIBYEONG_HWANDO_SLASH_VFX.id ? UIBYEONG_HWANDO_SLASH_VFX.assetFile : attackVfxVisible === INDEPENDENCE_RIFLE_HIT_VFX.id ? INDEPENDENCE_RIFLE_HIT_VFX.assetFile : "fire-attack.png"})` }} aria-hidden="true" />}
       {floorIntroVisible && environmentReady && <DungeonFloorIntro floorId={floorId} />}
       {!environmentReady && <div className="screen-loading dungeon-environment-loading" role="status">던전으로 들어가는 중입니다.</div>}

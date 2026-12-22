@@ -10,14 +10,14 @@ import { DungeonFloorIntro } from "../../../components/DungeonFloorIntro";
 import type { PlayerState } from "../../player/playerState";
 import type { Question } from "../../../types/question";
 import type { StorySequence } from "../../../types/story";
-import { fadeOutBgm, getActiveBgmId, playBgm, setBgmLevel, setBgmLoopRegion, type BgmTrackId } from "../../audioBgm";
+import { fadeOutBgm, getActiveBgmId, playBgm, setBgmBaseVolume, setBgmLevel, setBgmLoopRegion, type BgmTrackId } from "../../audioBgm";
 import { playStaticNoise, playUnit3SfxFile, preloadUnit3SfxFile, startWindLoop, stopAllChapter3Sfx, type Chapter3SfxHandle } from "../../audio/chapter3ProceduralSfx";
 import { getItemDefinition } from "../../inventory/itemDefinitions";
 import { getPotionHealAmount, type PotionKind } from "../../combat/potionResolver";
-import { INDEPENDENCE_RIFLE_HIT_VFX, POWERFUL_IMPACT_VFX, UIBYEONG_HWANDO_SLASH_VFX } from "../../combat/attackVfxDefinitions";
+import { GRID_ATTACK_VFX, INDEPENDENCE_RIFLE_HIT_VFX, POWERFUL_IMPACT_VFX, UIBYEONG_HWANDO_SLASH_VFX, resolveWeaponAttackVfxId } from "../../combat/attackVfxDefinitions";
 import { drawUnit3Floor10Questions } from "../../../data/chapter3/floor10Questions";
 import {
-  UNIT3_FLOOR10_ACTORS, UNIT3_FLOOR10_ALLY_NAMES, UNIT3_FLOOR10_LUNA_LIGHT_LINE, UNIT3_FLOOR10_REVIVE_LINES, UNIT3_FLOOR10_SUBTITLES, UNIT3_FLOOR10_TEXTS, UNIT3_FLOOR10_WHITE_CHOICE,
+  UNIT3_FLOOR10_ACTORS, UNIT3_FLOOR10_ALLY_NAMES, UNIT3_FLOOR10_LUNA_LIGHT_LINE, UNIT3_FLOOR10_REVIVE_LINES, UNIT3_FLOOR10_SUBTITLES, unit3Floor10ReviveLine, UNIT3_FLOOR10_TEXTS, UNIT3_FLOOR10_WHITE_CHOICE,
   unit3Floor10Segment, unit3Floor10SupportCaption, type Floor10Subtitle, type Unit3Floor10SegmentKey,
 } from "../../../data/chapter3/floor10Stories";
 import { FLOOR10_CONFIG, FLOOR10_TIMING, FLOOR10_TOTAL_QUESTIONS, type Floor10Phase } from "./floor10Config";
@@ -105,6 +105,8 @@ type View = {
   cut: null | { key: number };
   finalBeam: "none" | "start" | "loop" | "end"; finalPulse: number; finalBright: boolean;
   ending: Floor10Ending | null;
+  /** hotfix 3 · where the ending scene starts: the boss-defeat skip enters at the ending story */
+  endingFrom: "common" | "story" | "epilogue";
 };
 const FIELD_CAM: Cam = { zoom: 1, x: 960, y: 540, ms: 0 };
 const placeFor = (look: BossLook): BossPlacement => (look === "hooded" ? FLOOR10_FIELD.boss.p1 : FLOOR10_FIELD.boss.p2);
@@ -117,17 +119,23 @@ const initialView = (): View => ({
   cam: FIELD_CAM, introCam: FIELD_CAM, introDrift: false, shake: 0, burst: 0, redEdge: 0,
   hope: false, hopeDescend: false, flashback: null, memory: null, dark: 0,
   action: null, powerUp: false, fx: [], barrier: "none", barrierKey: 0, subtitle: null, defense: null, floating: null,
-  white: WHITE_SPACE_INITIAL, cut: null, finalBeam: "none", finalPulse: 0, finalBright: false, ending: null,
+  white: WHITE_SPACE_INITIAL, cut: null, finalBeam: "none", finalPulse: 0, finalBright: false, ending: null, endingFrom: "common",
 });
 
 type Section = { cancelled: boolean; timers: Set<number>; reject: Set<(error: Error) => void> };
 class Cancelled extends Error {}
 const POTION_ITEM: Record<PotionKind, string> = { smallPotion: "potion-small", mediumPotion: "potion-medium" };
 
+/** hotfix 3 · on-stage scale of the weapon-specific grid hit sheets (256 px cells → 768 px) */
+const FLOOR10_WEAPON_GRID_SCALE = 3;
 /** the equipped weapon's own hit VFX (the same sheets the 3D dungeon uses) */
 function weaponHitSheet(weaponId: string | null): Floor10Sheet {
-  const vfxId = (weaponId ? getItemDefinition(weaponId)?.attackVfxId : null) ?? "fire-attack";
+  const vfxId = resolveWeaponAttackVfxId(weaponId, weaponId ? getItemDefinition(weaponId)?.attackVfxId : null);
   const base = `${import.meta.env.BASE_URL}assets/combat/vfx/`;
+  // hotfix 3: weapon-specific grid sheets play at their own fps; the damage lands on their own hit frame
+  const grid = GRID_ATTACK_VFX[vfxId];
+  if (grid) return { frameW: grid.frameWidth, frameH: grid.frameHeight, frames: grid.frameCount, fps: grid.fps, loop: false,
+    pages: [{ src: `${base}${grid.assetFile}`, cols: grid.cols, rows: grid.rows, frames: grid.frameCount }], meta: { hitFrame: grid.hitFrame, vfxId } };
   const known = [UIBYEONG_HWANDO_SLASH_VFX, INDEPENDENCE_RIFLE_HIT_VFX, POWERFUL_IMPACT_VFX].find((v) => v.id === vfxId);
   const spec = known ? { file: known.assetFile, w: known.frameWidth, h: known.frameHeight, n: known.frameCount }
     : vfxId === "ink-brush-attack" ? { file: "ink-brush-attack.png", w: 100, h: 100, n: 9 }
@@ -190,7 +198,12 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   const armEnd = useRef<(() => void) | null>(null);
   const cutDone = useRef<(() => void) | null>(null);
   const ending = useMemo(() => floor10EndingForHope(hopeScore), [hopeScore]);
-  const weaponSheet = useMemo(() => weaponHitSheet(equippedWeaponId), [equippedWeaponId]);
+  /** Debug starts only (window.__aaF10Debug.weapon): try another weapon skin without a save change; null = equipped */
+  const [debugWeaponId, setDebugWeaponId] = useState<string | null>(null);
+  const weaponId = (debugStart && debugWeaponId) || equippedWeaponId;
+  const weaponSheet = useMemo(() => weaponHitSheet(weaponId), [weaponId]);
+  const weaponSheetRef = useRef(weaponSheet);
+  weaponSheetRef.current = weaponSheet;
   const nextKey = () => (keyRef.current += 1);
   const finalLocked = useRef(false);
   const debugForceRef = useRef<Floor10DebugForce | undefined>(undefined);
@@ -228,12 +241,17 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     sounds.current.clear();
   }, []);
   /** one BGM at a time; the same track is never restarted */
-  const bgm = useCallback((id: BgmTrackId | null, fadeMs = 900, options: { level?: number; startAt?: number; loopRegion?: readonly [number, number]; fadeInMs?: number } = {}) => {
-    if (id && getActiveBgmId() === id) { bgmToken.current += 1; setBgmLevel(options.level ?? 1, 600, id); return; }
+  const bgm = useCallback((id: BgmTrackId | null, fadeMs = 900, options: { level?: number; startAt?: number; loopRegion?: readonly [number, number]; fadeInMs?: number; volume?: number } = {}) => {
+    if (id && getActiveBgmId() === id) {
+      bgmToken.current += 1;
+      if (options.volume !== undefined) setBgmBaseVolume(id, options.volume, 600);
+      setBgmLevel(options.level ?? 1, 600, id);
+      return;
+    }
     const token = (bgmToken.current += 1);
     void fadeOutBgm(fadeMs).then(() => {
       if (unmounted.current || token !== bgmToken.current || !id) return;
-      playBgm(id, undefined, { loop: true, volume: 0.42, fadeInMs: options.fadeInMs ?? 1200, startAt: options.startAt, loopRegion: options.loopRegion });
+      playBgm(id, undefined, { loop: true, volume: options.volume ?? FLOOR10_CONFIG.bgm.sceneVolume, fadeInMs: options.fadeInMs ?? 1200, startAt: options.startAt, loopRegion: options.loopRegion });
       if (options.level !== undefined) setBgmLevel(options.level, 10, id);
     });
   }, []);
@@ -445,7 +463,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     await wait(30);
     const handle = runScreenShatter(stage, capture, {
       impact: { x: 0.5, y: 0.34 }, pieces: 58, timing: FLOOR10_TIMING.shatter,
-      onCrack: () => { stopWind(); sfx("screenCrack"); }, onShatter: () => sfx("screenShatter"),
+      onCrack: () => { stopWind(); sfx("screenCrack"); }, onShatter: () => { sfx("screenShatter"); setBgmBaseVolume("unit3-boss12", FLOOR10_CONFIG.bgm.battleVolume, FLOOR10_CONFIG.bgm.battleRampMs); },
     });
     shatter.current = handle;
     await guard(handle.done);
@@ -466,7 +484,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   };
   const runIntro = async () => {
     patch({ scene: "intro", bossLook: "hooded" });
-    bgm("unit3-boss12", 200, { fadeInMs: 1800 });
+    bgm("unit3-boss12", 200, { fadeInMs: 1800, volume: FLOOR10_CONFIG.bgm.battleVolume });
     await shot("right", UNIT3_FLOOR10_SUBTITLES.introRight);
     await shot("left", UNIT3_FLOOR10_SUBTITLES.introLeft);
     const sh = FLOOR10_INTRO_SHOTS.center;
@@ -503,7 +521,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   /** skip of the encounter / intro: the formed P1 battle; BGM started once, nothing left behind */
   const startBattleFromSkip = async () => {
     stopWind();
-    bgm("unit3-boss12", 200, { fadeInMs: 800 });
+    bgm("unit3-boss12", 200, { fadeInMs: 800, volume: FLOOR10_CONFIG.bgm.battleVolume });
     patch({ scene: "field", curtain: 0, curtainMs: 0, cam: FIELD_CAM, introCam: FIELD_CAM, formationUp: true, formationMs: 0, weapon: true, hud: true, bossBar: true,
       bossLook: "hooded", encLook: "level", encBoss: 0, dark: 0, hope: false, encWalk: null, title: false });
     void startPhase(1, true);
@@ -600,13 +618,14 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
 
   const playerAttack = async (plan: TurnPlan) => {
     const place = placeFor(viewRef.current.bossLook);
-    const sheet = weaponSheet;
-    const scale = 560 / Math.max(sheet.frameW, sheet.frameH);
+    const sheet = weaponSheetRef.current;
+    // grid sheets (256 px cells, art well inside the cell) at an integer ×3; the older sheets keep their 560 px
+    const scale = sheet.meta.vfxId ? FLOOR10_WEAPON_GRID_SCALE : 560 / Math.max(sheet.frameW, sheet.frameH);
     let vfx: Promise<void> = Promise.resolve();
     // the dungeon weapon swing; its hit moment starts the weapon's hit VFX, which applies the damage on its hit frame
     await weaponRef.current?.attack(() => {
-      vfx = playFx({ sheet, x: place.eyeX, y: place.eyeY + 200, scale, layer: "field", className: `is-weapon-hit${battleRef.current.phase === 3 ? " is-hope" : ""}`,
-        hitFrame: Math.floor(sheet.frames / 3), onHit: () => { sfx("hit", { level: 0.35 }); hitBoss(`${plan.turnId}:player`, plan.playerAttack); } });
+      vfx = playFx({ sheet, x: place.eyeX, y: place.eyeY + 200, scale, layer: "field", className: `is-weapon-hit${sheet.meta.vfxId ? ` is-vfx-${String(sheet.meta.vfxId)}` : ""}${battleRef.current.phase === 3 ? " is-hope" : ""}`,
+        hitFrame: typeof sheet.meta.hitFrame === "number" ? sheet.meta.hitFrame : Math.floor(sheet.frames / 3), onHit: () => { sfx("hit", { level: 0.35 }); hitBoss(`${plan.turnId}:player`, plan.playerAttack); } });
     });
     await vfx;
     if (!battleRef.current.applied.includes(`${plan.turnId}:player`)) hitBoss(`${plan.turnId}:player`, plan.playerAttack);
@@ -1010,7 +1029,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   const startPhase3Intro = async () => {
     void fadeOutBgm(500);
     await wait(650);
-    playBgm("unit3-boss3", undefined, { loop: true, volume: 0.42, fadeInMs: 700, startAt: FLOOR10_CONFIG.bgm.phase3StartAt, loopRegion: FLOOR10_CONFIG.bgm.phase3Loop });
+    playBgm("unit3-boss3", undefined, { loop: true, volume: FLOOR10_CONFIG.bgm.battleVolume, fadeInMs: 700, startAt: FLOOR10_CONFIG.bgm.phase3StartAt, loopRegion: FLOOR10_CONFIG.bgm.phase3Loop });
     setBgmLoopRegion("unit3-boss3", FLOOR10_CONFIG.bgm.phase3Loop);
     const restore = await focusBoss();
     void playFx({ sheet: FLOOR10_SHEETS["vfx/eye-charge"], x: placeFor("clawed").eyeX, y: placeFor("clawed").eyeY, scale: 2.4, layer: "boss" });
@@ -1027,7 +1046,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   const skipToPhase3 = async () => {
     setUi("none");
     patch({ scene: "field", white: WHITE_SPACE_INITIAL, whiteOut: 0, whiteMs: 300, dark: 0, hopeDescend: false, hope: true, bossLook: "clawed", formationUp: true, formationMs: 0, cam: FIELD_CAM });
-    playBgm("unit3-boss3", undefined, { loop: true, volume: 0.42, fadeInMs: 700, startAt: FLOOR10_CONFIG.bgm.phase3StartAt, loopRegion: FLOOR10_CONFIG.bgm.phase3Loop });
+    playBgm("unit3-boss3", undefined, { loop: true, volume: FLOOR10_CONFIG.bgm.battleVolume, fadeInMs: 700, startAt: FLOOR10_CONFIG.bgm.phase3StartAt, loopRegion: FLOOR10_CONFIG.bgm.phase3Loop });
     setBgmLoopRegion("unit3-boss3", FLOOR10_CONFIG.bgm.phase3Loop);
     commitBattle(markFloor10Event(startFloor10Phase(battleRef.current, 3), "p3-0"));
     void startPhase(3, true);
@@ -1106,7 +1125,8 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     setFinalProgress(1);
     void fadeOutBgm(800);
     patch({ finalBeam: "none", whiteOut: 1, whiteMs: 300 });
-    void runEnding(ending);
+    // hotfix 3: the boss defeat / disappearance is skipped as one section → straight into the ending story
+    void runEnding(ending, "story");
   };
   const onFinalInput = (kind: "down" | "up" | "tap") => {
     const inp = finalInput.current;
@@ -1132,9 +1152,9 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   }, [ui]);
 
   /* ============================================================ ending → (Floor10Ending) → title */
-  const runEnding = (which: Floor10Ending) => section(async () => {
+  const runEnding = (which: Floor10Ending, from: "common" | "story" | "epilogue" = "common") => section(async () => {
     setUi("none");
-    patch({ scene: "ending", ending: which, whiteOut: 1, whiteMs: 0, curtain: 0, curtainMs: 0, hud: false, weapon: false, bossBar: false, finalBeam: "none", dark: 0 });
+    patch({ scene: "ending", ending: which, endingFrom: from, whiteOut: 1, whiteMs: 0, curtain: 0, curtainMs: 0, hud: false, weapon: false, bossBar: false, finalBeam: "none", dark: 0 });
     stopSounds(300);
     await wait(120);
     patch({ whiteOut: 0, whiteMs: 1800 });
@@ -1153,6 +1173,8 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
       setHp: (hp: number) => commitBattle({ ...battleRef.current, hp: Math.max(1, Math.min(battleRef.current.maxHp, hp)) }),
       /** force the next turns' defence result / companion (debug only; `{}` = random again) */
       force: (value: Floor10DebugForce) => { debugForceRef.current = value; },
+      /** hotfix 3 · use this weapon skin's HUD model + hit VFX for the rest of the debug run (null = the equipped one) */
+      weapon: (id: string | null) => setDebugWeaponId(id),
     };
     (window as unknown as { __aaF10Debug?: typeof hook }).__aaF10Debug = hook;
     return () => { delete (window as unknown as { __aaF10Debug?: typeof hook }).__aaF10Debug; };
@@ -1168,7 +1190,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     if (start === "p2") {
       commitBattle(startFloor10Phase(battleRef.current, 2));
       patch({ scene: "field", curtain: 0, formationUp: true, weapon: true, hud: true, bossBar: true, bossLook: "clawed" });
-      bgm("unit3-boss12", 200); void startPhase(2, true); return;
+      bgm("unit3-boss12", 200, { volume: FLOOR10_CONFIG.bgm.battleVolume }); void startPhase(2, true); return;
     }
     if (start === "white") {
       commitBattle(startFloor10Phase(battleRef.current, 2));
@@ -1182,11 +1204,11 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
       else s = markFloor10Event(s, "p3-0");
       commitBattle(s);
       patch({ scene: "field", curtain: 0, formationUp: true, hope: true, bossLook: "clawed" });
-      playBgm("unit3-boss3", undefined, { loop: true, volume: 0.42, fadeInMs: 900, startAt: FLOOR10_CONFIG.bgm.phase3StartAt, loopRegion: FLOOR10_CONFIG.bgm.phase3Loop });
+      playBgm("unit3-boss3", undefined, { loop: true, volume: FLOOR10_CONFIG.bgm.battleVolume, fadeInMs: 900, startAt: FLOOR10_CONFIG.bgm.phase3StartAt, loopRegion: FLOOR10_CONFIG.bgm.phase3Loop });
       if (start === "final") void runFinalAttack(); else void startPhase(3, true);
       return;
     }
-    if (start === "epilogue") { void runEnding("D"); return; }
+    if (start === "epilogue") { void runEnding("D", "epilogue"); return; }
     void runEnding(start.slice(-1) as Floor10Ending);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1243,9 +1265,9 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
                 {/* mid · ground · foreground · people move together: the mid's lower edge stays on the ground */}
                 <div className="u3f10-near" style={{ transitionDuration: `${FLOOR10_ENCOUNTER.lookUp.ms}ms` }}>
                   <MapImg layer={final.mid} />
-                  <MapImg layer={final.ground} />
-                  {/* hotfix 2: the new foreground is drawn behind the party (it never covers them) */}
+                  {/* hotfix 3: back → front = mid · foreground · ground · party (the foreground sits right behind the ground) */}
                   <MapImg layer={final.foreground} />
+                  <MapImg layer={final.ground} />
                   {v.encWalk && ENC_ORDER.map((ally, i) => {
                     const walker = v.encWalk![ally];
                     const st = partyStandingSrc(ally, walker.walking ? "R" : facingFor(i));
@@ -1297,8 +1319,8 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
           </div>
           {v.cut && <BeamCut key={v.cut.key} stage={stageRef} onDone={() => { patch({ cut: null }); cutDone.current?.(); cutDone.current = null; }} />}
         </div>
-        <WeaponHud ref={weaponRef} weaponId={equippedWeaponId} visible={v.weapon && field} />
-        {v.scene === "ending" && v.ending && <Floor10EndingScene ending={v.ending} playerName={playerName} viewScale={viewScale} sfx={sfx} bgm={bgm} onDone={finishEnding} />}
+        <WeaponHud ref={weaponRef} weaponId={weaponId} visible={v.weapon && field} />
+        {v.scene === "ending" && v.ending && <Floor10EndingScene ending={v.ending} startAt={v.endingFrom} playerName={playerName} viewScale={viewScale} sfx={sfx} bgm={bgm} onDone={finishEnding} />}
         {/* ---------------- screen overlays (not scaled) */}
         {v.redEdge > 0 && <div className="u3f10-red-edge" key={`red-${v.redEdge}`} />}
         {v.defense && <div className={`u3f10-defense is-${v.defense.result}`} key={v.defense.key}>{v.defense.result === "block" ? "방어!" : v.defense.result === "partial" ? "일부 방어" : "직격!"}</div>}
@@ -1372,7 +1394,7 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
             <p className={`u3f10-final-hint ${finalProgress >= 1 ? "is-done" : ""}`}>{UNIT3_FLOOR10_TEXTS.finalHint}</p>
           </div>
         )}
-        {reviveView && <ReviveOverlay view={reviveView} viewScale={viewScale} onClick={() => { if (ui === "reviveClick" && !reviveLock.current) { reviveLock.current = true; uiDone.current?.(); } }} />}
+        {reviveView && <ReviveOverlay view={reviveView} viewScale={viewScale} playerName={playerName} onClick={() => { if (ui === "reviveClick" && !reviveLock.current) { reviveLock.current = true; uiDone.current?.(); } }} />}
         {autoLine && <AutoLine key={autoLine.key} />}
         {ui === "gameover" && (
           <PlayerDefeatedOverlay busy={false} className="u4-gameover u3f10-gameover" eyebrow="FINAL BATTLE"
@@ -1494,8 +1516,8 @@ function GuardPanel({ view, onPick, onConfirm }: { view: NonNullable<GuardView>;
 }
 
 /** the revive sequence's overlay: the dialogue lines, the black, the companion's line (▼ · any click), the heal VFX */
-function ReviveOverlay({ view, viewScale, onClick }: { view: NonNullable<ReviveView>; viewScale: number; onClick: () => void }) {
-  const line = UNIT3_FLOOR10_REVIVE_LINES[view.ally];
+function ReviveOverlay({ view, viewScale, playerName, onClick }: { view: NonNullable<ReviveView>; viewScale: number; playerName: string; onClick: () => void }) {
+  const line = unit3Floor10ReviveLine(view.ally, playerName);
   const clickable = view.stage === "line" || view.stage === "up";
   return (
     <div className={`u3f10-revive is-${view.stage}`} data-testid="u3f10-revive" data-stage={view.stage} onClick={clickable ? onClick : undefined}>
@@ -1508,7 +1530,7 @@ function ReviveOverlay({ view, viewScale, onClick }: { view: NonNullable<ReviveV
       {view.stage === "line" && (
         <div className="u3f10-revive-line">
           <b>{UNIT3_FLOOR10_ALLY_NAMES[view.ally]}</b>
-          {line && <p>{line.text}</p>}
+          <p data-testid="u3f10-revive-text">{line}</p>
           <span className="u3f10-next-mark" aria-hidden="true">▼</span>
         </div>
       )}

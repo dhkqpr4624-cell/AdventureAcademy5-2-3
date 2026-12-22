@@ -284,10 +284,20 @@ export function unit3Floor10SupportCaption(ally: keyof typeof UNIT3_FLOOR10_ALLY
   return `${name}${batchim ? "이" : "가"} 공격을 지원한다!`;
 }
 /**
- * Hotfix 2 · each companion's revive line. The script has none and none existed before: left empty on purpose
- * (no invented lines) — the black screen then shows only the companion's name. Fill to add them.
+ * Hotfix 3 · each companion's revive line (supplied text). `{playerName}` is replaced by the saved player name
+ * with unit3Floor10ReviveLine — plain text, no highlighting. No voice files for these lines.
  */
-export const UNIT3_FLOOR10_REVIVE_LINES: Partial<Record<keyof typeof UNIT3_FLOOR10_ALLY_NAMES, { text: string; voice?: string }>> = {};
+export const UNIT3_FLOOR10_REVIVE_LINES: Record<keyof typeof UNIT3_FLOOR10_ALLY_NAMES, { text: string; voice?: string }> = {
+  luna: { text: "일어나, {playerName}! 모두가 너를 믿고 있어!" },
+  theo: { text: "아직입니다, {playerName}! 제가 지원하겠습니다!" },
+  aron: { text: "{playerName}, 여기서 멈출 순 없습니다!" },
+  kaiden: { text: "아직 포기하기엔 이르다!" },
+  kapp: { text: "아직 할 수 있어요, {playerName}!" },
+  deneb: { text: "{playerName}, 당신을 믿습니다!" },
+};
+export function unit3Floor10ReviveLine(ally: keyof typeof UNIT3_FLOOR10_ALLY_NAMES, playerName: string): string {
+  return UNIT3_FLOOR10_REVIVE_LINES[ally].text.split("{playerName}").join(playerName);
+}
 /** Hotfix 2 · 루나's automatic line while the light fills the white space (no next button). */
 export const UNIT3_FLOOR10_LUNA_LIGHT_LINE = { who: "luna" as const, expression: "surprised", text: "윽...?! 다시 빛이...!" };
 /** The three souls (one spelling everywhere: 화연 · 정훈 · 해성). */

@@ -313,6 +313,17 @@ export function setBgmLevel(factor: number, durationMs: number, id?: BgmTrackId)
   rampVolume(entry, Math.max(0, Math.min(1, entry.targetVolume * factor)), durationMs);
 }
 
+/**
+ * Phase 11 hotfix 3: changes the scene volume of the playing track `id` (same element, no restart) and ramps
+ * to it. Later setBgmLevel factors are relative to this new volume. Capped at 1 (the element's own limit).
+ */
+export function setBgmBaseVolume(id: BgmTrackId, volume: number, durationMs: number): void {
+  const entry = activeBgm;
+  if (!entry || entry.fadingOut || entry.id !== id) return;
+  entry.targetVolume = effectiveBgmVolume(id, volume);
+  rampVolume(entry, entry.targetVolume, durationMs);
+}
+
 export function stopBgm(id?: BgmTrackId): void {
   if (!id) disposeReleasing();
   if (!activeBgm || (id && activeBgm.id !== id)) return;

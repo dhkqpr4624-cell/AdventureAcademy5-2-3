@@ -2592,6 +2592,8 @@ button:focus-visible {
 /* 의병의 환도 전용 검 swing (Hotfix 3): same 8×100px sheet contract as powerful-impact, one pass, no loop. */
 .weapon-hwando-slash-vfx { position: absolute; z-index: 18; left: 50%; top: 50%; width: 800px; height: 800px; transform: translate(-50%, -50%); pointer-events: none; background-position: 0 0; background-size: 800% 100%; background-repeat: no-repeat; image-rendering: pixelated; animation: weapon-hwando-slash-vfx 1s steps(8) 1 both; }
 @keyframes weapon-hwando-slash-vfx { from { background-position-x: 0; } to { background-position-x: 114.2857%; } }
+/* Phase 11 hotfix 3 · weapon-specific grid hit VFX (만년필·태극기·도시락 폭탄·법봉): centred on the target like the 환도 slash; frames stepped in JS. */
+.weapon-grid-hit-vfx { position: absolute; z-index: 18; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; background-repeat: no-repeat; image-rendering: pixelated; }
 
 .dungeon7-rescue { position: fixed; inset: 0; z-index: 120; overflow: hidden; background: #05070a; }
 .dungeon7-prison-camera { position: absolute; inset: 0; overflow: hidden; }
