@@ -27,7 +27,7 @@ import {
   type AllyId, type BossAttackKind, type DefenseResult, type Floor10BattleState, type Floor10Ending, type GuardDirection, type TurnPlan,
 } from "./floor10Battle";
 import {
-  FLOOR10_FLASHBACKS, FLOOR10_MAPS, FLOOR10_SCENE_IMAGES, FLOOR10_SFX, FLOOR10_VOICES, SKILL_SFX, partyHitSheet, partyIdleSheet, partySkillSheet, partyStandingSrc, type Floor10SfxId,
+  FLOOR10_FLASHBACKS, FLOOR10_MAPS, FLOOR10_SCENE_IMAGES, FLOOR10_SFX, FLOOR10_STANDINGS, FLOOR10_VOICES, SKILL_SFX, partyHitSheet, partyIdleSheet, partySkillSheet, partyStandingSrc, type Floor10SfxId,
 } from "./floor10Assets";
 import { FLOOR10_SHEETS } from "./floor10Sheets.generated";
 import { frame1, type Floor10Sheet } from "./floor10Types";
@@ -387,6 +387,8 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
       "vfx/debris-circleback", "vfx/debris-debris", "vfx/debris-circlefront", "vfx/debris-ground", "vfx/deneb-cast"] as const).flatMap((k) => FLOOR10_SHEETS[k].pages.map((p) => p.src)),
     ...(["aron", "kaiden", "luna", "kapp", "theo", "deneb"] as AllyId[]).flatMap((a) => [...partyIdleSheet(a).pages, ...partySkillSheet(a).pages, ...partyHitSheet(a).pages].map((p) => p.src)),
     ...weaponSheet.pages.map((p) => p.src), HEAL_SHEET.pages[0].src, BARRIER_IMPACT_SHEET.pages[0].src,
+    // hotfix 4: the white-space / ending soul standing is decoded before the battle (no first-use pop-in)
+    FLOOR10_STANDINGS.soul.src,
   ];
 
   /* ============================================================ encounter → shatter → intro → formation */
@@ -947,7 +949,9 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     // settle → 아론. The phase-3 theme's first 13 s, very quiet. No wind here.
     const M = WT.manySouls;
     W({ speaking: null, camX: 3 });
-    bgm("unit3-boss3", 0, { loopRegion: FLOOR10_CONFIG.bgm.whiteSpaceLoop, level: FLOOR10_CONFIG.bgm.whiteSpaceLevel, fadeInMs: 6000 });
+    // hotfix 4: the seamless 6-bar loop cut from the phase-3 theme's opening (Web Audio, sample-accurate) instead of
+    // jumping 13.0 → 1.2 s on a 250 ms timer; same level, same fade-in, 소망의 빛 swell and P3 switch unchanged
+    bgm(FLOOR10_CONFIG.bgm.whiteSpaceTrack, 0, { level: FLOOR10_CONFIG.bgm.whiteSpaceLevel, fadeInMs: 6000 });
     await wait(M.zoomMs);
     set((c) => ({ ...c, white: { ...c.white, exclaim: c.white.exclaim + 1 } }));
     await wait(M.exclaimMs);

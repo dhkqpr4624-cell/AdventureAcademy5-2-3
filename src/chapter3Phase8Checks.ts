@@ -78,7 +78,7 @@ function escortRules() {
   assert(fresh.value === 100 && fresh.processed === 0 && fresh.correctIds.length === 0 && !fresh.memoryRestored && !fresh.healed && fresh.firedEvents.length === 0, "retry = everything reset");
   // questions: 10 distinct per attempt; interim pool flagged
   const draw = drawUnit3Floor7Questions();
-  assert(draw.length === 10 && new Set(draw.map((q) => q.id)).size === 10 && UNIT3_FLOOR7_QUESTIONS_ARE_INTERIM && UNIT3_FLOOR7_QUESTIONS.length >= 10, "10 distinct questions (interim pool)");
+  assert(draw.length === 10 && new Set(draw.map((q) => q.id)).size === 10 && !UNIT3_FLOOR7_QUESTIONS_ARE_INTERIM && UNIT3_FLOOR7_QUESTIONS.length >= 10, "10 distinct questions (supplied bank, hotfix 4)");
 }
 
 function questAndRewards() {

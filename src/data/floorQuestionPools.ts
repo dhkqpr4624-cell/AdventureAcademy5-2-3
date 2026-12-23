@@ -8,6 +8,7 @@ import { UNIT3_FLOOR7_QUESTIONS } from "./chapter3/floor7Questions";
 import { UNIT3_FLOOR8_QUESTIONS } from "./chapter3/floor8Questions";
 import { UNIT3_FLOOR10_QUESTIONS } from "./chapter3/floor10Questions";
 import { UNIT3_FLOOR9_QUESTIONS } from "./chapter3/floor9Questions";
+import { UNIT3_FLOOR1_QUESTION_BANK, UNIT3_FLOOR2_QUESTION_BANK } from "./chapter3/unit3QuestionBank.generated";
 import {
   DUNGEON1_UNIT2_QUESTIONS,
   DUNGEON2_UNIT2_QUESTIONS,
@@ -29,6 +30,14 @@ import {
  * questions are delivered.
  */
 export const UNIT3_FLOOR1_INTERIM_QUESTIONS: readonly Question[] = DUNGEON9_UNIT2_QUESTIONS;
+/** Phase 11 hotfix 4: the supplied 3단원 1층 / 2층 questions (the interim constants above stay only for old saves). */
+export const UNIT3_FLOOR1_QUESTIONS: readonly Question[] = UNIT3_FLOOR1_QUESTION_BANK;
+export const UNIT3_FLOOR2_QUESTIONS: readonly Question[] = UNIT3_FLOOR2_QUESTION_BANK;
+/**
+ * Question ids every Unit 3 floor used before hotfix 4 (the interim pool). Correct-answer records a player already
+ * earned with them keep counting for that floor's achievement (unit3Achievements) — never re-asked, never invented.
+ */
+export const UNIT3_LEGACY_INTERIM_QUESTION_IDS: ReadonlySet<string> = new Set(DUNGEON9_UNIT2_QUESTIONS.map((question) => question.id));
 
 /**
  * Unit 3 Floor 2 question pool — INTERIM (Phase 3). No Floor 2 questions were supplied and none may be
@@ -47,16 +56,16 @@ export const FLOOR_QUESTION_POOLS: Readonly<Record<Exclude<FloorId, "floor-10">,
   "floor-7": DUNGEON7_UNIT2_QUESTIONS,
   "floor-8": DUNGEON8_UNIT2_QUESTIONS,
   "floor-9": DUNGEON9_UNIT2_QUESTIONS,
-  "unit3-floor-1": UNIT3_FLOOR1_INTERIM_QUESTIONS,
-  "unit3-floor-2": UNIT3_FLOOR2_INTERIM_QUESTIONS,
-  "unit3-floor-3": UNIT3_FLOOR3_QUESTIONS, // Phase 4: separate module, INTERIM data (see chapter3/floor3Questions.ts)
-  "unit3-floor-4": UNIT3_FLOOR4_QUESTIONS, // Phase 5: separate module, INTERIM data (see chapter3/floor4Questions.ts)
-  "unit3-floor-5": UNIT3_FLOOR5_QUESTIONS, // Phase 6: separate module, INTERIM data (see chapter3/floor5Questions.ts)
-  "unit3-floor-6": UNIT3_FLOOR6_QUESTIONS, // Phase 7: separate module, INTERIM data (see chapter3/floor6Questions.ts)
-  "unit3-floor-7": UNIT3_FLOOR7_QUESTIONS, // Phase 8: separate module, INTERIM data (see chapter3/floor7Questions.ts)
-  "unit3-floor-8": UNIT3_FLOOR8_QUESTIONS, // Phase 9: separate module, INTERIM data (see chapter3/floor8Questions.ts)
-  "unit3-floor-9": UNIT3_FLOOR9_QUESTIONS, // Phase 10: separate module, INTERIM data (see chapter3/floor9Questions.ts)
-  "unit3-floor-10": UNIT3_FLOOR10_QUESTIONS, // Phase 11: separate module, INTERIM data (see chapter3/floor10Questions.ts)
+  "unit3-floor-1": UNIT3_FLOOR1_QUESTIONS, // Phase 11 hotfix 4: supplied questions
+  "unit3-floor-2": UNIT3_FLOOR2_QUESTIONS, // Phase 11 hotfix 4: supplied questions
+  "unit3-floor-3": UNIT3_FLOOR3_QUESTIONS, // supplied questions (hotfix 4; see chapter3/floor3Questions.ts)
+  "unit3-floor-4": UNIT3_FLOOR4_QUESTIONS, // supplied questions (hotfix 4; see chapter3/floor4Questions.ts)
+  "unit3-floor-5": UNIT3_FLOOR5_QUESTIONS, // supplied questions (hotfix 4; see chapter3/floor5Questions.ts)
+  "unit3-floor-6": UNIT3_FLOOR6_QUESTIONS, // supplied questions (hotfix 4; see chapter3/floor6Questions.ts)
+  "unit3-floor-7": UNIT3_FLOOR7_QUESTIONS, // supplied questions (hotfix 4; see chapter3/floor7Questions.ts)
+  "unit3-floor-8": UNIT3_FLOOR8_QUESTIONS, // supplied questions (hotfix 4; see chapter3/floor8Questions.ts)
+  "unit3-floor-9": UNIT3_FLOOR9_QUESTIONS, // supplied questions (hotfix 4; see chapter3/floor9Questions.ts)
+  "unit3-floor-10": UNIT3_FLOOR10_QUESTIONS, // hotfix 4: Floors 1–9 banks combined (see chapter3/floor10Questions.ts)
 };
 
 export const DUNGEON_1_TO_9_QUESTION_POOL: readonly Question[] = [

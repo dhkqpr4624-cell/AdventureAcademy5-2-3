@@ -98,7 +98,8 @@ export function runChapter3Phase3Checks(): void {
   assert(hwando.attackVfxId === UIBYEONG_HWANDO_SLASH_VFX.id && UIBYEONG_HWANDO_SLASH_VFX.sheetWidth === 8 * UIBYEONG_HWANDO_SLASH_VFX.frameWidth && UIBYEONG_HWANDO_SLASH_VFX.frameCount === 8, "환도 uses its own 8-frame PixelFX slash");
   assert(getItemDefinition("weapon-basic-sword")!.attackVfxId === undefined && getItemDefinition("weapon-wooden-wand")!.attackVfxId === "fire-attack", "other weapons keep their VFX");
   assert(UNIT3_FLOOR2_ACHIEVEMENT.title === "잊혀도 남은 마음" && UNIT3_FLOOR2_ACHIEVEMENT.description === "기억을 잃고도 사람들을 지키고 있던 카프를 만났다.", "floor 2 achievement");
-  assert(FLOOR_QUESTION_POOLS[UNIT3_FLOOR2_ID] === UNIT3_FLOOR2_INTERIM_QUESTIONS && UNIT3_FLOOR2_INTERIM_QUESTIONS === UNIT3_FLOOR1_INTERIM_QUESTIONS, "floor 2 questions: interim pool, one constant to replace");
+  // hotfix 4: the interim constants stay (old saves); the pools are now the supplied banks
+  assert(UNIT3_FLOOR2_INTERIM_QUESTIONS === UNIT3_FLOOR1_INTERIM_QUESTIONS && FLOOR_QUESTION_POOLS[UNIT3_FLOOR2_ID] !== UNIT3_FLOOR2_INTERIM_QUESTIONS && FLOOR_QUESTION_POOLS[UNIT3_FLOOR2_ID].every((q) => q.id.startsWith("u3f2-")), "floor 2 questions: supplied bank replaced the interim pool");
   assert(WARP_FLASH_LEVEL > 0 && WARP_FLASH_LEVEL <= 0.06, "warp collapse level lowered");
 
   /* 3. floor 2 layout over many seeds: same structure as floor 1, gates for all 6 orders, combat-free final */

@@ -1,4 +1,4 @@
-import { FLOOR_QUESTION_POOLS } from "../../data/floorQuestionPools";
+import { FLOOR_QUESTION_POOLS, UNIT3_LEGACY_INTERIM_QUESTION_IDS } from "../../data/floorQuestionPools";
 import type { GameSaveState } from "../../save/saveStateAdapter";
 import { changeItemQuantity, getItemQuantity } from "../inventory/inventoryState";
 import {
@@ -135,7 +135,8 @@ export function recordUnit3CorrectAnswer<T extends Pick<GameSaveState, "firstObj
 
 /** Distinct correct questions recorded for the floor (current pool only). */
 export function getUnit3DistinctCorrectCount(state: Pick<GameSaveState, "firstObjectiveEventSeen">, floorId: string): number {
-  const ids = getUnit3FloorQuestionIds(floorId);
+  // hotfix 4: records earned with the interim questions (before the supplied banks) still count for this floor
+  const ids = new Set([...getUnit3FloorQuestionIds(floorId), ...UNIT3_LEGACY_INTERIM_QUESTION_IDS]);
   let count = 0;
   for (const id of ids) if (state.firstObjectiveEventSeen[unit3CorrectFlag(floorId, id)] === true) count += 1;
   return count;

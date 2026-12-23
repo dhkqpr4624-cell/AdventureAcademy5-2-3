@@ -95,7 +95,7 @@ export function runChapter3Phase11Hotfix2Checks() {
   // 32 · 35 · 36 · 37 · credits / epilogue
   const C = FLOOR10_ENDING_LAYOUT.credits;
   assert(C.textW / 1920 >= 0.25 && C.textW / 1920 <= 0.3 && C.box.left >= C.textW && Math.abs(C.box.width / C.box.height - 16 / 9) < 0.02, "credits left 25–30 %, the map box 16:9 on the right");
-  assert(C.museum.extras.length > 3 && C.military.extras.every((e) => e.flip) && C.classroom.lead.x > Math.max(...C.classroom.extras.map((e) => e.x)), "more visitors; cadets face 해성; 정훈 right of the students");
+  assert(C.museum.extras.length > 3 && C.military.extras.every((e) => !e.flip && e.x < C.military.lead.x) /* hotfix 4: the sheet faces right already */ && C.classroom.lead.x > Math.max(...C.classroom.extras.map((e) => e.x)), "more visitors; cadets face 해성; 정훈 right of the students");
   const E = FLOOR10_ENDING_LAYOUT.epilogue;
   assert(Math.abs(E.office.kapp.h / 350 - 2 / 3) < 0.02 && Math.abs(E.office.aron.h / 340 - 2 / 3) < 0.02 && E.office.aron.x < E.office.kapp.x, "office: 2/3 size, 아론 left of 카프");
   assert(Math.abs(E.cinema.h / 300 - 2 / 3) < 0.02 && !/u3f10-ticket/.test(ending), "cinema: 2/3 size, no ticket drawing");

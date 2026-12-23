@@ -1,5 +1,5 @@
 import type { Question } from "../../types/question";
-import { DUNGEON9_UNIT2_QUESTIONS } from "../unit2Questions";
+import { UNIT3_FLOOR8_QUESTION_BANK } from "./unit3QuestionBank.generated";
 
 /**
  * Unit 3 Floor 8 (대한민국 정부 수립 과정) question pool — **INTERIM / 임시 데이터 (Phase 9)**.
@@ -9,5 +9,6 @@ import { DUNGEON9_UNIT2_QUESTIONS } from "../unit2Questions";
  * Floors 1–7 the fights temporarily use the same verified interim pool and format. Replace this ONE constant with
  * the real Floor 8 questions. Achievement / 소망 counts use only ids from this pool.
  */
-export const UNIT3_FLOOR8_QUESTIONS_ARE_INTERIM = true;
-export const UNIT3_FLOOR8_QUESTIONS: readonly Question[] = DUNGEON9_UNIT2_QUESTIONS;
+/** Phase 11 hotfix 4: the supplied 3단원 8층 questions replaced the interim data above. */
+export const UNIT3_FLOOR8_QUESTIONS_ARE_INTERIM = false;
+export const UNIT3_FLOOR8_QUESTIONS: readonly Question[] = UNIT3_FLOOR8_QUESTION_BANK;

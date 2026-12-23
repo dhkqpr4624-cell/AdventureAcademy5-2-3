@@ -82,7 +82,8 @@ export function runChapter3Phase4Checks(): void {
   assert(getItemQuantity(f2done.inventoryState, "weapon-learning-fountain-pen") === 1, "floor 2 report grants the pen when 7/7");
 
   /* ---- floor 3 data */
-  assert(UNIT3_FLOOR3_QUESTIONS_ARE_INTERIM === true && UNIT3_FLOOR3_QUESTIONS.length >= 20, "floor 3 questions: interim pool (separate module), enough for a run");
+  // hotfix 4: the supplied 3단원 3층 bank replaced the interim pool (17 questions; a run asks 8–10)
+  assert(!UNIT3_FLOOR3_QUESTIONS_ARE_INTERIM && UNIT3_FLOOR3_QUESTIONS.length >= 10, "floor 3 questions: supplied bank (separate module), enough for a run");
   assert((FLOOR_QUESTION_POOLS as Record<string, unknown>)[UNIT3_FLOOR3_ID] === UNIT3_FLOOR3_QUESTIONS, "floor 3 pool registered");
   const kenpei = getMonsterVisualDefinition(UNIT3_FLOOR3_MONSTER_IDS.kenpei);
   const watcher = getMonsterVisualDefinition(UNIT3_FLOOR3_MONSTER_IDS.watcher);

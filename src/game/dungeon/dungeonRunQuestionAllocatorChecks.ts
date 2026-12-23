@@ -103,16 +103,16 @@ export function runDungeonRunQuestionAllocatorChecks() {
     "floor-7": 20,
     "floor-8": 20,
     "floor-9": 20,
-    "unit3-floor-1": 20,
-    "unit3-floor-2": 20, // interim: same verified pool as Unit 3 Floor 1
-    "unit3-floor-3": 20, // Phase 4 interim: same verified pool (separate module floor3Questions.ts)
-    "unit3-floor-4": 20, // Phase 5 interim: same verified pool (separate module floor4Questions.ts)
-    "unit3-floor-5": 20, // Phase 6 interim: same verified pool (separate module floor5Questions.ts)
-    "unit3-floor-6": 20, // Phase 7 interim: same verified pool (separate module floor6Questions.ts)
-    "unit3-floor-7": 20, // Phase 8 interim: same verified pool (separate module floor7Questions.ts)
-    "unit3-floor-8": 20, // Phase 9 interim: same verified pool (separate module floor8Questions.ts)
-    "unit3-floor-9": 20, // Phase 10 interim: same verified pool (separate module floor9Questions.ts)
-    "unit3-floor-10": 20, // Phase 11 interim: same verified pool (separate module floor10Questions.ts)
+    "unit3-floor-1": 15, // hotfix 4: supplied 3단원 1층 bank
+    "unit3-floor-2": 16, // hotfix 4: supplied 3단원 2층 bank
+    "unit3-floor-3": 17, // hotfix 4: supplied 3단원 3층 bank
+    "unit3-floor-4": 19, // hotfix 4: supplied 3단원 4층 bank
+    "unit3-floor-5": 21, // hotfix 4: supplied 3단원 5층 bank
+    "unit3-floor-6": 16, // hotfix 4: supplied 3단원 6층 bank
+    "unit3-floor-7": 18, // hotfix 4: supplied 3단원 7층 bank
+    "unit3-floor-8": 20, // hotfix 4: supplied 3단원 8층 bank
+    "unit3-floor-9": 21, // hotfix 4: supplied 3단원 9층 bank
+    "unit3-floor-10": 163, // hotfix 4: Floors 1–9 banks combined
   };
   for (const [floorId, expectedPoolCount] of Object.entries(expectedPoolCounts) as Array<[Exclude<FloorId, "floor-10">, number]>) {
     const pool = FLOOR_QUESTION_POOLS[floorId];

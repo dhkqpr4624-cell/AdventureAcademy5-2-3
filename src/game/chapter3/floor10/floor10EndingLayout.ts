@@ -54,8 +54,10 @@ export const FLOOR10_ENDING_LAYOUT = {
       lead: { x: 1420, feetY: 985, h: 320 },
       leadFront: true,
       extras: [
-        { x: 640, feetY: 975, h: 300, flip: true }, { x: 820, feetY: 985, h: 304, flip: true },
-        { x: 1000, feetY: 975, h: 300, flip: true }, { x: 1180, feetY: 985, h: 304, flip: true },
+        // hotfix 4: cadet-01.png already faces right (cap visor / saluting arm toward 해성, who stands to the right),
+        // so the cadets are drawn unflipped; the old flip turned them away from him
+        { x: 640, feetY: 975, h: 300, flip: false }, { x: 820, feetY: 985, h: 304, flip: false },
+        { x: 1000, feetY: 975, h: 300, flip: false }, { x: 1180, feetY: 985, h: 304, flip: false },
       ] as CreditExtra[],
     },
   },
@@ -64,8 +66,9 @@ export const FLOOR10_ENDING_LAYOUT = {
     office: {
       nameplate: { x: 1088, y: 776, zoom: 2.6 },
       /** hotfix 3: feet on the floor's walkable top band (ground rows 941–960), no longer in the marble front face */
-      kapp: { x: 1270, feetY: 957, h: 233 } as EndingActor,
-      aron: { x: 1010, feetY: 957, h: 227 } as EndingActor,
+      /** hotfix 4: feet (visible-pixel bottom) on the golden edge ABOVE the dark-blue strip (ground rows 929–940) */
+      kapp: { x: 1270, feetY: 937, h: 233 } as EndingActor,
+      aron: { x: 1010, feetY: 937, h: 227 } as EndingActor,
       aronToKapp: 1080,
     },
     /** hotfix 2: ~2/3 size, feet on the pavement's top edge, a slightly closer camera on the entrance */
@@ -82,9 +85,20 @@ export const FLOOR10_ENDING_LAYOUT = {
        *  people moved in so nobody is cropped at either framing (visible width 1000 at 1.92) */
       feetY: 995,
       deneb: { x: 1300, h: 118 }, kaiden: { x: 1190, h: 122, from: 560 },
-      gate: { kapp: 430, aron: 505, luna: 580, theo: 655 } as Record<string, number>, gateH: 100,
-      camDeneb: { zoom: 1.92, x: 1280, y: 790 }, camGate: { zoom: 1.92, x: 880, y: 790 },
-      exitX: 2150, turnX: 1560,
+      /**
+       * hotfix 4: the four now WALK IN from the left after epi3c and stop right next to 카이든 (one group), while the
+       * camera eases left onto the whole group. Their visible heights (head → feet, own pixels) keep the sprites'
+       * natural proportions at the scale of 데네브 / 카이든's travel standings: standing heights in px — aron 591,
+       * kapp 549, luna 616, theo 563, deneb 644 (incl. halo), kaiden 648 — × ≈0.186 (118 / 644 ≈ 122 / 648 ≈ 0.186).
+       * Before: all four at 90 px (gateH 100 × 0.9), visibly smaller than 데네브 118 / 카이든 122.
+       */
+      gate: { kapp: 850, aron: 930, luna: 1010, theo: 1090 } as Record<string, number>,
+      gateFrom: { kapp: 430, aron: 510, luna: 590, theo: 670 } as Record<string, number>,
+      gateVisibleH: { kapp: 102, aron: 110, luna: 115, theo: 105 } as Record<string, number>,
+      gateWalkPxPerSec: 140,
+      camDeneb: { zoom: 1.92, x: 1280, y: 790 }, camGate: { zoom: 1.92, x: 1075, y: 790 },
+      /** they say goodbye where they stand (inside the frame) and only then walk off to the right */
+      exitX: 2150,
     },
   },
 } as const;

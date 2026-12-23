@@ -66,7 +66,7 @@ function defenseChecks() {
 }
 
 function questionChecks() {
-  assert(UNIT3_FLOOR4_QUESTIONS_ARE_INTERIM && UNIT3_FLOOR4_QUESTIONS.length >= 12, "interim Floor 4 pool (≥ 12)");
+  assert(!UNIT3_FLOOR4_QUESTIONS_ARE_INTERIM && UNIT3_FLOOR4_QUESTIONS.length >= 12, "supplied Floor 4 bank (≥ 12, hotfix 4)");
   const a = drawUnit3Floor4Questions(12, () => 0.3), b = drawUnit3Floor4Questions(12, () => 0.7);
   assert(new Set(a.map((x) => x.id)).size === 12 && a.length === 12, "12 distinct questions per attempt");
   assert(a.map((x) => x.id).join() !== b.map((x) => x.id).join(), "retry draws again");

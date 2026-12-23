@@ -54,11 +54,21 @@ export function Floor10WhiteSpace({ view, choiceText, onChoice }: { view: WhiteS
   const crowd = useMemo(() => {
     let seed = 41;
     const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-    return Array.from({ length: 46 }, () => {
+    return Array.from({ length: 46 }, (_, id) => {
       const depth = rnd();
-      return { x: 80 + rnd() * 3700, feet: FLOOR_Y - 40 - depth * 260, h: 250 - depth * 150, alpha: 0.85 - depth * 0.55, blur: depth * 2.2, delay: Math.round(rnd() * 1400), group: 1 + Math.floor(rnd() * CROWD_GROUPS) };
+      return { id, x: 80 + rnd() * 3700, feet: FLOOR_Y - 40 - depth * 260, h: 250 - depth * 150, alpha: 0.85 - depth * 0.55, blur: depth * 2.2, delay: Math.round(rnd() * 1400), group: 1 + Math.floor(rnd() * CROWD_GROUPS) };
     }).sort((a, b) => a.feet - b.feet);
   }, []);
+  /*
+   * hotfix 4: the crowd used to be keyed by its index in the FILTERED list. The list is sorted by depth, not by
+   * group, so every new group was inserted between the souls already shown: React then handed their DOM nodes to
+   * other souls (a shown soul jumped away / vanished, a new one sat at full opacity) and remounted the rest, whose
+   * fade-in started again. Each soul now has its own stable key, its fade-in runs once on its own wrapper, and the
+   * "unstable" flicker runs on an inner element so it can never replace (and later restart) the fade-in. The
+   * blur sits on that inner element too, so the fading wrapper is a cheap compositor-only opacity animation.
+   * The member list only changes when a group is added (memoised), not on other white-space updates.
+   */
+  const shownCrowd = useMemo(() => crowd.filter((c) => c.group <= view.manyGroups), [crowd, view.manyGroups]);
   const soul = FLOOR10_STANDINGS.soul;
   const cam = CAMERA[view.camX];
   return (
@@ -66,10 +76,12 @@ export function Floor10WhiteSpace({ view, choiceText, onChoice }: { view: WhiteS
       <div className="u3f10-white-world" style={{ transform: `translateX(${cam.x * cam.scale}px) scale(${cam.scale})` }}>
         <div className="u3f10-white-floor" style={{ top: FLOOR_Y }} />
         {view.manyGroups > 0 && <div className="u3f10-white-crowd">
-          {crowd.filter((c) => c.group <= view.manyGroups).map((c, i) => (
-            <div key={i} className="u3f10-white-member is-crowd" style={{ animationDelay: `${c.delay}ms`, ["--a" as string]: c.alpha, filter: c.blur > 0.4 ? `blur(${c.blur.toFixed(1)}px)` : undefined }}>
-              <Person standing={soul} x={c.x} feetY={c.feet} visibleH={c.h} className="u3f10-soul" />
-              <Person standing={soul} x={c.x} feetY={c.feet} visibleH={c.h} className="u3f10-soul u3f10-reflection" />
+          {shownCrowd.map((c) => (
+            <div key={`crowd-${c.id}`} className="u3f10-white-member is-crowd" data-crowd={c.id} style={{ animationDelay: `${c.delay}ms`, ["--a" as string]: c.alpha }}>
+              <div className="u3f10-crowd-body" style={{ filter: c.blur > 0.4 ? `blur(${c.blur.toFixed(1)}px)` : undefined }}>
+                <Person standing={soul} x={c.x} feetY={c.feet} visibleH={c.h} className="u3f10-soul" />
+                <Person standing={soul} x={c.x} feetY={c.feet} visibleH={c.h} className="u3f10-soul u3f10-reflection" />
+              </div>
             </div>
           ))}
         </div>}

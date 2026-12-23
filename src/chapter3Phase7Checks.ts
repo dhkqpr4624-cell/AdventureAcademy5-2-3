@@ -40,7 +40,7 @@ function floor6Checks() {
   assert(getMonsterVisualDefinition(UNIT3_FLOOR6_MONSTER_IDS.register).name === "창씨개명 명부" && getMonsterVisualDefinition(UNIT3_FLOOR6_MONSTER_IDS.enforcer).name === "민족 말살 집행자", "floor 6 monsters");
   assert(getUnit3MonsterAttackVfx(UNIT3_FLOOR6_MONSTER_IDS.register) === "floor1/vfx/ink-splash", "명부 attack = ink");
   // questions: interim, own pool id, 10 for 소망
-  assert(UNIT3_FLOOR6_QUESTIONS_ARE_INTERIM && (FLOOR_QUESTION_POOLS as Record<string, readonly unknown[]>)[UNIT3_FLOOR6_ID]?.length >= 20 && HOPE_TARGET_QUESTIONS[UNIT3_FLOOR6_ID] === 10, "floor 6 questions (interim) / hope 10");
+  assert(!UNIT3_FLOOR6_QUESTIONS_ARE_INTERIM && (FLOOR_QUESTION_POOLS as Record<string, readonly unknown[]>)[UNIT3_FLOOR6_ID]?.length === 16 && HOPE_TARGET_QUESTIONS[UNIT3_FLOOR6_ID] === 10, "floor 6 questions (supplied bank, hotfix 4) / hope 10");
 
   const floor = getUnit3StoryFloor(UNIT3_FLOOR6_ID)!;
   assert(floor && floor.storyRoomCombat?.[0] && !floor.storyRoomCombat?.[1] && floor.renderFinal && floor.flags.postEventTalk === UNIT3_FLOOR6_FLAGS.story2, "floor 6 registry: event 1 fight, event 2 dialogue, event map final");

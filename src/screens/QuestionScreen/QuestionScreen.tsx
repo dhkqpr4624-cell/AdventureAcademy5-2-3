@@ -134,8 +134,8 @@ function QuestionReviewFooter({
               <span>정답: <strong>{shortAnswerSummary.correct}</strong></span>
             </p>
           )}
-          <strong>해설</strong>
-          <p>{explanation}</p>
+          {/* hotfix 4: a few supplied questions have no 해설 — show nothing rather than an empty heading */}
+          {explanation.trim() && (<><strong>해설</strong><p>{explanation}</p></>)}
         </div>
       ) : (
         <span>답을 고른 뒤 제출하세요.</span>

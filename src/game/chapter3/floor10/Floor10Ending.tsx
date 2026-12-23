@@ -434,27 +434,28 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone,
     const E = L.epilogue;
     enterEpilogue(3);
 
-    // 3 · in front of the HQ (≈ 1/3 size, closer camera): only 데네브 first; 카이든 walks in from the left in his
-    //     travel outfit (the travel standing moves with a walking bob — never a normal walking sprite); then the
-    //     camera moves left a little and the four behind them come into view
+    // 3 · in front of the HQ (closer camera): only 데네브 first; 카이든 walks in from the left in his travel outfit (the
+    //     travel standing moves with a walking bob — never a normal walking sprite). Hotfix 4: after their talk the
+    //     four walk in from the left (outside the frame) and stop right beside them while the camera eases onto the
+    //     whole group; the farewell is said where they stand (both in frame) and only then do the two walk off.
     const H = E.hq;
+    const FOUR = ["kapp", "aron", "luna", "theo"] as const;
     setEpi({ scene: "hq", cam: { ...H.camDeneb, ms: 0 }, ticket: "none", actors: {
       deneb: { x: H.deneb.x, facing: "F", walking: false, ms: 0 }, kaiden: { x: H.kaiden.from, facing: "F", walking: false, ms: 0 },
-      kapp: { x: H.gate.kapp, facing: "R", walking: false, ms: 0 }, aron: { x: H.gate.aron, facing: "R", walking: false, ms: 0 },
-      luna: { x: H.gate.luna, facing: "R", walking: false, ms: 0 }, theo: { x: H.gate.theo, facing: "R", walking: false, ms: 0 } } });
+      ...Object.fromEntries(FOUR.map((id) => [id, { x: H.gateFrom[id], facing: "R" as Facing, walking: false, ms: 0 }])) } });
     await fade(0, 900);
     await wait(700);
     await say("epi3a");
     await walkFront("kaiden", H.kaiden.x, 150);
     await say("epi3b");
     await say("epi3c");
-    setEpi((e) => ({ ...e, cam: { ...H.camGate, ms: 2200 } }));
-    await wait(2300);
+    setEpi((e) => ({ ...e, cam: { ...H.camGate, ms: 2600 } }));
+    await Promise.all(FOUR.map((id) => walk(id, H.gate[id], H.gateWalkPxPerSec, "R")));
+    await wait(400);
     await say("epi3d");
-    await Promise.all([walkFront("deneb", H.turnX, 110), walkFront("kaiden", H.turnX - 90, 110)]);
-    await wait(500);
-    await say("epi3e");
     await wait(300);
+    await say("epi3e");
+    await wait(400);
     await Promise.all([walkFront("deneb", H.exitX, 110), walkFront("kaiden", H.exitX - 90, 110)]);
     await fade(1, 1100);
     playEpilogue(4);
@@ -539,8 +540,9 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone,
             <div className={`u3f10-white-sky ${map.whiteSky ? "is-on" : ""}`} />
             <MapImg layer={final.far} className="is-cleared" />
             <MapImg layer={final.mid} className="is-cleared" />
-            <MapImg layer={final.ground} className="is-cleared" />
+            {/* hotfix 4: like the encounter map — the foreground sits right behind the ground, people in front */}
             <MapImg layer={final.foreground} className="is-cleared" />
+            <MapImg layer={final.ground} className="is-cleared" />
             {souls.slice(0, map.souls).map((s, i) => map.removed.includes(i) ? null : (
               <Person key={`soul-${i}`} standing={FLOOR10_STANDINGS.soul} x={s.x} feetY={final.feetY - (i % 2) * 14} visibleH={L.finalMap.soulH[i % L.finalMap.soulH.length]} flip={s.flip}
                 className={`u3f10-soul is-ending ${map.gone.includes(i) ? "is-fading" : ""}`} style={{ transitionDuration: `${FLOOR10_TIMING.names.soulFadeMs}ms`, ["--u3f10-soul-fade" as string]: `${FLOOR10_TIMING.names.soulFadeMs}ms` }} testId={`u3f10-end-soul-${i}`} />
@@ -689,7 +691,8 @@ function EpilogueScene({ scene, cam, actors, ticket }: { scene: EpiScene; cam: C
   const cx = Math.min(1920 - 960 / cam.zoom, Math.max(960 / cam.zoom, cam.x));
   const cy = Math.min(1080 - 540 / cam.zoom, Math.max(540 / cam.zoom, cam.y));
   const camStyle: CSSProperties = { transform: `translate(${960 - cx * cam.zoom}px, ${540 - cy * cam.zoom}px) scale(${cam.zoom})`, transitionDuration: `${cam.ms}ms` };
-  const person = (id: string, feetY: number, h: number, mirror = false) => {
+  /** `exactH`: h is already the visible (head → feet) height of the side standing — no ×0.9 (hotfix 4, HQ four) */
+  const person = (id: string, feetY: number, h: number, mirror = false, exactH = false) => {
     const a = actors[id];
     if (!a || a.hidden) return null;
     const front = FRONT_STANDING[scene]?.[id];
@@ -701,7 +704,7 @@ function EpilogueScene({ scene, cam, actors, ticket }: { scene: EpiScene; cam: C
       const st = partyStandingSrc(id as AllyId, a.facing === "L" ? "L" : "R");
       standing = stageStanding(st.src, st.frameW, st.frameH, st.foot, st.cx, st.head);
       flip = st.flip;
-      visibleH = h * (id === "deneb" ? 0.96 : 0.9);
+      visibleH = exactH ? h : h * (id === "deneb" ? 0.96 : 0.9);
     }
     return <Person key={id} standing={standing} flip={flip} x={a.x} feetY={feetY} visibleH={visibleH} walking={a.walking} testId={`u3f10-epi-${id}`}
       className={a.placing ? "is-placing" : ""} style={{ transition: `left ${a.ms}ms linear` }} />;
@@ -728,7 +731,7 @@ function EpilogueScene({ scene, cam, actors, ticket }: { scene: EpiScene; cam: C
         {scene === "hq" && <>
           <MapImg layer={hq.sky} /><MapImg layer={hq.background} /><MapImg layer={hq.ground} />
           <MapImg layer={hq.foreground} />
-          {(["kapp", "aron", "luna", "theo"] as const).map((id) => person(id, E.hq.feetY, E.hq.gateH))}
+          {(["kapp", "aron", "luna", "theo"] as const).map((id) => person(id, E.hq.feetY, E.hq.gateVisibleH[id], false, true))}
           {person("deneb", E.hq.feetY, E.hq.deneb.h)}
           {person("kaiden", E.hq.feetY, E.hq.kaiden.h)}
         </>}

@@ -35,7 +35,8 @@ export function runChapter3Phase11Hotfix3Checks() {
   assert(/onShatter: \(\) => \{ sfx\("screenShatter"\); setBgmBaseVolume\("unit3-boss12", FLOOR10_CONFIG\.bgm\.battleVolume/.test(screen), "P1–2 BGM rises at the shatter (same element, no restart)");
   assert(!/volume: 0\.42/.test(screen) && (screen.match(/playBgm\("unit3-boss3", undefined, \{ loop: true, volume: FLOOR10_CONFIG\.bgm\.battleVolume/g) ?? []).length === 3, "P3 uses the same battle volume on every path");
   assert(/bgm\("unit3-boss12", 200, \{ fadeInMs: 1800 \}\);/.test(screen), "before the shatter the encounter keeps the old volume");
-  assert(/bgm\("unit3-boss3", 0, \{ loopRegion: FLOOR10_CONFIG\.bgm\.whiteSpaceLoop, level: FLOOR10_CONFIG\.bgm\.whiteSpaceLevel/.test(screen), "white space BGM unchanged (scene volume)");
+  // hotfix 4: the white space now plays its own seamless loop asset — still at the scene volume / white-space level
+  assert(/bgm\(FLOOR10_CONFIG\.bgm\.whiteSpaceTrack, 0, \{ level: FLOOR10_CONFIG\.bgm\.whiteSpaceLevel/.test(screen), "white space BGM at the scene volume");
 
   // 3 · revive lines
   const expected: Record<string, string> = {
@@ -60,7 +61,8 @@ export function runChapter3Phase11Hotfix3Checks() {
 
   // 6 · epilogue
   const E = FLOOR10_ENDING_LAYOUT.epilogue;
-  assert(E.office.kapp.feetY >= 941 && E.office.kapp.feetY <= 960 && E.office.aron.feetY >= 941 && E.office.aron.feetY <= 960, "office feet on the floor's top band (ground rows 941–960)");
+  // hotfix 4 moved them up once more, onto the golden edge above the dark-blue strip (ground rows 929–940)
+  assert(E.office.kapp.feetY >= 929 && E.office.kapp.feetY <= 940 && E.office.aron.feetY >= 929 && E.office.aron.feetY <= 940, "office feet on the golden floor edge (ground rows 929–940)");
   assert(E.cinema.feetY >= 933 && E.cinema.feetY <= 959, "cinema feet on the sidewalk paving");
   assert(E.hq.feetY < 1012 && E.hq.feetY > 961, "HQ feet moved up onto the pavement");
   assert(Math.abs(E.hq.camDeneb.zoom - 1.6 * 1.2) < 1e-9 && Math.abs(E.hq.camGate.zoom - 1.6 * 1.2) < 1e-9, "HQ camera zoom = hotfix 2 × 1.2");

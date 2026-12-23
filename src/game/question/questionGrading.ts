@@ -18,7 +18,9 @@ export function normalizeShortAnswer(value: string): NormalizedShortAnswer {
 
   return {
     collapsed,
-    withoutSpaces: collapsed.replace(/[\p{White_Space}\p{Punctuation}]+/gu, ""),
+    // spacing, punctuation and symbols never decide an answer (「건국, 준비 위원회」 = 「건국 준비 위원회」, 3ㆍ1 = 3·1 = 31);
+    // ㆍ (U+318D, NFKC → U+119E) is the middle dot many Korean keyboards type
+    withoutSpaces: collapsed.replace(/[\p{White_Space}\p{Punctuation}\p{Symbol}\u318D\u119E]+/gu, ""),
   };
 }
 

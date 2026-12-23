@@ -133,7 +133,7 @@ export async function runChapter3Phase9Checks(): Promise<void> {
   let s4 = s3;
   for (const question of UNIT3_FLOOR8_QUESTIONS.slice(0, 7)) s4 = recordUnit3CorrectAnswer(s4, UNIT3_FLOOR8_ID, question.id);
   assert(getUnit3SpecialRewardStatus(s4, spec).canClaim, "gavel claimable later after a retry (7 correct)");
-  assert(UNIT3_FLOOR8_QUESTIONS_ARE_INTERIM && UNIT3_FLOOR8_QUESTIONS.length >= 10, "interim question pool");
+  assert(!UNIT3_FLOOR8_QUESTIONS_ARE_INTERIM && UNIT3_FLOOR8_QUESTIONS.length >= 10, "supplied question bank (hotfix 4)");
 
   /* ---------------- debug starts (session state only) */
   assert(UNIT3_DEBUG_FLOORS.some((entry) => entry.floorId === UNIT3_FLOOR8_ID), "debug: floor 8 listed");

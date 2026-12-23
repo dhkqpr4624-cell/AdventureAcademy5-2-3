@@ -20,6 +20,8 @@ export type BgmTrackId =
   /** Phase 11: supplied Floor 10 tracks (boss phases 1–2, phase 3, ending credits, special epilogue) */
   | "unit3-boss12"
   | "unit3-boss3"
+  /** Phase 11 hotfix 4: the white-space loop cut from the phase-3 theme (seamless, played through Web Audio) */
+  | "unit3-boss3-white"
   | "unit3-ending-credit"
   | "unit3-epilogue";
 
@@ -61,6 +63,9 @@ export const BGM_URLS: Readonly<Record<BgmTrackId, string>> = {
   "unit3-dungeon9": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-dungeon9.wav`,
   "unit3-boss12": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-boss-phase12.wav`,
   "unit3-boss3": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-boss-phase3.wav`,
+  // Phase 11 hotfix 4: 2.990–12.2635 s of unit3-boss-phase3.wav (6 bars at ≈155 BPM; the original file is untouched),
+  // its last 200 ms equal-power cross-faded into the 200 ms before 2.990 s, so the file loops end → start seamlessly.
+  "unit3-boss3-white": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-boss-phase3-white-loop.wav`,
   "unit3-ending-credit": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-ending-credit.wav`,
   "unit3-epilogue": `${import.meta.env.BASE_URL}assets/audio/bgm/unit3-epilogue.mp3`,
 };
@@ -89,6 +94,7 @@ export const BGM_LOUDNESS_TRIM: Readonly<Partial<Record<BgmTrackId, number>>> = 
   "unit3-dungeon9": 0.447,
   "unit3-boss12": 0.891,
   "unit3-boss3": 0.759,
+  "unit3-boss3-white": 0.759, // cut from the same master → same trim, same level as before
   "unit3-ending-credit": 0.75,
   "unit3-epilogue": 1.161,
 };
@@ -125,6 +131,130 @@ const BGM_RELEASE_MS: Readonly<Partial<Record<BgmTrackId, number>>> = {
 
 export function effectiveBgmVolume(id: BgmTrackId, volume = 0.42): number {
   return Math.max(0, Math.min(1, volume * (BGM_LOUDNESS_TRIM[id] ?? 1)));
+}
+
+/**
+ * Phase 11 hotfix 4: tracks whose loop must be sample-accurate. An HTMLAudioElement loop (native `loop` or the
+ * timeupdate jump used for BGM_LOOP_REGIONS, ≈ 250 ms late) leaves an audible gap / musical jump, so these play
+ * from a decoded AudioBuffer (AudioBufferSourceNode.loop) behind a small element-like adapter. Without Web Audio
+ * (or if decoding fails) the adapter falls back to a normal looping <audio>.
+ */
+const SEAMLESS_LOOP_TRACKS: ReadonlySet<BgmTrackId> = new Set<BgmTrackId>(["unit3-boss3-white"]);
+
+let seamlessContext: AudioContext | null = null;
+const seamlessBuffers = new Map<string, Promise<AudioBuffer>>();
+function getSeamlessContext(): AudioContext | null {
+  if (seamlessContext) return seamlessContext;
+  const Ctor = typeof window !== "undefined"
+    ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)
+    : undefined;
+  if (!Ctor) return null;
+  try { seamlessContext = new Ctor(); } catch { seamlessContext = null; }
+  return seamlessContext;
+}
+
+/** The subset of HTMLAudioElement this module uses, backed by a looping AudioBufferSourceNode. */
+class SeamlessLoopAudio {
+  readonly src: string;
+  preload = "auto";
+  loop = true;
+  onended: (() => void) | null = null;
+  ontimeupdate: (() => void) | null = null;
+  onloadedmetadata: (() => void) | null = null;
+  private readonly ctx: AudioContext;
+  private readonly gain: GainNode;
+  private buffer: AudioBuffer | null = null;
+  private source: AudioBufferSourceNode | null = null;
+  private fallback: HTMLAudioElement | null = null;
+  private wantPlay = false;
+  private startedAt = 0;
+  private offset = 0;
+  private level = 0;
+
+  constructor(url: string, ctx: AudioContext) {
+    this.src = url;
+    this.ctx = ctx;
+    this.gain = ctx.createGain();
+    this.gain.gain.value = 0;
+    this.level = 0;
+    this.gain.connect(ctx.destination);
+    let pending = seamlessBuffers.get(url);
+    if (!pending) {
+      pending = fetch(url).then((response) => response.arrayBuffer()).then((data) => ctx.decodeAudioData(data));
+      seamlessBuffers.set(url, pending);
+    }
+    pending.then((buffer) => {
+      this.buffer = buffer;
+      this.onloadedmetadata?.();
+      if (this.wantPlay) this.startSource();
+    }).catch(() => {
+      seamlessBuffers.delete(url);
+      const audio = new Audio(url);
+      audio.loop = true;
+      audio.volume = this.level;
+      this.fallback = audio;
+      if (this.wantPlay) void audio.play().catch(() => undefined);
+    });
+  }
+
+  get readyState(): number { return this.buffer || this.fallback ? 4 : 0; }
+  get paused(): boolean { return this.fallback ? this.fallback.paused : !this.source; }
+  get volume(): number { return this.level; }
+  set volume(value: number) {
+    this.level = Math.max(0, Math.min(1, value));
+    if (this.fallback) { this.fallback.volume = this.level; return; }
+    // short smoothing so the 40 ms ramp steps of rampVolume never zipper
+    this.gain.gain.setTargetAtTime(this.level, this.ctx.currentTime, 0.015);
+  }
+  get currentTime(): number {
+    if (this.fallback) return this.fallback.currentTime;
+    const duration = this.buffer?.duration ?? 0;
+    if (!this.source || duration <= 0) return this.offset;
+    return (this.offset + this.ctx.currentTime - this.startedAt) % duration;
+  }
+  set currentTime(value: number) {
+    if (this.fallback) { this.fallback.currentTime = value; return; }
+    const playing = Boolean(this.source);
+    this.stopSource();
+    this.offset = Math.max(0, value);
+    if (playing) this.startSource();
+  }
+  play(): Promise<void> {
+    this.wantPlay = true;
+    if (this.fallback) return this.fallback.play();
+    if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => undefined);
+    if (this.buffer && !this.source) this.startSource();
+    return Promise.resolve();
+  }
+  pause(): void {
+    this.wantPlay = false;
+    if (this.fallback) { this.fallback.pause(); return; }
+    if (this.source) this.offset = this.currentTime;
+    this.stopSource();
+  }
+  private startSource(): void {
+    if (!this.buffer || this.source) return;
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.buffer;
+    source.loop = true; // sample-accurate: the end of the buffer runs straight into its start
+    source.connect(this.gain);
+    const offset = this.offset % this.buffer.duration;
+    this.startedAt = this.ctx.currentTime - offset;
+    this.offset = 0;
+    source.start(0, offset);
+    this.source = source;
+  }
+  private stopSource(): void {
+    if (!this.source) return;
+    try { this.source.stop(); } catch { /* already stopped */ }
+    this.source.disconnect();
+    this.source = null;
+  }
+}
+
+function createBgmAudio(id: BgmTrackId, url: string): HTMLAudioElement {
+  const ctx = SEAMLESS_LOOP_TRACKS.has(id) ? getSeamlessContext() : null;
+  return ctx ? (new SeamlessLoopAudio(url, ctx) as unknown as HTMLAudioElement) : new Audio(url);
 }
 
 type ActiveBgm = {
@@ -210,7 +340,7 @@ export function playBgm(
   }
 
   disposeActive(true);
-  const audio = new Audio(url);
+  const audio = createBgmAudio(id, url);
   const restartDelayMs = Math.max(0, options.restartDelayMs ?? 0);
   const restartDelayRangeMs = options.restartDelayRangeMs;
   audio.preload = "auto";

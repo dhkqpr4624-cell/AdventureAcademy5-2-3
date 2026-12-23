@@ -1,5 +1,5 @@
 import type { Question } from "../../types/question";
-import { DUNGEON9_UNIT2_QUESTIONS } from "../unit2Questions";
+import { UNIT3_QUESTION_BANKS } from "./unit3QuestionBank.generated";
 
 /**
  * Unit 3 Floor 10 (최종 결전) question pool — **INTERIM / 임시 데이터 (Phase 11)**.
@@ -9,8 +9,14 @@ import { DUNGEON9_UNIT2_QUESTIONS } from "../unit2Questions";
  * random order first, then reshuffles for the remaining questions without repeating the question just asked.
  * Replace this ONE constant with the real Floor 10 questions. Floor 10 answers never add 소망.
  */
-export const UNIT3_FLOOR10_QUESTIONS_ARE_INTERIM = true;
-export const UNIT3_FLOOR10_QUESTIONS: readonly Question[] = DUNGEON9_UNIT2_QUESTIONS;
+export const UNIT3_FLOOR10_QUESTIONS_ARE_INTERIM = false;
+/**
+ * Phase 11 hotfix 4: Floor 10 draws from the COMPLETE banks of Floors 1–9 combined (each question keeps its own
+ * floor in lessonId / tags). With 163 questions the 25 of one attempt are 25 different questions (one unbiased
+ * shuffle of the whole pool, so file order and ids never bias the draw), drawn once per attempt — phase changes,
+ * revivals, the white space and re-renders reuse the same list; only a retry (resetAttempt) draws again.
+ */
+export const UNIT3_FLOOR10_QUESTIONS: readonly Question[] = Array.from({ length: 9 }, (_, index) => UNIT3_QUESTION_BANKS[`unit3-floor-${index + 1}`] ?? []).flat();
 
 const shuffled = <T,>(list: readonly T[], random: () => number): T[] => {
   const out = [...list];

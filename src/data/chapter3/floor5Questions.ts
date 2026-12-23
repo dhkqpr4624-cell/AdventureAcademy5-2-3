@@ -1,5 +1,5 @@
 import type { Question } from "../../types/question";
-import { DUNGEON9_UNIT2_QUESTIONS } from "../unit2Questions";
+import { UNIT3_FLOOR5_QUESTION_BANK } from "./unit3QuestionBank.generated";
 
 /**
  * Unit 3 Floor 5 (달라진 통치, 이어지는 독립운동) question pool — **INTERIM / 임시 데이터 (Phase 6)**.
@@ -10,5 +10,6 @@ import { DUNGEON9_UNIT2_QUESTIONS } from "../unit2Questions";
  * verified interim pool and format (2단원 9층 문항) so the floor can be played and tested. Replace this ONE
  * constant with the real Floor 5 questions. Achievement / 소망 counts use only ids from this pool (per floor).
  */
-export const UNIT3_FLOOR5_QUESTIONS_ARE_INTERIM = true;
-export const UNIT3_FLOOR5_QUESTIONS: readonly Question[] = DUNGEON9_UNIT2_QUESTIONS;
+/** Phase 11 hotfix 4: the supplied 3단원 5층 questions replaced the interim data above. */
+export const UNIT3_FLOOR5_QUESTIONS_ARE_INTERIM = false;
+export const UNIT3_FLOOR5_QUESTIONS: readonly Question[] = UNIT3_FLOOR5_QUESTION_BANK;

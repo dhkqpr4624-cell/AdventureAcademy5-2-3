@@ -63,8 +63,13 @@ export const FLOOR10_CONFIG = {
     /** ramp from the scene volume to the battle volume, started at the shatter */
     battleRampMs: 1200,
     phase12Loop: [0.64, 118.0] as const,
-    /** white space: a very quiet 0–13 s loop of the phase-3 theme (the file has 1.24 s of silence first) */
+    /** white space (before hotfix 4): a very quiet 1.2–13 s loop of the phase-3 theme (the file has 1.24 s of silence first) */
     whiteSpaceLoop: [1.2, 13.0] as const,
+    /**
+     * hotfix 4: the white space plays this dedicated loop asset instead — 2.990–12.2635 s of the phase-3 theme
+     * (6 bars), cross-faded 200 ms at the seam and looped sample-accurately (audioBgm SEAMLESS_LOOP_TRACKS)
+     */
+    whiteSpaceTrack: "unit3-boss3-white" as const,
     whiteSpaceLevel: 0.22,
     /** 소망의 빛: the theme jumps to 50 s with a fast fade-in, then the full 0–2:00 loop */
     phase3StartAt: 50,

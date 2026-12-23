@@ -222,11 +222,14 @@
 .u3f10-white-world { position: absolute; left: 0; top: 0; width: 3840px; height: 1080px; transform-origin: 0 75%; transition: transform 2.4s cubic-bezier(.45, 0, .2, 1); }
 .u3f10-white-member.is-crowd { opacity: 0; animation: u3f10-crowd-in 3.6s ease-in-out forwards; }
 .u3f10-white-member.is-crowd > .u3f10-person:first-child { opacity: var(--a, 0.6); }
+/* hotfix 4: fade-in once on the stable wrapper (opacity only); blur + flicker live on the inner body */
+.u3f10-crowd-body { position: absolute; inset: 0; }
+.u3f10-crowd-body > .u3f10-person:first-child { opacity: var(--a, 0.6); }
 .u3f10-white-member.is-soul .u3f10-soul img { transition: filter 0.6s ease; }
 .u3f10-white-member.is-soul.is-speaking .u3f10-soul:not(.u3f10-reflection) img { filter: drop-shadow(0 0 14px rgba(200, 210, 255, 0.95)) brightness(1.25); }
 .u3f10-white-member.is-party.is-reaching .u3f10-person:not(.u3f10-reflection) { transform: translateX(22px); transition: transform 0.8s ease; }
 /* hotfix 2: only the souls flicker (no purple overlay), unsteadily but not fast */
-.u3f10-white.is-unstable .u3f10-white-member.is-soul, .u3f10-white.is-unstable .u3f10-white-member.is-crowd { animation: u3f10-flicker 1.7s ease-in-out infinite; }
+.u3f10-white.is-unstable .u3f10-white-member.is-soul, .u3f10-white.is-unstable .u3f10-crowd-body { animation: u3f10-flicker 1.7s ease-in-out infinite; }
 @keyframes u3f10-flicker { 0%, 100% { opacity: 1; } 22% { opacity: 0.55; } 34% { opacity: 0.9; } 58% { opacity: 0.42; } 76% { opacity: 0.85; } }
 .u3f10-white-dark { position: absolute; left: 1100px; width: 1800px; height: 320px; pointer-events: none; background: radial-gradient(ellipse at 50% 100%, rgba(30, 8, 50, 0.75), rgba(60, 20, 100, 0) 70%); animation: u3f10-map-in 1.2s ease both; }
 

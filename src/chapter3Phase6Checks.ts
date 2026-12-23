@@ -112,7 +112,7 @@ function floor5Checks() {
   // completed story rooms are resolved by flags (no replay), post-event talk never due
   const floor = getUnit3StoryFloor(UNIT3_FLOOR5_ID)!;
   assert(floor.flags.postEventTalk === UNIT3_FLOOR5_FLAGS.story3 && floor.storyRoomExtraFlags?.[2]?.includes(UNIT3_FLOOR5_FLAGS.erasedRecordKept), "no post-event talk; record kept with story 3");
-  assert(UNIT3_FLOOR5_QUESTIONS_ARE_INTERIM, "interim questions marked");
+  assert(!UNIT3_FLOOR5_QUESTIONS_ARE_INTERIM, "supplied questions (hotfix 4)");
   assert(Object.values(UNIT3_FLOOR5_MONSTER_IDS).every((id) => getMonsterVisualDefinition(id).image.includes("floor5/monsters/")), "monster art");
   // script stage phases exist; stories used in order
   const phases = UNIT3_FLOOR5_ALL_STORIES.flatMap((story) => story.scenes.flatMap((scene) => scene.steps)).filter((step) => step.type === "setStagePhase").map((step) => (step as { phase: string }).phase);

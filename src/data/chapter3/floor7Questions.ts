@@ -1,5 +1,5 @@
 import type { Question } from "../../types/question";
-import { DUNGEON9_UNIT2_QUESTIONS } from "../unit2Questions";
+import { UNIT3_FLOOR7_QUESTION_BANK } from "./unit3QuestionBank.generated";
 
 /**
  * Unit 3 Floor 7 (8·15 광복과 달라진 생활) question pool — **INTERIM / 임시 데이터 (Phase 8)**.
@@ -9,8 +9,9 @@ import { DUNGEON9_UNIT2_QUESTIONS } from "../unit2Questions";
  * escort temporarily uses the same verified interim pool and format. Replace this ONE constant with the real
  * Floor 7 questions. Achievement / 소망 counts use only ids from this pool.
  */
-export const UNIT3_FLOOR7_QUESTIONS_ARE_INTERIM = true;
-export const UNIT3_FLOOR7_QUESTIONS: readonly Question[] = DUNGEON9_UNIT2_QUESTIONS;
+/** Phase 11 hotfix 4: the supplied 3단원 7층 questions replaced the interim data above. */
+export const UNIT3_FLOOR7_QUESTIONS_ARE_INTERIM = false;
+export const UNIT3_FLOOR7_QUESTIONS: readonly Question[] = UNIT3_FLOOR7_QUESTION_BANK;
 
 /** 10 different questions for one attempt, freshly shuffled each time (every new attempt draws again). */
 export function drawUnit3Floor7Questions(count = 10, random: () => number = Math.random): Question[] {
