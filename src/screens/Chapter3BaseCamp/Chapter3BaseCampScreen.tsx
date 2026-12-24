@@ -163,6 +163,8 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
   const [notice, setNotice] = useState("");
   const [rewardFloor, setRewardFloor] = useState<Unit3CampFloorId>(UNIT3_FLOOR1_ID);
   const [floorSelectOpen, setFloorSelectOpen] = useState(false);
+  /** final hotfix: the floor whose full title is shown under the number buttons (pointer / focus) */
+  const [floorHint, setFloorHint] = useState<Unit3CampFloorId | null>(null);
   const [supplyGrant, setSupplyGrant] = useState<number | null>(null);
   const floor1Phase = getUnit3Floor1QuestPhase(game);
   const floor2Phase = getUnit3Floor2QuestPhase(game);
@@ -555,6 +557,8 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
         npcViews={npcViews}
         viewHighlightId={busy ? null : hovered}
         worldOverlay={overlay}
+        fitWorldWidth
+        letterboxColor="rgb(36, 126, 218)"
       />
       <aside className="current-quest-tracker chapter3-camp-status" aria-live="polite">
         <p className="eyebrow">현재 퀘스트</p>
@@ -742,14 +746,29 @@ export function Chapter3BaseCampScreen({ game, updateGame, requestSave, onNaviga
           <section className="pixel-rpg-popup chapter3-floor-select-popup" role="dialog" aria-modal="true" aria-labelledby="chapter3-floor-select-title" onMouseDown={(event) => event.stopPropagation()}>
             <header><p className="eyebrow">DUNGEON</p><h2 id="chapter3-floor-select-title">어느 층으로 갈까요?</h2>
               <button className="pixel-popup-close-button" type="button" onClick={() => setFloorSelectOpen(false)} aria-label="층 선택 닫기">×</button></header>
-            <div className="chapter3-floor-select-list">
+            {/* Final hotfix: with all ten floors open the full titles no longer fit — the buttons show only 「N층」 in a
+                grid, and the pointed / focused floor's full title is shown under them (click still enters at once). */}
+            <div className="chapter3-floor-select-list is-number-grid">
               {enterableFloors().map((floorId) => (
-                <button key={floorId} type="button" className={`chapter3-floor-select-button floor-${floorId}`} onClick={() => { setFloorSelectOpen(false); onEnterDungeon(floorId); }}>
-                  <strong>{CAMP_FLOOR_INFO[floorId].label}</strong>
-                  <span>{CAMP_FLOOR_INFO[floorId].title}</span>
+                <button
+                  key={floorId}
+                  type="button"
+                  className={`chapter3-floor-select-button floor-${floorId}`}
+                  aria-label={`${CAMP_FLOOR_INFO[floorId].label} · ${CAMP_FLOOR_INFO[floorId].title}`}
+                  title={CAMP_FLOOR_INFO[floorId].title}
+                  onPointerEnter={() => setFloorHint(floorId)}
+                  onFocus={() => setFloorHint(floorId)}
+                  onClick={() => { setFloorSelectOpen(false); onEnterDungeon(floorId); }}
+                >
+                  <strong>{CAMP_FLOOR_INFO[floorId].label.replace(/^던전\s*/, "")}</strong>
                 </button>
               ))}
             </div>
+            <p className="chapter3-floor-select-info" aria-live="polite">
+              {floorHint && enterableFloors().includes(floorHint)
+                ? <><strong>{CAMP_FLOOR_INFO[floorHint].label}</strong><span>{CAMP_FLOOR_INFO[floorHint].title}</span></>
+                : <span>들어갈 층을 고르세요.</span>}
+            </p>
           </section>
         </div>
       )}

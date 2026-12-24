@@ -39,6 +39,8 @@ export function migrateLegacyUnit3Save(target: Storage | null = storage()): { co
   try {
     if (target.getItem(LEGACY_MIGRATION_DONE_KEY) !== null) return { copied: 0 };
     const pairs = [[LEGACY.main, K.main], [LEGACY.backup1, K.backup1], [LEGACY.backup2, K.backup2], [LEGACY.backup3, K.backup3]] as const;
+    // Final hotfix: a first launch with no old data writes nothing at all (opening the title must not leave a key behind)
+    if (pairs.every(([old]) => target.getItem(old) === null)) return { copied: 0 };
     if (pairs.some(([, next]) => target.getItem(next) !== null)) { target.setItem(LEGACY_MIGRATION_DONE_KEY, "1"); return { copied: 0 }; }
     let copied = 0;
     for (const [old, next] of pairs) {

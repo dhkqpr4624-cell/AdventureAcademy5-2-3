@@ -8,6 +8,7 @@ import { runChapter3Phase11Checks } from "./chapter3Phase11Checks";
 import { runChapter3Phase11Hotfix1Checks } from "./chapter3Phase11Hotfix1Checks";
 import { runChapter3Phase11Hotfix2Checks } from "./chapter3Phase11Hotfix2Checks";
 import { runChapter3Phase11Hotfix3Checks } from "./chapter3Phase11Hotfix3Checks";
+import { runChapter3FinalHotfixChecks } from "./chapter3FinalHotfixChecks";
 import { runChapter3Phase11Hotfix4Checks } from "./chapter3Phase11Hotfix4Checks";
 import { runChapter3Phase5Checks } from "./chapter3Phase5Checks";
 import { runFinalNineFixesChecks } from "./finalNineFixesChecks";
@@ -157,6 +158,7 @@ const checks = [
   ["chapter3 phase 11 hotfix 2 checks (camp entry / intro cuts / wind / boss size / barrier layer / idle-skill size / support / wrong order / direction defence / removed overlays / white timings / revive / teleport / thanks / credits / epilogue / skip)", runChapter3Phase11Hotfix2Checks],
   ["chapter3 phase 11 hotfix 3 checks (encounter layers / battle BGM volume / revive lines / souls removed / section skips / epilogue feet + HQ zoom / weapon hit VFX)", runChapter3Phase11Hotfix3Checks],
   ["chapter3 phase 11 hotfix 4 checks (question banks / per-floor + Floor 10 selection / grading / old saves / ending map layers / white-space crowd + loop / cadets / office feet / Deneb smile / HQ group)", runChapter3Phase11Hotfix4Checks],
+  ["chapter3 final hotfix checks (approved dialogue fixes / weapon-name narration / floor number grid / weapon HUD on demand / narrow-screen camp / portrait hint / first-launch storage)", runChapter3FinalHotfixChecks],
 ] as const;
 
 for (const [label, run] of checks) {

@@ -75,6 +75,13 @@ type BaseCampViewportProps = {
   viewHighlightId?: string | null;
   /** Unit 3: clickable hitboxes rendered in world coordinates above the NPC layer. */
   worldOverlay?: ReactNode;
+  /**
+   * Final hotfix (Unit 3 camp only): scale to the world's full width instead of "cover", so on screens narrower than
+   * 16:9 (4:3 tablets, portrait) no NPC falls outside the view. The world sits on the bottom edge; the strip left
+   * above it is filled with `letterboxColor` (the sky's top colour). Unit 1/2 camps do not pass it and are unchanged.
+   */
+  fitWorldWidth?: boolean;
+  letterboxColor?: string;
 };
 
 const MIN_ZOOM = 1;
@@ -99,18 +106,19 @@ function cameraFromFocusPoint(
   };
 }
 
+function getBaseScale(viewport: ViewportSize, map: BaseCampMapDefinition, fitWorldWidth = false) {
+  if (viewport.width <= 0 || viewport.height <= 0) return 1;
+  if (fitWorldWidth) return viewport.width / map.worldWidth;
+  return Math.max(viewport.width / map.worldWidth, viewport.height / map.worldHeight);
+}
+
 function getClampedCameraCenter(
   camera: CameraState,
   viewport: ViewportSize,
   map: BaseCampMapDefinition,
+  fitWorldWidth = false,
 ) {
-  const baseScale =
-    viewport.width > 0 && viewport.height > 0
-      ? Math.max(
-          viewport.width / map.worldWidth,
-          viewport.height / map.worldHeight,
-        )
-      : 1;
+  const baseScale = getBaseScale(viewport, map, fitWorldWidth);
   const renderedScale = baseScale * camera.zoom;
   const halfWidth = viewport.width / renderedScale / 2;
   const halfHeight = viewport.height / renderedScale / 2;
@@ -126,7 +134,7 @@ function getClampedCameraCenter(
         : clamp(camera.focusX + camera.offsetX, minimumX, maximumX),
     y:
       minimumY > maximumY
-        ? map.worldHeight / 2
+        ? (fitWorldWidth ? map.worldHeight - halfHeight : map.worldHeight / 2)
         : clamp(camera.focusY + camera.offsetY, minimumY, maximumY),
   };
 }
@@ -151,6 +159,8 @@ export const BaseCampViewport = forwardRef<BaseCampViewportController, BaseCampV
   npcViews,
   viewHighlightId = null,
   worldOverlay,
+  fitWorldWidth = false,
+  letterboxColor,
 }, forwardedRef) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const animationFrameRef = useRef<number | null>(null);
@@ -228,8 +238,8 @@ export const BaseCampViewport = forwardRef<BaseCampViewportController, BaseCampV
         }
 
         const current = storyCameraRef.current;
-        const startCenter = getClampedCameraCenter(current, viewport, map);
-        const targetCenter = getClampedCameraCenter(target, viewport, map);
+        const startCenter = getClampedCameraCenter(current, viewport, map, fitWorldWidth);
+        const targetCenter = getClampedCameraCenter(target, viewport, map, fitWorldWidth);
         const start: CameraState = {
           focusX: startCenter.x,
           focusY: startCenter.y,
@@ -331,15 +341,9 @@ export const BaseCampViewport = forwardRef<BaseCampViewportController, BaseCampV
 
   const camera = mode === "story" ? storyCamera : playCamera;
 
-  const baseScale =
-    viewport.width > 0 && viewport.height > 0
-      ? Math.max(
-          viewport.width / map.worldWidth,
-          viewport.height / map.worldHeight,
-        )
-      : 1;
+  const baseScale = getBaseScale(viewport, map, fitWorldWidth);
   const renderedScale = baseScale * camera.zoom;
-  const clampedCenter = getClampedCameraCenter(camera, viewport, map);
+  const clampedCenter = getClampedCameraCenter(camera, viewport, map, fitWorldWidth);
   const devRequestedCamera: CameraState = devDraft
     ? {
         focusX: devDraft.x,
@@ -353,6 +357,7 @@ export const BaseCampViewport = forwardRef<BaseCampViewportController, BaseCampV
     devRequestedCamera,
     viewport,
     map,
+    fitWorldWidth,
   );
 
   const diagnostics: BaseCampCameraDiagnostics = {
@@ -441,6 +446,7 @@ export const BaseCampViewport = forwardRef<BaseCampViewportController, BaseCampV
     <div
       ref={viewportRef}
       className="base-camp-viewport"
+      style={fitWorldWidth && letterboxColor ? { backgroundColor: letterboxColor } : undefined}
       data-testid="BaseCampViewport"
       onPointerDown={import.meta.env.DEV && mode === "play" ? handleViewportPointerDown : undefined}
     >

@@ -10,6 +10,7 @@ import { AutoSaveCoordinator } from "../save/AutoSaveCoordinator";
 import { applySaveDataToGameState, createInitialGameSaveState, createSaveDataFromGameState, type GameSaveState } from "../save/saveStateAdapter";
 import type { SaveReason } from "../save/saveTypes";
 import { PlayerNamePopup } from "../components/PlayerNamePopup";
+import { OrientationHint } from "../components/OrientationHint";
 import { playRandomizedOneShot } from "../game/audioOneShot";
 import { fadeOutBgm, playBgm, stopBgm, type BgmTrackId } from "../game/audioBgm";
 import { stopAllChapter3Sfx } from "../game/audio/chapter3ProceduralSfx";
@@ -417,7 +418,7 @@ export function App() {
         }} />;
     }
   })();
-  return <><Suspense fallback={<div className="screen-loading" role="status">화면을 불러오는 중입니다.</div>}>{content}</Suspense>{editorMode === "testplay" && <>
+  return <><OrientationHint /><Suspense fallback={<div className="screen-loading" role="status">화면을 불러오는 중입니다.</div>}>{content}</Suspense>{editorMode === "testplay" && <>
     <div className="editor-testplay-badge">Test Play — 실제 저장·보상·소망에 반영되지 않습니다</div>
     <button type="button" className="editor-testplay-return" data-testid="editor-testplay-return" onClick={() => void leaveTestPlay()}>에디터로 돌아가기</button>
   </>}{namePopupOpen && <PlayerNamePopup onCancel={() => setNamePopupOpen(false)} onConfirm={(name) => {

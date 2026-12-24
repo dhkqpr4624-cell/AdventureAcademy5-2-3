@@ -291,6 +291,23 @@
 .chapter3-floor-select-button span { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.35; }
 .chapter3-floor-select-button strong { font-size: 1.05rem; }
 .chapter3-floor-select-button span { font-size: 0.86rem; opacity: 0.85; }
+/* Final hotfix: number-only floor buttons in a grid (5 per row; 4 / 3 on narrow screens), the chosen floor's full
+   title in an info line underneath. Buttons keep the popup's button look and stay ≥ 52 px tall for touch. */
+.chapter3-floor-select-popup .chapter3-floor-select-list.is-number-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr)); justify-items: stretch; gap: 0.6rem; padding: 0.85rem 0.9rem 0.5rem;
+}
+.chapter3-floor-select-popup .is-number-grid .chapter3-floor-select-button {
+  width: 100%; min-height: 52px; padding: 0.55rem 0.2rem; place-items: center; text-align: center;
+}
+.is-number-grid .chapter3-floor-select-button strong { font-size: 1.12rem; white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }
+.chapter3-floor-select-info {
+  display: grid; gap: 0.2rem; margin: 0; padding: 0.55rem 1.1rem 0.95rem; min-height: 3.4em;
+  text-align: center; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere;
+}
+.chapter3-floor-select-info strong { font-size: 1rem; }
+.chapter3-floor-select-info span { font-size: 0.88rem; opacity: 0.88; }
+@media (max-width: 560px) { .chapter3-floor-select-popup .chapter3-floor-select-list.is-number-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 360px) { .chapter3-floor-select-popup .chapter3-floor-select-list.is-number-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .chapter3-supply-grant-popup { width: min(92vw, 420px); }
 .chapter3-supply-grant-popup .chapter3-reward-grid { grid-template-columns: 1fr; }
 /* Phase 3: Floor 2 monster VFX sizes (PixelFX cells are square; larger cells keep the same pixel scale). */
@@ -791,3 +808,59 @@ html.u3f9-shake .u3f9-frame { animation-name: u3f9-shake-frame; }
 .chapter3-base-camp-screen.is-floor9-return .base-camp-npc-view { animation: u3f9-npc-in 900ms ease-out both; }
 @keyframes u3f9-npc-in { from { opacity: 0; } to { opacity: 1; } }
 
+
+/* Final hotfix: landscape recommendation for portrait phones / tablets (no orientation lock, closable). */
+.orientation-hint {
+  display: none;
+}
+
+@media (orientation: portrait) and (max-width: 1024px) {
+  .orientation-hint {
+    position: fixed;
+    /* top-left, clear of the top-right 설정 / 처음 화면 buttons */
+    left: max(10px, env(safe-area-inset-left));
+    top: max(10px, env(safe-area-inset-top));
+    z-index: 2147483000;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    max-width: calc(100vw - 120px);
+    padding: 8px 10px 8px 14px;
+    border: 1px solid rgba(255, 226, 160, 0.55);
+    border-radius: 999px;
+    background: rgba(18, 16, 28, 0.86);
+    color: #fff4d8;
+    font-size: 0.86rem;
+    line-height: 1.35;
+    word-break: keep-all;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+
+  .orientation-hint button {
+    flex: none;
+    min-width: 44px;
+    min-height: 32px;
+    border: 1px solid rgba(255, 226, 160, 0.45);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
+/* Final hotfix: Korean quest text wraps between words, not inside one (it split 「합니다」 at 1024px) */
+.chapter3-camp-status span,
+.chapter3-camp-status strong {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* Final hotfix: Korean question / answer text wraps between words (「거 / 부하였다」 split at 844×390) */
+.question-screen #question-prompt,
+.question-screen .question-option,
+.question-screen .question-review-explanation {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

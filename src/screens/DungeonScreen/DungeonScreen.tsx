@@ -1627,7 +1627,10 @@ export function DungeonScreen({
 
   const playPlayerAttack = async (isCorrect: boolean) => {
     setPhase("playerAttack");
-    setCombatMessage(dungeonDialogue.swingSword(playerState.name || DEFAULT_PLAYER_NAME));
+    // final hotfix: the weapon equipped right now, by its display name (unknown / none → the old 「지팡이」)
+    const swingWeaponId = inventoryState.equippedItemIds.weaponSkin ?? null;
+    const swingWeaponName = swingWeaponId ? getItemDefinition(swingWeaponId)?.name ?? null : null;
+    setCombatMessage(dungeonDialogue.swingSword(playerState.name || DEFAULT_PLAYER_NAME, swingWeaponName));
     const randomValue =
       isCorrect && forceCriticalNextAttackRef.current ? 0 : Math.random();
     const criticalResult = resolveCritical(

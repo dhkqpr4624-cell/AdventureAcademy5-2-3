@@ -221,7 +221,10 @@ export const WeaponHud = forwardRef<WeaponHudHandle, { weaponId: string | null; 
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, premultipliedAlpha: true });
+    // Final hotfix: the weapon overlay is decorative — without WebGL the battle goes on without it (attack() then
+    // resolves at once, see the handle below) instead of taking the whole screen down.
+    let renderer: THREE.WebGLRenderer;
+    try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, premultipliedAlpha: true }); } catch { return; }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setClearColor(0x000000, 0);
     renderer.domElement.className = "u3f10-weapon-canvas";
@@ -232,8 +235,10 @@ export const WeaponHud = forwardRef<WeaponHudHandle, { weaponId: string | null; 
     const sword = new SwordViewModel(camera);
     const weapon = new WeaponAnimationController(sword, camera);
     api.current.weapon = weapon;
+    let busyFrames = 30; let idleTick = 0; // see the render loop below
     const resize = () => {
       const w = Math.max(1, host.clientWidth); const h = Math.max(1, host.clientHeight);
+      busyFrames = 12;
       weapon.cancel();
       camera.aspect = w / h; camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -244,13 +249,19 @@ export const WeaponHud = forwardRef<WeaponHudHandle, { weaponId: string | null; 
     const observer = new ResizeObserver(resize);
     observer.observe(host);
     let raf = 0; let last = performance.now();
+    // Final hotfix (performance): the weapon's idle pose is static, so the canvas is redrawn every frame only while
+    // it swings / recoils (and for a short while after any change); at rest it is refreshed ~4× a second (picks up
+    // a model / texture that finished loading). The old loop redrew the full-screen WebGL canvas 60× a second all
+    // battle long, which cost the whole GPU budget on software / low-end GPUs (≈ 33 fps on the idle command screen).
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000); last = now;
       weapon.update(dt);
       // a short recoil on the camera (the weapon's own idle transform is never changed)
       const r = api.current.recoil;
       if (r > 0) { api.current.recoil = Math.max(0, r - dt * 3); camera.position.set(Math.sin(now / 18) * 0.012 * r, -0.02 * r, 0); } else camera.position.set(0, 0, 0);
-      renderer.render(scene, camera);
+      if (weapon.isPlaying || r > 0) busyFrames = 12;
+      idleTick += 1;
+      if (busyFrames > 0 || idleTick % 15 === 0) { renderer.render(scene, camera); if (busyFrames > 0) busyFrames -= 1; }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
