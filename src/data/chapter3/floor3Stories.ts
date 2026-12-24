@@ -162,7 +162,7 @@ const ROOM1 = sequence("unit3-floor3-room-1", "검문소 옆 골목", [
   d("kaiden", "default", "군인들이 주민들의 생활까지 감시하고 있군."),
   d("deneb", "serious", "군대와 헌병 경찰의 힘을 앞세워 민족의 정신을 억누르려고 하는 게 분명해요."),
   d("resident", "default", "이제 우리는 어떻게 되는 거요?"),
-  d("resident", "default", "나는 아무것도 안했단 말이오!"),
+  d("resident", "default", "나는 아무것도 안 했단 말이오!"),
   stage("none", 800),
 ]);
 const ROOM2 = sequence("unit3-floor3-room-2", "농민 가족의 집", [
@@ -195,12 +195,12 @@ const ROOM3 = sequence("unit3-floor3-room-3", "학교 교실", [
   d("kaf", "serious", "…이 책들은 왜 치우시는 거죠?"),
   d("official", "default", "일제에서 우리 역사를 가르치는 것을 문제 삼고 있습니다. 학교를 계속 열기도 어려워지고 있어요."),
   d("deneb", "serious", "허리에 차고 계신 그 칼은..."),
-  d("official", "default", "이것도 일제에서 차라고 한 것입니다... 수업할 때에는 이렇게 허리에 칼을 차고 있어야 해요. 학생들이 독립운동 같은 생각 못하도록요."),
+  d("official", "default", "이것도 일제에서 차라고 한 것입니다... 수업할 때에는 이렇게 허리에 칼을 차고 있어야 해요. 학생들이 독립운동 같은 생각 못 하도록요."),
   d("student", "default", "너무 무서워요... 저, 저는 그냥 우리나라에 도움이 되고 싶었을 뿐인데..."),
   d("student", "default", "이런 마음을 가지면 저는 살아남지 못하는 건가요...?"),
   d("kaf", "serious", "…"),
   n("카프가 학생의 손에 들린 책을 바라본다. 지난번 함께 옮겼던 책이다."),
-  d("student", "default", "그래도, 이 책만큼은 제가 지킬거예요. 지난번에 다 같이 힘들게 가져왔잖아요."),
+  d("student", "default", "그래도, 이 책만큼은 제가 지킬 거예요. 지난번에 다 같이 힘들게 가져왔잖아요."),
   d("kaf", "default", "...그렇게 해요."),
   d("official", "default", "아이들을 안전하게 집으로 보내야겠습니다. 길을 확인해 주시겠습니까?"),
   d("kaiden", "default", "호위하겠다. 함께 움직이지."),

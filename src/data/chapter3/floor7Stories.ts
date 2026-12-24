@@ -133,7 +133,7 @@ export const UNIT3_FLOOR7_QUEST_COMPLETE_STORY = camp("unit3-floor7-quest-comple
   d("kaf", "offensiveSmile", "잠깐만요~?"),
   d("kaf", "offensiveSmile", "그 전에 둘 다 충분히 쉬는 거예요."),
   d("luna", "scared", "히, 히익..."),
-  d("luna", "scared", "걱정해 줄때의 카프 얼굴... 무서워..."),
+  d("luna", "scared", "걱정해 줄 때의 카프 얼굴... 무서워..."),
 ]);
 
 /* ---------------------------------------------------------------- the floor screen: segments (one StoryPlayer each) */
@@ -225,7 +225,7 @@ export const UNIT3_FLOOR7_SEGMENTS = {
   ]),
   // (루나의 물품 가방에서 작은 물건이 떨어짐 · 낙하 SFX · 자동 회수)
   dropped: segment("dropped", [
-    d("theo", "default", "루나, 가방에서 물건이 또 떨어졌지 않습니까. 출발하기 전에 잘 챙기라고 그렇게 말씀드렸는데."),
+    d("theo", "default", "루나, 가방에서 물건이 또 떨어지지 않았습니까. 출발하기 전에 잘 챙기라고 그렇게 말씀드렸는데."),
   ]),
   // (잠시 정적)
   name: segment("name", [
@@ -260,8 +260,8 @@ export const UNIT3_FLOOR7_SEGMENTS = {
     d("theoAcademy", "default", "다친 분들을 돌보고... 물품을 운반했죠."),
     d("aronAcademy", "default", "저희가 도왔던 사람들은 지금 어떻게 되었을까요."),
     d("kaf", "smile", "그 마음, 잘 알아요."),
-    d("luna", "smile", "이곳에서의 '나'도, '나'인거지?"),
-    d("deneb", "default", "기억을 되찾았다고 그분들을 잊을 필요는 없어요. 저희도 함께 기억할테니까요.."),
+    d("luna", "smile", "이곳에서의 '나'도, '나'인 거지?"),
+    d("deneb", "default", "기억을 되찾았다고 그분들을 잊을 필요는 없어요. 저희도 함께 기억할 테니까요.."),
     d("aronAcademy", "serious", "…그렇다면 더더욱 앞으로 나아가야겠군요."),
     d("aronAcademy", "serious", "그분들이 바라던 대한의 독립을, 저도 끝까지 지켜보고 싶습니다."),
     d("theoAcademy", "default", "저도 그렇습니다. 기다리던 사람들이 어떤 날을 맞는지 보고 싶습니다."),

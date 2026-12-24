@@ -77,7 +77,7 @@ export const UNIT3_FLOOR1_QUEST_OFFER_STORY = sequence("unit3-floor1-quest-offer
   d("kaiden", "default", "베이스캠프 설치는 끝났습니다. 하지만 본부와는 아직 연락이 닿지 않는군요."),
   d("deneb", "default", "다른 네 사람의 소식도 없어요. 아무래도 워프가 어긋난 것이 맞는 것 같군요."),
   d("kaiden", "angry", "안 그래도 위험한 던전 안에 들어와 있는데, 하필이면 동료와 떨어지다니..."),
-  d("deneb", "default", "네 사람이라면 분명 괜찮겠지만... 무슨 일이 생길지 모르니 걱정되네요. 저희가 직접 찾아봐야겠요."),
+  d("deneb", "default", "네 사람이라면 분명 괜찮겠지만... 무슨 일이 생길지 모르니 걱정되네요. 저희가 직접 찾아봐야겠어요."),
   d("kaiden", "default", "앞쪽 길에서 짐수레 바퀴 자국을 발견했습니다. 사람이 오간 흔적도 있었고요."),
   d("deneb", "default", "…! 던전 안에 사람이 있다면, 어쩌면 그 사람들이 저희 동료들의 행방을 알고 있을 수도 있어요. 함께 가서 물어보죠."),
   { id: "u3f1-offer-choice", type: "choice", options: [
@@ -195,10 +195,10 @@ const STORY_2 = sequence("unit3-floor1-story-2", "함께 지키려는 사람들"
   d("liaison", "default", "우리는 일본군과 직접 싸우기도 하고, 식량과 약을 마련하기도 한다오."),
   d("liaison", "default", "최근엔 신돌석 대장과 함께 세력을 넓히고 있지."),
   d("deneb", "smile", "신돌석... 평민 출신의 의병장이죠. 태백산 호랑이라는 별명으로 불릴 정도의 사람이니, 확실히 그가 있으면 든든하겠어요."),
-  d("liaison", "default", "그렇소. 신돌석 대장에 대해 잘 알고 있는 것을 보아하니, 그들도 우리 의병을 도우러 온 것이겠지?"),
+  d("liaison", "default", "그렇소. 신돌석 대장에 대해 잘 알고 있는 것을 보아하니, 그대들도 우리 의병을 도우러 온 것이겠지?"),
   d("liaison", "default", "그렇다면 이 약재는 안쪽으로 옮겨 주겠소? 다친 이들이 기다리고 있소."),
   n("일행은 식량과 약재를 옮기는 일을 도왔다."),
-  d("porter", "default", "휴, 여기는 대충 정리 되었군."),
+  d("porter", "default", "휴, 여기는 대충 정리되었군."),
   d("porter", "default", "이제 다음 배달 장소로…"),
   // 잠시 정적
   stage("militia", 1200),
@@ -217,7 +217,7 @@ const STORY_3 = sequence("unit3-floor1-story-3", "해산된 군인들", [
   d("kaiden", "default", "대한제국의 군인인가?"),
   d("soldier", "default", "그랬지. 하지만 군대를 없애라는 명령을 받고 쫓겨났소."),
   d("deneb", "serious", "...일본은 대한제국의 군대를 강제로 해산시켰죠."),
-  d("deneb", "serious", "이 때문에 대한제국의 군대는 사라지고 군인들을 흩어지게 되었어요."),
+  d("deneb", "serious", "이 때문에 대한제국의 군대는 사라지고 군인들은 흩어지게 되었어요."),
   d("soldier", "default", "잘 알고 있군... 우리는 갈 곳을 잃었소."),
   d("soldier", "default", "하지만, 그렇다고 나라를 지키는 일까지 그만둘 수는 없소. 우리는 이제 의병들과 함께 싸우려 하오."),
   d("kaiden", "default", "군사 훈련을 받은 사람들이 의병에 합류하니 큰 도움이 되겠군."),
@@ -277,7 +277,7 @@ export const UNIT3_FLOOR1_FINAL_STORY = sequence("unit3-floor1-final", "돌아�
   d("kaiden", "serious", "던전이 사람을 역사 속 인물처럼 살아가게 만드는 것 같습니다."),
   d("deneb", "serious", "던전에 빨려 들어온 사람들이 던전에 동화되는 거예요."),
   d("deneb", "serious", "어쩌면 카프, 아론, 테오, 그리고 루나도..."),
-  d("kaiden", "default", "하지만 저 사람처럼 기억을 되찾을 수도 있습니다. 하루빨리 찾아 내야 합니다."),
+  d("kaiden", "default", "하지만 저 사람처럼 기억을 되찾을 수도 있습니다. 하루빨리 찾아내야 합니다."),
   d("minsu", "default", "혹시 찾으시는 분들 중에 카프라는 분이 있습니까?"),
   d("deneb", "serious", "카프를 만났나요?"),
   d("minsu", "default", "예. 얼마 전에 갈색머리 여성 의병에게 도움을 받은 적이 있습니다."),
@@ -300,8 +300,8 @@ export const UNIT3_FLOOR1_BASE_CAMP_RETURN_STORY = sequence("unit3-floor1-base-c
 
 /* ---------------------------------------------------------------- J. 퀘스트 완료 (데네브) */
 export const UNIT3_FLOOR1_QUEST_COMPLETE_STORY = sequence("unit3-floor1-quest-complete", "퀘스트 완료: 돌아갈 곳을 잊은 사람", [
-  d("deneb", "default", "수고했어요, (플레이어 이름). 덕분에 현실세계의 주민 한 분을 무사히 구출했네요."),
-  d("kaiden", "default", "포탈에 삼켜진 현실세계 사람들이 던전 안에 있다는 것도 확인했으니, 앞으로 만나는 사람들도 잘 살펴봐야겠군."),
+  d("deneb", "default", "수고했어요, (플레이어 이름). 덕분에 현실 세계의 주민 한 분을 무사히 구출했네요."),
+  d("kaiden", "default", "포탈에 삼켜진 현실 세계 사람들이 던전 안에 있다는 것도 확인했으니, 앞으로 만나는 사람들도 잘 살펴봐야겠군."),
   d("deneb", "default", "네. 다음에는 카프가 향했다는 곳을 조사해 보죠."),
   d("deneb", "default", "민수님이 이야기하시기에, 카프는 학교를 세우려는 사람들과 함께였다고 해요."),
   d("deneb", "default", "저희를 기억하지 못할 가능성도 있으니, 주의해야 합니다."),

@@ -78,7 +78,7 @@ const HQ_STEPS: StoryStep[] = [
   illust(RECAP_IMAGES.unit2Traces, true, 800),
   narration("던전의 흐름을 따라 나아갈 때마다 수상한 흔적이 발견되었고, 아론과 카프는 무언가를 숨기는 듯했다."),
   illust(RECAP_IMAGES.unit2Deneb, true, 800),
-  narration("아론과 카프는 이전에 이 던전에 들어온 적이 있으나 균열이 심해 긴급 탈출을 할 수 밖에 없었으며, 그 과정에서 스스로를 희생한 지휘관, 데네브가 던전에 남아있을 것이라고 설명했다."),
+  narration("아론과 카프는 이전에 이 던전에 들어온 적이 있으나 균열이 심해 긴급 탈출을 할 수밖에 없었으며, 그 과정에서 스스로를 희생한 지휘관, 데네브가 던전에 남아있을 것이라고 설명했다."),
   illust(RECAP_IMAGES.unit2Devourer, true, 800),
   narration("당신과 원정대는 힘을 모아 데네브를 구하고, 던전 깊은 곳의 역사포식자와 맞서게 된다."),
   illust(RECAP_IMAGES.unit2Devourer, true, 700, { dimmed: true }),
@@ -225,7 +225,7 @@ const ARRIVAL_STEPS: StoryStep[] = [
   d("deneb", "default", "카이든, 이곳을 거점으로 삼죠. 동료들이 뒤늦게 도착할 수도 있으니까요."),
   d("kaiden", "default", "예. 베이스캠프용 천막을 설치하겠습니다."),
   d("deneb", "default", "마냥 지체할 수는 없으니, 저희끼리라도 먼저 던전 내부를 천천히 살펴보도록 해요."),
-  d("deneb", "default", "어떤 위협이 있을 지 모르니 , 서두르지 말고 함께 움직여요."),
+  d("deneb", "default", "어떤 위협이 있을지 모르니, 서두르지 말고 함께 움직여요."),
   stage("arrival-drop", ARRIVAL_DROP_MS, true, "arrival-drop"),
   fade("out", 700),
 ];

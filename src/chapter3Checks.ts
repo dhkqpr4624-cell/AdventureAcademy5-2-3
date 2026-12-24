@@ -67,7 +67,7 @@ export function runChapter3Checks() {
   ];
   for (const path of paths) {
     assert(path.lines.includes("아론:지난 원정에서는 모두 고생이 많았습니다."), "HQ branches merge at Aron");
-    assert(path.lines.at(-1) === "데네브:어떤 위협이 있을 지 모르니 , 서두르지 말고 함께 움직여요.", "ends with Deneb's last line (verbatim)");
+    assert(path.lines.at(-1) === "데네브:어떤 위협이 있을지 모르니, 서두르지 말고 함께 움직여요.", "ends with Deneb's last line (verbatim)");
     assert(path.phases.at(-1) === "arrival-drop", "ends with the layer drop");
     assert(path.lines.includes("카이든:예. 저희는 괜찮습니다. 데네브님은?"), "arrival answers merge");
   }

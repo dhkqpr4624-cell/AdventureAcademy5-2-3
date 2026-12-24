@@ -241,7 +241,7 @@ const STORY_3 = sequence("unit3-floor2-story-3", "안중근 의거 소식", [
   d("deneb", "serious", "이토 히로부미.. 분명 우리나라를 침략하는 데 앞장섰던 인물이죠."),
   d("kaiden", "default", "맞습니다. 안중근 의사는 분명 1909년, 하얼빈역에서 이토 히로부미를 처단하였죠."),
   d("kaiden", "default", "지금 보고 있는 장면은 1909년의 장면인가 봅니다."),
-  d("kaf", "serious", "당신들, 지금 무슨 말을 하고 있는거예요? 도저히 모르겠네요."),
+  d("kaf", "serious", "당신들, 지금 무슨 말을 하고 있는 거예요? 도저히 모르겠네요."),
   d("kaf", "serious", "…그나저나 안중근 의사... 붙잡힐 위험도 알고 계셨을 텐데. 큰 결심을 하셨군요."),
   d("deneb", "sad", "..."),
   d("deneb", "default", "카프도 비슷한 일을 생각하고 있나요?"),
@@ -318,7 +318,7 @@ export const UNIT3_FLOOR2_FINAL_STORY = sequence("unit3-floor2-final", "우리�
 export const UNIT3_FLOOR2_QUEST_COMPLETE_STORY = sequence("unit3-floor2-quest-complete", "퀘스트 완료: 우리를 잊은 동료", [
   d("deneb", "default", "수고했어요, (플레이어 이름). 카프가 있는 곳과 지금 어떤 상태인지 확인했네요."),
   d("kaiden", "serious", "카프는 자신을 이 시대의 독립운동가라고 믿고 있습니다. 기억은 아직 돌아오지 않았지요."),
-  d("deneb", "serious", "카프가 중요한 일을 준비중이라는 것은 알지만, 이대로 두면 카프가 던전에 완전히 동화되어 버릴 수 있어요. 하루빨리 카프의 기억을 복구시켜야 합니다."),
+  d("deneb", "serious", "카프가 중요한 일을 준비 중이라는 것은 알지만, 이대로 두면 카프가 던전에 완전히 동화되어 버릴 수 있어요. 하루빨리 카프의 기억을 복구시켜야 합니다."),
   d("kaiden", "default", "데네브님 말씀대로, 다른 동료들을 찾으면서 카프의 상태도 계속 살피도록 하죠."),
   d("deneb", "default", "네. 카프는 오늘 함께 책을 지킨 일은 기억하겠다고 했어요."),
   d("deneb", "default", "그러니까... 그 일을 시작으로 조금씩 믿음을 쌓아 가요."),

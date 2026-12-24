@@ -67,7 +67,7 @@ function hopeChecks() {
     && !needsHopeD2Intro(base(), "locked"), "hope explanation once before the Dungeon 2 offer, never retroactive");
   const d2Steps = UNIT3_HOPE_D2_INTRO_STORY.scenes.flatMap((scene) => scene.steps);
   const d2Texts = d2Steps.flatMap((step) => "text" in step && typeof step.text === "string" ? [step.text] : []);
-  assert(d2Texts[0] === "그나저나, 이것은..?" && d2Texts.filter((text) => text.includes("<blue><b>던전 안에서 맞춘 문제 갯수</b></blue>")).length === 1
+  assert(d2Texts[0] === "그나저나, 이것은..?" && d2Texts.filter((text) => text.includes("<blue><b>던전 안에서 맞힌 문제 개수</b></blue>")).length === 1
     && d2Steps.some((step) => step.type === "checkpoint" && (step as { checkpointId: string }).checkpointId === UNIT3_HOPE_SPOTLIGHT_END_CHECKPOINT), "D2 hope script: first line, one blue bold phrase, spotlight end");
 }
 

@@ -67,7 +67,7 @@ export const UNIT3_FLOOR9_ACTORS: Record<string, StoryActor> = {
   resident: voiceActor("resident", "주민"),
   residentVoice: voiceActor("residentVoice", "주민의 목소리"),
   // the start room's crying child is the child of the rescue (same supplied portrait), named as the script names it
-  youngChild: portraitActor("youngChild", "어린 아이", asset("floor9/portraits/child.png")),
+  youngChild: portraitActor("youngChild", "어린아이", asset("floor9/portraits/child.png")),
   unknown: voiceActor("unknown", "알 수 없는 목소리"),
 };
 type ActorId = keyof typeof UNIT3_FLOOR9_ACTORS;
@@ -116,7 +116,7 @@ export const UNIT3_FLOOR9_QUEST_OFFER_STORY = camp("unit3-floor9-quest-offer", "
   d("aron", "serious", "그런데...다음 층 입구에서 폭발음이 들렸습니다. 사람들이 달리는 소리도 났고요."),
   d("luna", "serious", "…또 사람들이 위험한 거야?"),
   d("kaf", "default", "...자세한 건 들어가서 확인해 보면 알게 되겠죠."),
-  ...ds("theo", "serious", "던전의 기운을 무시하면 안 됩니다.", "지난 번에 보였던 수상한 형체의 정체도...아직 확인하지 못했으니까요."),
+  ...ds("theo", "serious", "던전의 기운을 무시하면 안 됩니다.", "지난번에 보였던 수상한 형체의 정체도...아직 확인하지 못했으니까요."),
   ...ds("luna", "serious", "응... 던전의 기운이 점점 짙어지는 게 느껴져.", "어떤 강력한 몬스터가 있을지 모르니, 모두 조심해야겠어."),
   { id: "u3f9-offer-choice", type: "choice", options: [
     { id: "accept", label: "함께 확인하겠습니다.", nextStepId: "u3f9-offer-accept-1" },
@@ -150,7 +150,7 @@ export const UNIT3_FLOOR9_START_STORY = sequence("unit3-floor9-start", "던전 9
   n("북한군이 38도선을 넘어 남쪽을 기습 공격하며 전쟁이 시작되었다."),
   n("사람들은 서둘러 짐을 챙겨 피란길에 올랐다."),
   d("resident", "default", "어서 가야 해! 짐은 내려놓고 아이부터 데려와!"),
-  ...ds("youngChild", "default", "엄마..! 엄마..!", "어디있어요..! 엄마...!"),
+  ...ds("youngChild", "default", "엄마..! 엄마..!", "어디 있어요..! 엄마...!"),
   d("resident", "default", "으, 으윽..."),
   ...ds("deneb", "sad", "...", "6.25 전쟁으로 인해 주민들이 피해받은 모습이 보여요...", "이렇게나 끔찍하다니..."),
   stage("none", 800),
@@ -163,7 +163,7 @@ export const UNIT3_FLOOR9_START_STORY = sequence("unit3-floor9-start", "던전 9
   ...ds("kaf", "surprised", "잠깐...!", "모두, 앞을 보세요...!"),
   cue("noise"),
   stage("figure-in", 1400),
-  ...ds("theo", "angry", "저 형체는...!", "이전에 보았던 그 형체가 틀림 없습니다!"),
+  ...ds("theo", "angry", "저 형체는...!", "이전에 보았던 그 형체가 틀림없습니다!"),
   stage("figure-stop", 2800), // 파란 글씨 "그만..."
   stage("figure-in", 300),
   d("kaiden", "angry", "또다시 목소리가..!"),
@@ -380,7 +380,7 @@ export const UNIT3_FLOOR9_BASE_CAMP_RETURN_STORY = camp("unit3-floor9-base-camp-
   d("kaf", "serious", "어지럽거나 아픈 곳은 없나요?"),
   d("deneb", "default", "네. 이제 괜찮아요. 걱정을 끼쳤네요."),
   d("kaiden", "serious", "다음에는 그 기운을 혼자 받아 내려고 하지 마십시오."),
-  d("kaf", "default", "…정말이지! 당신 때문에 제명에 못 살아요!"),
+  d("kaf", "default", "…정말이지! 당신 때문에 제 명에 못 살아요!"),
   castCue("luna"), wait(1000),
   d("luna", "serious", "그 안에서 무슨 일이 있었는지는 아직 몰라도… 우리까지 전부 잊게 둘 수는 없어."),
   castCue("theo"), wait(1000),

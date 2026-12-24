@@ -188,7 +188,7 @@ export const UNIT3_FLOOR6_RESCUE_AFTER_STORY = sequence("unit3-floor6-rescue-aft
   n("연구자가 종이 아래쪽의 표식과 물품 내역을 살펴본다."),
   d("researcher", "default", "이 표식은… 내가 아는 연락원이 쓰는 것이 맞군."),
   d("researcher", "default", "알겠소, 아직 당신들을 믿을 수는 없지만..."),
-  d("researcher", "default", "아론과 테오를 찾는다고 했나... 잘은 모르네만, 두 사람이 독립운동에 필요한 물품을 운반하는 임무를 수행중이었다는 것을 알고 있소."),
+  d("researcher", "default", "아론과 테오를 찾는다고 했나... 잘은 모르네만, 두 사람이 독립운동에 필요한 물품을 운반하는 임무를 수행 중이었다는 것을 알고 있소."),
   d("luna", "serious", "그럼 어디 있는지 알아요, 아저씨?"),
   d("researcher", "default", "정확히는 모르오. 다만 그들과 연락하던 사람이 있는 곳은 알려 줄 수 있소."),
   d("deneb", "default", "그곳으로 안내해 주실 수 있나요?"),

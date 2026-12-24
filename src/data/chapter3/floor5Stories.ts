@@ -312,7 +312,7 @@ const STORY_3 = sequence("unit3-floor5-story-3", "청산리 대첩과 이름이 
   d("deneb", "smile", "우선 계속 나아가죠. 아론과 테오를 찾는 게 우선입니다."),
   stage("cheongsan-rest", 900),
   d("liaison", "default", "수고했소. 여기서부터는 내 은신처가 멀지 않소."),
-  d("liaison", "default", "어서 가서 장부를 확인합시다. 찾고 싶은 사람이 있다고 했지 않소?"),
+  d("liaison", "default", "어서 가서 장부를 확인합시다. 찾고 싶은 사람이 있다고 하지 않았소?"),
   stage("none", 900),
 ]);
 export const UNIT3_FLOOR5_STORY_ROOM_STORIES = [STORY_1, STORY_2, STORY_3] as const;
@@ -383,8 +383,8 @@ export const UNIT3_HOPE_D2_INTRO_STORY = camp("unit3-hope-d2-intro", "소망", [
   d("kaiden", "default", "우리가 그들의 삶을 알아갈수록, 흩어져 있던 힘도 모이는 것이군요."),
   d("deneb", "default", "그런 것 같아요. 이 힘이 모이면 어떤 일이 생길지는 아직 더 알아봐야겠지만요."),
   d("kaiden", "default", "…그 사람들이 바라던 일이 사라지지 않고 남아 있었던 것이군요."),
-  d("deneb", "default", "네. 이 소망도 소중히 간직해 나가야 겠어요."),
-  d("kaiden", "smile", "보아하니, <blue><b>던전 안에서 맞춘 문제 갯수</b></blue>에 따라 소망이 모이는 것 같군요."),
+  d("deneb", "default", "네. 이 소망도 소중히 간직해 나가야겠어요."),
+  d("kaiden", "smile", "보아하니, <blue><b>던전 안에서 맞힌 문제 개수</b></blue>에 따라 소망이 모이는 것 같군요."),
   d("kaiden", "smile", "(플레이어 이름), 던전 안에서 자네의 역할이 더욱 중요해지겠어."),
   d("deneb", "smile", "(플레이어 이름), 당신을 믿습니다."),
   d("deneb", "smile", "그나저나, 이제 다음 던전 공략 계획에 대해 이야기해 보죠."),

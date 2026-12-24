@@ -173,7 +173,7 @@ export function runChapter3Phase3Checks(): void {
 
   /* 5. emergency supply: real combat rules, route-based need, no grant when affordable, pouch cap, no repeats */
   assert(Math.abs(expectedCombatDamage(2, 9, 29) - 25.59) < 1e-6 && Math.abs(expectedCombatDamage(3, 12, 29) - 47.184) < 1e-6, "expected damage at 70 % with the real turn rules");
-  assert(EMERGENCY_SUPPLY_STORY.scenes[0].steps.map((step) => step.type === "narration" ? step.text : "").join("|") === "보급 물품 상자 속에서 한숨 소리가 들린 듯하다.|보급 물품 상자가 당신의 재산 상태를 안타까워 한다.|보급 물품 상자가 포션을 뱉어냈다! 아싸!", "supply narration");
+  assert(EMERGENCY_SUPPLY_STORY.scenes[0].steps.map((step) => step.type === "narration" ? step.text : "").join("|") === "보급 물품 상자 속에서 한숨 소리가 들린 듯하다.|보급 물품 상자가 당신의 재산 상태를 안타까워한다.|보급 물품 상자가 포션을 뱉어냈다! 아싸!", "supply narration");
   const f1Active: GameSaveState = (() => { const s = createInitialGameSaveState(); return { ...s, questState: { ...s.questState, [UNIT3_FLOOR1_QUEST_ID]: "active" } }; })();
   const withKit = (s: GameSaveState, small: number, medium: number, goldAmount: number, extra: Record<string, number> = {}): GameSaveState => ({
     ...s, playerState: { ...s.playerState, gold: goldAmount, currentHp: s.playerState.maxHp },
