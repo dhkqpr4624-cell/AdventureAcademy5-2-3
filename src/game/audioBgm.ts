@@ -106,6 +106,10 @@ export const BGM_LOUDNESS_TRIM: Readonly<Partial<Record<BgmTrackId, number>>> = 
  *   until it falls below -60 dBFS (118.2 s; the file runs to 119.6 s) → end 118.2 s.
  */
 export const BGM_LOOP_REGIONS: Readonly<Partial<Record<BgmTrackId, readonly [number, number]>>> = {
+  // intro-adventureacademy.wav (작전본부): 1.95 s of digital silence before the first note, and from ≈ 98 s a sparse
+  // outro at ≈ -23 LUFS — with the loudness trim that is ≈ -44 LUFS in game, i.e. about 22 s of the 120 s loop that
+  // sound like no BGM at all. The loop now starts at the first note and wraps after the last chord's decay (99.0 s).
+  "unit3-hq": [1.9, 99.0],
   "unit3-dungeon": [1.4, 118.2],
   // Dungeon7_Escape_BGM: 1.18 s of silence before the first note (file 119.74 s)
   "unit3-dungeon7-escape": [1.15, 119.7],
@@ -284,8 +288,12 @@ function installGestureRetry(): void {
   if (gestureListenersInstalled || typeof document === "undefined") return;
   gestureListenersInstalled = true;
   const retry = () => tryPlayActive();
-  document.addEventListener("pointerdown", retry, { passive: true });
-  document.addEventListener("keydown", retry);
+  // A blocked play() (autoplay policy) is retried on the next user activation. For touch input the activation events
+  // are pointerup / touchend / click — a touch pointerdown is not one, so tablets never retried. Listen to all of them
+  // (tryPlayActive is a no-op while the track plays) and also when the tab comes back to the foreground.
+  for (const type of ["pointerdown", "pointerup", "touchend", "click"]) document.addEventListener(type, retry, { passive: true, capture: true });
+  document.addEventListener("keydown", retry, { capture: true });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") retry(); });
 }
 
 function disposeEntry(entry: ActiveBgm): void {
