@@ -140,5 +140,7 @@ export function validateCurrentSave(value: unknown): CurrentSaveData | null {
         ? Object.fromEntries(Object.entries(value.questProgress.achievementReceived).filter(([, received]) => typeof received === "boolean")) as Record<string, boolean>
         : {},
     },
+    // final release hotfix: optional; validated field by field when applied (parseFloor10Checkpoint), dropped if bad
+    ...(value.unit3Floor10Checkpoint !== undefined ? { unit3Floor10Checkpoint: value.unit3Floor10Checkpoint } : {}),
   };
 }

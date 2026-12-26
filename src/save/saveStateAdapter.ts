@@ -8,6 +8,7 @@ import { CURRENT_SAVE_VERSION, type CurrentSaveData } from "./saveTypes";
 import { calculatePlayerMaxHp, INITIAL_INVENTORY_STATE, type InventoryState } from "../game/inventory/inventoryState";
 import type { DungeonFloorRunState } from "../game/dungeon/dungeonTypes";
 import { ACHIEVEMENT_DEFINITIONS } from "../data/achievementDefinitions";
+import { parseFloor10Checkpoint, type Floor10Checkpoint } from "../game/chapter3/floor10/floor10Checkpoint";
 
 export type GameSaveState = {
   playerState: PlayerState; questState: QuestState; floorUnlockState: FloorUnlockState;
@@ -20,6 +21,8 @@ export type GameSaveState = {
   rewardClaimed: Record<string, boolean>;
   achievementReceived: Record<string, boolean>;
   currentFloorRun: DungeonFloorRunState | null;
+  /** final release hotfix: the Floor 10 Phase 3 checkpoint (null = none) */
+  unit3Floor10Checkpoint: Floor10Checkpoint | null;
 };
 export const createInitialGameSaveState = (): GameSaveState => ({
   playerState: { ...INITIAL_PLAYER_STATE }, questState: { ...INITIAL_QUEST_STATE },
@@ -29,6 +32,7 @@ export const createInitialGameSaveState = (): GameSaveState => ({
   currentFloorId: null, clearedFloorIds: [],
   floorBestCorrect: {}, firstObjectiveEventSeen: {}, rewardClaimed: {}, achievementReceived: {},
   currentFloorRun: null,
+  unit3Floor10Checkpoint: null,
   inventoryState: {
     items: { ...INITIAL_INVENTORY_STATE.items },
     equippedItemIds: { ...INITIAL_INVENTORY_STATE.equippedItemIds },
@@ -72,6 +76,7 @@ export function createSaveDataFromGameState(state: GameSaveState): CurrentSaveDa
       rewardClaimed: { ...state.rewardClaimed },
       achievementReceived: { ...state.achievementReceived },
     },
+    ...(state.unit3Floor10Checkpoint ? { unit3Floor10Checkpoint: { ...state.unit3Floor10Checkpoint } } : {}),
   };
 }
 /**
@@ -147,5 +152,7 @@ export function applySaveDataToGameState(data: CurrentSaveData): GameSaveState {
     firstObjectiveEventSeen,
     rewardClaimed: { ...data.questProgress.rewardClaimed },
     achievementReceived: { ...data.questProgress.achievementReceived },
+    // missing (older saves) or malformed → no checkpoint; nothing is invented
+    unit3Floor10Checkpoint: parseFloor10Checkpoint(data.unit3Floor10Checkpoint),
   };
 }

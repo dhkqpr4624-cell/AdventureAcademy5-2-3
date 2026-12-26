@@ -1,5 +1,6 @@
 import type { Question } from "../../types/question";
 import { UNIT3_QUESTION_BANKS } from "./unit3QuestionBank.generated";
+import { uniqueQuestions } from "../../game/question/questionIdentity";
 
 /**
  * Unit 3 Floor 10 (최종 결전) question pool — **INTERIM / 임시 데이터 (Phase 11)**.
@@ -16,7 +17,8 @@ export const UNIT3_FLOOR10_QUESTIONS_ARE_INTERIM = false;
  * shuffle of the whole pool, so file order and ids never bias the draw), drawn once per attempt — phase changes,
  * revivals, the white space and re-renders reuse the same list; only a retry (resetAttempt) draws again.
  */
-export const UNIT3_FLOOR10_QUESTIONS: readonly Question[] = Array.from({ length: 9 }, (_, index) => UNIT3_QUESTION_BANKS[`unit3-floor-${index + 1}`] ?? []).flat();
+// final release hotfix: deduplicated by id and by text + choices (no bank entry can come back in another phase)
+export const UNIT3_FLOOR10_QUESTIONS: readonly Question[] = uniqueQuestions(Array.from({ length: 9 }, (_, index) => UNIT3_QUESTION_BANKS[`unit3-floor-${index + 1}`] ?? []).flat());
 
 const shuffled = <T,>(list: readonly T[], random: () => number): T[] => {
   const out = [...list];

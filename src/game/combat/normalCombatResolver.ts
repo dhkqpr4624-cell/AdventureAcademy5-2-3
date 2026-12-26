@@ -10,32 +10,25 @@ export type NormalCombatResolution = {
   correctAnswerCount: number;
 };
 
+/** Final release hotfix: any number of questions (Unit 3 fights ask 1–4); two answers behave exactly as before. */
 export function resolveNormalCombat(
-  answers: readonly [boolean, boolean],
+  answers: readonly boolean[],
 ): NormalCombatResolution {
   const correctAnswerCount = answers.filter(Boolean).length;
+  const questionCount = Math.max(1, answers.length);
 
-  if (correctAnswerCount === 2) {
+  if (correctAnswerCount === questionCount) {
     return {
       outcome: "perfectVictory",
-      enemyAttackCount: 1,
+      enemyAttackCount: questionCount - 1,
       enemyDefeated: true,
-      correctAnswerCount,
-    };
-  }
-
-  if (correctAnswerCount === 1) {
-    return {
-      outcome: "enemyEscaped",
-      enemyAttackCount: 2,
-      enemyDefeated: false,
       correctAnswerCount,
     };
   }
 
   return {
     outcome: "enemyEscaped",
-    enemyAttackCount: 2,
+    enemyAttackCount: questionCount,
     enemyDefeated: false,
     correctAnswerCount,
   };

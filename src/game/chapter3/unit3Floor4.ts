@@ -41,7 +41,8 @@ export const UNIT3_FLOOR4_ACHIEVEMENT = {
 } as const;
 
 /* ------------------------------------------------------------------ the shield defense (pure rules) */
-export const UNIT3_FLOOR4_DEFENSE = { total: 12, initial: 60, max: 100, min: 0, correct: 10, wrong: -15 } as const;
+/** Final release hotfix: 10 questions (was 12) — every Floor 1–9 attempt asks exactly 10 scored questions. */
+export const UNIT3_FLOOR4_DEFENSE = { total: 10, initial: 60, max: 100, min: 0, correct: 10, wrong: -15 } as const;
 export type Floor4DefenseEvent = "talk3" | "evacuate6" | "success" | "fail";
 export type Floor4DefenseState = {
   shield: number;

@@ -4,6 +4,10 @@ import { App } from "./app/App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./styles.css";
 import "./styles/chapter3.css";
+import { installAudioMaster } from "./game/audioMaster";
+
+// final release hotfix: the global mute hooks go in before anything can play
+installAudioMaster();
 
 const rootElement = document.getElementById("root");
 

@@ -415,10 +415,10 @@ const DIRECTION_ORDER: DungeonDirection[] = [
   "back",
 ];
 const DIRECTION_LABELS: Record<DungeonDirection, string> = {
-  forward: "앞으로 가기",
-  left: "왼쪽 길로 가기",
-  right: "오른쪽 길로 가기",
-  back: "뒤로가기",
+  forward: "앞으로",
+  left: "왼쪽으로",
+  right: "오른쪽으로",
+  back: "뒤로",
 };
 
 function dialogueModeForPhase(phase: NormalCombatPhase): CombatDialogueMode {
@@ -497,8 +497,12 @@ export function DungeonScreen({
   const [questionAttemptSeed, setQuestionAttemptSeed] = useState(() =>
     shouldRestoreSavedFloorRun ? savedFloorRun.seed : dungeonRun.seed,
   );
+  /** Final release hotfix: rooms the attempt starts with already resolved (Unit 3 story rooms seen before) */
+  const unit3ResolvedAtStart = (flags: Record<string, boolean>): Set<string> => unit3Floor
+    ? new Set(Object.values(unit3Floor.applyProgress(dungeonMap, {}, flags)).filter((entry) => entry.eventCompleted).map((entry) => entry.roomId))
+    : new Set();
   const [runQuestionAssignments, setRunQuestionAssignments] = useState(() =>
-    allocateDungeonRunQuestions(dungeonMap, questionAttemptSeed, floorId),
+    allocateDungeonRunQuestions(dungeonMap, questionAttemptSeed, floorId, unit3ResolvedAtStart(storyFlags)),
   );
   const getDungeonRoom = (roomId: string) =>
     getDungeonRoomFromMap(dungeonMap, roomId);
@@ -635,6 +639,11 @@ export function DungeonScreen({
       : dungeonMap.startRoomId,
   );
   const [previousRoomId, setPreviousRoomId] = useState<string | null>(null);
+  /** Final release hotfix: rooms entered in this attempt (the minimap fills them; unvisited rooms stay neutral) */
+  const [visitedRoomIds, setVisitedRoomIds] = useState<ReadonlySet<string>>(() => new Set([currentRoomId]));
+  useEffect(() => {
+    setVisitedRoomIds((current) => (current.has(currentRoomId) ? current : new Set([...current, currentRoomId])));
+  }, [currentRoomId]);
   const [activeCombatRoomId, setActiveCombatRoomId] = useState<string | null>(
     null,
   );
@@ -699,8 +708,11 @@ export function DungeonScreen({
     useState<0 | 1 | null>(null);
   const [floor10BossPhase, setFloor10BossPhase] = useState<"idle" | "playing" | "combat" | "ending">("idle");
 
-  const combatQuestionCount =
-    activeCombatKind === "elite" ? ELITE_COMBAT_QUESTION_COUNT : 2;
+  // Final release hotfix: a Unit 3 fight asks the questions its room was given for this attempt (1–4, so that the
+  // attempt asks exactly 10); every other floor keeps the fixed 2 / 3.
+  const combatQuestionCount = isUnit3StoryFloor && activeQuestions.length > 0
+    ? activeQuestions.length
+    : activeCombatKind === "elite" ? ELITE_COMBAT_QUESTION_COUNT : 2;
   const activeMonsterDefinition = (): MonsterVisualDefinition => {
     const roomId = activeCombatRoomIdRef.current;
     if (!roomId) {
@@ -775,8 +787,8 @@ export function DungeonScreen({
     activeCombatKindRef.current === "elite"
       ? resolveEliteCombat({
           answers: answersRef.current.map((isCorrect) => ({ isCorrect })),
-        })
-      : resolveNormalCombat(answersRef.current as [boolean, boolean]);
+        }, combatQuestionCount)
+      : resolveNormalCombat(answersRef.current);
   const resolutionOutcome = (value: CombatResolution) =>
     "result" in value ? value.result : value.outcome;
 
@@ -2561,6 +2573,7 @@ export function DungeonScreen({
     setActiveRoomEvent(null);
     setPreviousRoomId(null);
     setCurrentRoomId(dungeonMap.startRoomId);
+    setVisitedRoomIds(new Set([dungeonMap.startRoomId]));
     setDungeonMode("exploration");
     setFailureState("none");
     setExitConfirmOpen(false);
@@ -2596,7 +2609,7 @@ export function DungeonScreen({
     if (floorId !== "floor-10") {
       const nextSeed = createQuestionAttemptSeed(dungeonRun.seed);
       setQuestionAttemptSeed(nextSeed);
-      setRunQuestionAssignments(allocateDungeonRunQuestions(dungeonMap, nextSeed, floorId));
+      setRunQuestionAssignments(allocateDungeonRunQuestions(dungeonMap, nextSeed, floorId, unit3ResolvedAtStart(u3FlagsRef.current)));
     }
     restartTestDungeon(true);
   };
@@ -2655,6 +2668,9 @@ export function DungeonScreen({
       DIRECTION_ORDER.indexOf(left.direction) -
       DIRECTION_ORDER.indexOf(right.direction),
   );
+  /** the "어느 길로 이동할까?" panel is shown (also gates the minimap's tap-to-move) */
+  const movementPanelVisible = !floorIntroVisible && !floor1EntryStoryVisible && !floor1FinalStoryVisible && !floor2EntryStoryVisible && !floor2FinalStoryVisible && floor2ClueStoryIndex === null && !floor3EntryStoryVisible && !floor3FinalStoryVisible && !floor4EntryStoryVisible && !floor4FinalStoryVisible && !floor5EntryStoryVisible && !floor5FinalStoryVisible && !floor6EntryStoryVisible && !floor7EntryStoryVisible && !floor8EntryStoryVisible && !floor10EntryStoryVisible && floor6ClueStoryIndex === null && floor7ClueStoryIndex === null && floor8ClueStoryIndex === null && floor9ClueStoryIndex === null && floor10BossPhase === "idle" && u3Story === null && (dungeonMode === "exploration" || dungeonMode === "moving");
+  const movementChoicesOpen = movementPanelVisible && finalGateDialogueStep === null && failureState === "none" && !exitConfirmOpen && objectiveEvent === null && !activeCombatRoomId;
   const animationInProgress = [
     "playerAttack",
     "enemyTurn",
@@ -2729,6 +2745,14 @@ export function DungeonScreen({
           roomProgress={roomProgress}
           markers={unit3Floor?.minimapMarkers && floorQuestStarted ? unit3Floor.minimapMarkers(dungeonMap, u3FlagsRef.current, roomProgress) : undefined}
           fullExploration={Boolean(unit3Floor)}
+          visitedRoomIds={visitedRoomIds}
+          // Final release hotfix: tap / click a room joined to the current one to go there — the same move as the
+          // direction buttons (their checks and lock), only while those buttons could be used
+          selectableRoomIds={movementChoicesOpen && dungeonMode === "exploration" ? availableConnections.map((route) => route.targetRoomId) : []}
+          onSelectRoom={(roomId) => {
+            const route = availableConnections.find((candidate) => candidate.targetRoomId === roomId);
+            if (route) moveToConnectedRoom(route);
+          }}
         />
       )}
       {minimapVisible && unit3Floor?.investigationPlaces && floorQuestStarted && u3Flag(unit3Floor.flags.startEvent) && (
@@ -3077,7 +3101,7 @@ export function DungeonScreen({
         />
       )}
 
-      {!floorIntroVisible && !floor1EntryStoryVisible && !floor1FinalStoryVisible && !floor2EntryStoryVisible && !floor2FinalStoryVisible && floor2ClueStoryIndex === null && !floor3EntryStoryVisible && !floor3FinalStoryVisible && !floor4EntryStoryVisible && !floor4FinalStoryVisible && !floor5EntryStoryVisible && !floor5FinalStoryVisible && !floor6EntryStoryVisible && !floor7EntryStoryVisible && !floor8EntryStoryVisible && !floor10EntryStoryVisible && floor6ClueStoryIndex === null && floor7ClueStoryIndex === null && floor8ClueStoryIndex === null && floor9ClueStoryIndex === null && floor10BossPhase === "idle" && u3Story === null && (dungeonMode === "exploration" || dungeonMode === "moving") && (
+      {movementPanelVisible && (
         <section className="dungeon-movement-panel" aria-label="던전 이동 선택">
           {floorId !== "floor-10" && <p className="eyebrow">DUNGEON EXPLORATION</p>}
           {finalGateDialogueStep === null ? (
@@ -3086,11 +3110,15 @@ export function DungeonScreen({
                 {explorationMessage}
               </p>}
               {floorId !== "floor-10" && <h2>어느 길로 이동할까?</h2>}
-              <div className="dungeon-direction-buttons">
+              {/* Final release hotfix: a direction pad — forward on top, left / right at the sides, back at the bottom
+                  (relative to the way the camera faces in every room); a missing direction leaves its cell empty */}
+              <div className="dungeon-direction-buttons is-dpad">
                 {availableConnections.map((route) => (
                   <button
                     key={route.connection.id}
                     type="button"
+                    className={`dungeon-direction-button is-${route.direction}`}
+                    data-direction={route.direction}
                     disabled={dungeonMode === "moving"}
                     aria-label={`${DIRECTION_LABELS[route.direction]}: ${route.targetRoomId}`}
                     onClick={() => moveToConnectedRoom(route)}

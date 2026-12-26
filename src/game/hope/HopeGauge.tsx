@@ -1,6 +1,14 @@
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { HOPE_MAX_TOTAL } from "./hopeSystem";
 import { playUnit3SfxFile } from "../audio/chapter3ProceduralSfx";
+import { FLOOR10_CONFIG } from "../chapter3/floor10/floor10Config";
+
+/**
+ * Final release hotfix: thin markers at the real ending boundaries (read from the Floor 10 ending config — A | B at
+ * bMin, B | C at cMin, C | D at dMin), placed at value / 90 along the channel, each with its number underneath; a
+ * marker the current total has reached turns gold.
+ */
+export const HOPE_ENDING_THRESHOLDS: readonly number[] = [FLOOR10_CONFIG.endings.bMin, FLOOR10_CONFIG.endings.cMin, FLOOR10_CONFIG.endings.dMin];
 
 /**
  * Phase 6 · 소망 gauge (base camp, top centre; Hotfix 2: about twice the Hotfix 1 size with 「n / 90」 on its right;
@@ -42,13 +50,21 @@ export const HopeGauge = forwardRef<HTMLDivElement, Props>(function HopeGauge({ 
   return (
     <>
       <div className={`hope-spotlight-dim ${spotlight ? "is-shown" : ""} ${spotlightInstant ? "is-instant" : ""}`} aria-hidden="true" />
-      <div ref={rootRef} className={`hope-gauge ${spotlight ? "is-spotlight" : ""} ${spotlightInstant ? "is-instant" : ""}`} role="status" aria-label={`소망 ${value} / ${max}`} data-testid="hope-gauge" data-value={value} data-spotlight={spotlight ? "1" : "0"}
+      <div ref={rootRef} className={`hope-gauge ${spotlight ? "is-spotlight" : ""} ${spotlightInstant ? "is-instant" : ""}`} role="status" aria-label={`소망 ${value} / ${max} · 엔딩 기준 ${HOPE_ENDING_THRESHOLDS.join(", ")}`} data-testid="hope-gauge" data-value={value} data-spotlight={spotlight ? "1" : "0"}
         style={transform ? { transform } : undefined}>
         <div key={`flash-${flashKey}`} className={`hope-gauge-frame ${flashKey ? "is-flash" : ""}`}>
           <div className="hope-gauge-channel">
             <div ref={fillRef} className="hope-gauge-fill" style={{ width: `${ratio * 100}%` }} />
           </div>
           <img src={FRAME_URL} alt="" draggable={false} />
+          <div className="hope-gauge-markers" aria-hidden="true">
+            {HOPE_ENDING_THRESHOLDS.map((threshold) => (
+              <span key={threshold} className={`hope-gauge-marker ${value >= threshold ? "is-passed" : ""}`} data-threshold={threshold}
+                style={{ left: `${Math.max(0, Math.min(1, threshold / max)) * 100}%` }}>
+                <i /><b>{threshold}</b>
+              </span>
+            ))}
+          </div>
         </div>
         <div className="hope-gauge-label"><strong>{value}</strong> <small>/ {max}</small></div>
         {gain !== null && <div className="hope-gauge-gain" data-testid="hope-gauge-gain">소망 +{gain}</div>}

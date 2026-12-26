@@ -50,7 +50,7 @@ export function runChapter3FinalHotfixChecks() {
   const camp = src("screens/Chapter3BaseCamp/Chapter3BaseCampScreen.tsx");
   assert(camp.includes('className="chapter3-floor-select-list is-number-grid"'), "floor list is the number grid");
   assert(camp.includes('label.replace(/^던전\\s*/, "")') || /replace\(\/\^던전\\s\*\/, ""\)/.test(camp), "buttons show 「N층」 only");
-  assert(camp.includes("aria-label={`${CAMP_FLOOR_INFO[floorId].label} · ${CAMP_FLOOR_INFO[floorId].title}`}"), "full name stays in the accessible name");
+  assert(camp.includes("aria-label={`${CAMP_FLOOR_INFO[floorId].label} · ${CAMP_FLOOR_INFO[floorId].title}"), "full name stays in the accessible name");
   assert(camp.includes('className="chapter3-floor-select-info" aria-live="polite"'), "info line under the grid");
   const css = src("styles/chapter3.css");
   assert(/\.chapter3-floor-select-list\.is-number-grid\s*\{[^}]*grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\)/.test(css), "5 columns");

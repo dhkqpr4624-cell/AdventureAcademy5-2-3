@@ -88,7 +88,7 @@ export function runChapter3Phase4Checks(): void {
   const kenpei = getMonsterVisualDefinition(UNIT3_FLOOR3_MONSTER_IDS.kenpei);
   const watcher = getMonsterVisualDefinition(UNIT3_FLOOR3_MONSTER_IDS.watcher);
   assert(kenpei.name === "일본제국의 헌병" && watcher.name === "조선총독부 감시자", "floor 3 monster names");
-  assert(getItemDefinition("decor-taken-land-deed")?.equipmentStats === undefined, "land deed: decoration, no stats");
+  assert(getItemDefinition("decor-taken-land-deed")?.equipmentStats?.maxHpBonus === 5, "land deed: armor rule for Floor 3 (+5 max HP, final release hotfix)");
 
   /* ---- layout over many seeds: start → mid (dialogue only) → 3 story rooms → final; only 헌병 / 감시자 */
   for (let n = 0; n < 40; n++) {

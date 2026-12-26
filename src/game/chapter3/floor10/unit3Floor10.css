@@ -363,3 +363,19 @@
 .u3f10-world-click { position: absolute; inset: 0; z-index: 72; cursor: pointer; }
 /* one skip button: the screen's own; the dialogue's skip is hidden while the screen owns one */
 .u3f10-owns-skip .u3f10-story .story-dialogue-skip-button, .u3f10-root.u3f10-owns-skip .u3f10-story .story-dialogue-skip-button { display: none; }
+
+/* ===== Final release hotfix: Korean line wrapping in the endings / credits — break between eojeol (never inside a
+   word), balanced lines (no lone word or syllable on the last line), a very long word may still break rather than
+   overflow. Intentional line breaks (separate names / lines) are separate elements and stay as they are. ===== */
+.u3f10-credit, .u3f10-credit-title, .u3f10-protagonist, .u3f10-thanks p, .u3f10-world p, .u3f10-epilogue-caption, .u3f10-bubble {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.u3f10-credit.is-center { width: max-content; max-width: 1600px; }
+.u3f10-credit strong { line-height: 1.25; }
+/* C · D split layout: the left column is 440 px wide (stage pixels) — long 「특별 출연」 lines wrap at a space */
+.u3f10-credit.is-left strong { font-size: 34px; line-height: 1.28; }
+.u3f10-credit.is-left small { font-size: 25px; }
+.u3f10-epilogue-caption { padding: 0 6%; text-align: center; }
+@media (max-width: 480px) { .u3f10-thanks p { font-size: clamp(0.95rem, 4.6vw, 1.2rem); } }

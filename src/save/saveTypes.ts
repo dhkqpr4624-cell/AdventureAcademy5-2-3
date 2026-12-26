@@ -72,7 +72,14 @@ export type SaveDataV7 = Omit<SaveDataV6, "version" | "dungeon" | "questProgress
   };
 };
 
-export type CurrentSaveData = SaveDataV7;
+/**
+ * Final release hotfix: optional Unit 3 data with no version change (absent in older saves = nothing stored).
+ * `unit3Floor10Checkpoint` — the Floor 10 Phase 3 checkpoint (floor10Checkpoint.ts); `unit3ViewedEvents` — story
+ * scenes the player has seen to the end (skippable on a later attempt).
+ */
+export type CurrentSaveData = SaveDataV7 & {
+  unit3Floor10Checkpoint?: unknown;
+};
 export type SaveSource = "main" | "backup-1" | "backup-2" | "backup-3";
 export type SaveResult =
   | { success: true; savedAt: string; skipped?: boolean }

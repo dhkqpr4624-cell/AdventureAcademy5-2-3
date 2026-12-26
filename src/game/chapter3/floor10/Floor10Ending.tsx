@@ -178,7 +178,9 @@ export function Floor10Ending({ ending, playerName, viewScale, sfx, bgm, onDone,
     sfx("bossDissolve");
     await wait(2600);
     setCommon("sky");
-    sfx("nameRise", { level: 0.22 });
+    // final release hotfix: no bright three-note chime (name-rise, 「또로롱」) after the boss dissolves — the
+    // dissolve SFX, the animation and the BGM stay; the same file still plays in the later name scene
+
     await wait(3000);
     setCommon("clear");
     await wait(2400);

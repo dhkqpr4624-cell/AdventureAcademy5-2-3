@@ -26,10 +26,21 @@ export const HOPE_MAX_TOTAL = HOPE_FLOOR_IDS.length * HOPE_MAX_PER_FLOOR; // 90
  * answers are capped at it (an extra side fight can fill a missed question, never push a floor above 10);
  * Floor 4 (shield defense) = its 12 questions; Floors 6–9 default to 10 until their own counts are defined.
  */
+/**
+ * Final release hotfix: every floor now asks exactly 10 scored questions per attempt (Floor 4 asked 12, the room
+ * floors 8–12 or more) — one correct answer = one point, a floor's best is at most 10, Floors 1–9 together 90.
+ */
 export const HOPE_TARGET_QUESTIONS: Readonly<Record<string, number>> = {
-  "unit3-floor-1": 10, "unit3-floor-2": 10, "unit3-floor-3": 10, "unit3-floor-4": 12, "unit3-floor-5": 10,
+  "unit3-floor-1": 10, "unit3-floor-2": 10, "unit3-floor-3": 10, "unit3-floor-4": 10, "unit3-floor-5": 10,
   "unit3-floor-6": 10, "unit3-floor-7": 10, "unit3-floor-8": 10, "unit3-floor-9": 10,
 };
+/**
+ * Bests recorded before the release hotfix on a different scale (Floor 4: out of 12). Such a best is read as the
+ * 소망 it was worth then (floor(best × 10 / 12)) — never raised by the change — until a new clear writes a best on
+ * the 10-question scale (marked by `hope-scale:<floorId>` = 10).
+ */
+export const HOPE_LEGACY_SCALE: Readonly<Record<string, number>> = { "unit3-floor-4": 12 };
+export const hopeScaleKey = (floorId: string) => `hope-scale:${floorId}`;
 export const HOPE_BEST_KEY_PREFIX = "hope:";
 export const HOPE_SHOWN_KEY = "hope:shown";
 /** Phase 6 legacy flag (the old after-Floor-1 explanation, removed in the hotfix); still written by old saves only. */
@@ -53,7 +64,10 @@ export function getHopeFloorBestCorrect(state: HopeState, floorId: string): numb
   if (!target) return 0;
   const own = state.floorBestCorrect?.[hopeBestKey(floorId)] ?? 0;
   const legacy = state.clearedFloorIds?.includes(floorId) ? state.floorBestCorrect?.[floorId] ?? 0 : 0;
-  return Math.max(0, Math.min(target, Math.floor(Math.max(own, legacy))));
+  const oldScale = HOPE_LEGACY_SCALE[floorId];
+  const raw = Math.max(own, legacy);
+  const best = oldScale && state.floorBestCorrect?.[hopeScaleKey(floorId)] !== target ? Math.floor((raw * target) / oldScale) : raw;
+  return Math.max(0, Math.min(target, Math.floor(best)));
 }
 
 export function getFloorHope(state: HopeState, floorId: string): number {
@@ -75,7 +89,8 @@ export function recordUnit3HopeClear<T extends HopeState>(state: T, floorId: str
   if (!target || !Number.isFinite(runDistinctCorrect)) return state;
   const run = Math.max(0, Math.min(target, Math.floor(runDistinctCorrect)));
   if (run <= getHopeFloorBestCorrect(state, floorId)) return state;
-  return { ...state, floorBestCorrect: { ...state.floorBestCorrect, [hopeBestKey(floorId)]: run } };
+  const scale = HOPE_LEGACY_SCALE[floorId] ? { [hopeScaleKey(floorId)]: target } : {};
+  return { ...state, floorBestCorrect: { ...state.floorBestCorrect, [hopeBestKey(floorId)]: run, ...scale } };
 }
 
 /** Total last shown at the base camp, or null when the gauge was never shown on this save. */

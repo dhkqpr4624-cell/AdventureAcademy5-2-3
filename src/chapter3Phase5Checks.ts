@@ -31,13 +31,13 @@ function step(state: Floor4DefenseState, index: number, correct: boolean) {
 
 function defenseChecks() {
   const D = UNIT3_FLOOR4_DEFENSE;
-  assert(D.total === 12 && D.initial === 60 && D.max === 100 && D.correct === 10 && D.wrong === -15, "defense numbers");
+  assert(D.total === 10 && /* final release hotfix: 12 → 10 */ D.initial === 60 && D.max === 100 && D.correct === 10 && D.wrong === -15, "defense numbers");
   // clamp 0–100
   let s = createFloor4Defense();
   const events: string[] = [];
-  for (let i = 0; i < 12; i += 1) { const r = step(s, i, true); s = r.state; if (r.event) events.push(`${i + 1}:${r.event}`); }
+  for (let i = 0; i < 10; i += 1) { const r = step(s, i, true); s = r.state; if (r.event) events.push(`${i + 1}:${r.event}`); }
   assert(s.shield === 100, "shield clamps at 100");
-  assert(events.join() === "3:talk3,6:evacuate6,12:success", `events at 3 / 6 / 12 once each (${events.join()})`);
+  assert(events.join() === "3:talk3,6:evacuate6,10:success", `events at 3 / 6 / 10 once each (${events.join()})`);
   // double answer / double confirm ignored
   s = createFloor4Defense();
   const once = applyFloor4Answer(s, 0, false);
@@ -58,17 +58,17 @@ function defenseChecks() {
   const r6 = step(p, 5, false);
   assert(r6.event === "fail" && !r6.state.firedEvents.includes("evacuate6"), "failure beats the 6-question event");
   let q = createFloor4Defense();
-  for (let i = 0; i < 11; i += 1) q = step(q, i, true).state;
+  for (let i = 0; i < 9; i += 1) q = step(q, i, true).state;
   q = { ...q, shield: 10 };
-  assert(step(q, 11, false).event === "fail", "shield 0 at question 12 is a failure");
+  assert(step(q, 9, false).event === "fail", "shield 0 at question 10 is a failure");
   q = { ...q, shield: 16 };
-  assert(step(q, 11, false).event === "success" && step(q, 11, false).state.shield === 1, "shield ≥ 1 after 12 questions is a success");
+  assert(step(q, 9, false).event === "success" && step(q, 9, false).state.shield === 1, "shield ≥ 1 after 10 questions is a success");
 }
 
 function questionChecks() {
   assert(!UNIT3_FLOOR4_QUESTIONS_ARE_INTERIM && UNIT3_FLOOR4_QUESTIONS.length >= 12, "supplied Floor 4 bank (≥ 12, hotfix 4)");
-  const a = drawUnit3Floor4Questions(12, () => 0.3), b = drawUnit3Floor4Questions(12, () => 0.7);
-  assert(new Set(a.map((x) => x.id)).size === 12 && a.length === 12, "12 distinct questions per attempt");
+  const a = drawUnit3Floor4Questions(10, () => 0.3), b = drawUnit3Floor4Questions(10, () => 0.7);
+  assert(new Set(a.map((x) => x.id)).size === 10 && a.length === 10 && drawUnit3Floor4Questions().length === 10, "10 distinct questions per attempt");
   assert(a.map((x) => x.id).join() !== b.map((x) => x.id).join(), "retry draws again");
 }
 

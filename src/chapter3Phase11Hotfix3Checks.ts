@@ -33,7 +33,8 @@ export function runChapter3Phase11Hotfix3Checks() {
   const B = FLOOR10_CONFIG.bgm;
   assert(B.battleVolume > B.sceneVolume && B.battleVolume <= 1 && B.battleVolume * 0.891 <= 1, "battle volume above the scene volume, never above 1");
   assert(/onShatter: \(\) => \{ sfx\("screenShatter"\); setBgmBaseVolume\("unit3-boss12", FLOOR10_CONFIG\.bgm\.battleVolume/.test(screen), "P1–2 BGM rises at the shatter (same element, no restart)");
-  assert(!/volume: 0\.42/.test(screen) && (screen.match(/playBgm\("unit3-boss3", undefined, \{ loop: true, volume: FLOOR10_CONFIG\.bgm\.battleVolume/g) ?? []).length === 3, "P3 uses the same battle volume on every path");
+  assert(!/volume: 0\.42/.test(screen) && (screen.match(/playBgm\("unit3-boss3", undefined, \{ loop: true, volume: FLOOR10_CONFIG\.bgm\.battleVolume/g) ?? []).length === (screen.match(/playBgm\("unit3-boss3"/g) ?? []).length
+    && (screen.match(/playBgm\("unit3-boss3"/g) ?? []).length === 4, "P3 uses the same battle volume on every path (final release hotfix: + the Phase 3 checkpoint start)");
   assert(/bgm\("unit3-boss12", 200, \{ fadeInMs: 1800 \}\);/.test(screen), "before the shatter the encounter keeps the old volume");
   // hotfix 4: the white space now plays its own seamless loop asset — still at the scene volume / white-space level
   assert(/bgm\(FLOOR10_CONFIG\.bgm\.whiteSpaceTrack, 0, \{ level: FLOOR10_CONFIG\.bgm\.whiteSpaceLevel/.test(screen), "white space BGM at the scene volume");

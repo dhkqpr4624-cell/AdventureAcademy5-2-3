@@ -1,3 +1,4 @@
+import type React from "react";
 import type {
   DungeonMapDefinition,
   DungeonRoomProgress,
@@ -12,6 +13,11 @@ type DungeonMinimapProps = {
   markers?: Record<string, { label: string; locked: boolean }>;
   /** Phase 7: Unit 3 floors — the final room opens only after full exploration (Phase 6 Hotfix 2 rule). */
   fullExploration?: boolean;
+  /** Final release hotfix: rooms entered in this attempt — filled; every other room stays neutral (event rooms too) */
+  visitedRoomIds?: ReadonlySet<string>;
+  /** rooms joined to the current one that may be entered now (tap / click / Enter → onSelectRoom) */
+  selectableRoomIds?: readonly string[];
+  onSelectRoom?: (roomId: string) => void;
 };
 
 const SIZE = 184;
@@ -23,7 +29,11 @@ export function DungeonMinimap({
   roomProgress,
   markers,
   fullExploration = false,
+  visitedRoomIds,
+  selectableRoomIds = [],
+  onSelectRoom,
 }: DungeonMinimapProps) {
+  const selectable = new Set(onSelectRoom ? selectableRoomIds : []);
   const xs = map.rooms.map((room) => room.position.x);
   const zs = map.rooms.map((room) => room.position.z);
   const minX = Math.min(...xs);
@@ -48,7 +58,7 @@ export function DungeonMinimap({
   const finalUnlocked = fullExploration ? canEnterFinalRoomAfterFullExploration(map, roomProgress) : canEnterFinalRoom(map, roomProgress);
 
   return (
-    <aside className="dungeon-minimap" aria-label="던전 미니맵">
+    <aside className={`dungeon-minimap ${selectable.size ? "is-interactive" : ""}`} aria-label="던전 미니맵">
       <div className="dungeon-minimap-title">MAP</div>
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img">
         <g className="dungeon-minimap-connections">
@@ -72,10 +82,14 @@ export function DungeonMinimap({
             const isCurrent = room.id === currentRoomId;
             const isFinal = room.isFinalQuestRoom === true;
             const resolved = roomProgress[room.id]?.eventCompleted === true;
+            const visited = resolved || isCurrent || visitedRoomIds?.has(room.id) === true;
+            const canSelect = selectable.has(room.id);
             const marker = markers?.[room.id];
             const className = [
               "dungeon-minimap-room",
               resolved ? "is-resolved" : "is-unresolved",
+              visited ? "is-visited" : "is-unvisited",
+              canSelect ? "is-selectable" : "",
               isCurrent ? "is-current" : "",
               isFinal ? "is-final" : "",
               isFinal && !finalUnlocked ? "is-locked" : "",
@@ -83,7 +97,13 @@ export function DungeonMinimap({
               marker && marker.locked && !resolved ? "is-marker-locked" : "",
             ].filter(Boolean).join(" ");
             return (
-              <g key={room.id} className={className} data-room-id={room.id} data-resolved={resolved ? "1" : "0"}>
+              <g key={room.id} className={className} data-room-id={room.id} data-resolved={resolved ? "1" : "0"} data-visited={visited ? "1" : "0"}
+                {...(canSelect ? {
+                  role: "button", tabIndex: 0, "aria-label": "이 방으로 이동",
+                  onClick: () => onSelectRoom?.(room.id),
+                  onKeyDown: (event: React.KeyboardEvent) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectRoom?.(room.id); } },
+                } : {})}>
+                {canSelect && <rect className="dungeon-minimap-hit" x={position.x - 11} y={position.y - 11} width="22" height="22" />}
                 <rect
                   x={position.x - 6}
                   y={position.y - 6}
@@ -94,6 +114,7 @@ export function DungeonMinimap({
                 {marker && !isFinal && (
                   <text className="dungeon-minimap-marker" x={position.x} y={position.y + 3.5} textAnchor="middle">{resolved ? "✓" : marker.label}</text>
                 )}
+                {isCurrent && <circle className="dungeon-minimap-here" cx={position.x} cy={position.y} r="2.6" />}
                 {isFinal && (
                   <text x={position.x} y={position.y + 3.5} textAnchor="middle">
                     {finalUnlocked ? "★" : "×"}

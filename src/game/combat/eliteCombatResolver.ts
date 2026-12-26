@@ -14,33 +14,34 @@ export type EliteCombatResolutionInput = {
 export type EliteCombatResolution = {
   result: EliteCombatResult;
   correctAnswerCount: number;
-  scheduledQuestionCount: 3;
+  scheduledQuestionCount: number;
   plannedEnemyAttackCount: number;
   suppressFinalEnemyTurn: boolean;
 };
 
+/** `questionCount`: 3 everywhere except Unit 3, whose elites ask 1–4 (final release hotfix: 10 questions per attempt). */
 export function resolveEliteCombat({
   answers,
-}: EliteCombatResolutionInput): EliteCombatResolution {
-  if (answers.length !== ELITE_COMBAT_QUESTION_COUNT) {
+}: EliteCombatResolutionInput, questionCount: number = ELITE_COMBAT_QUESTION_COUNT): EliteCombatResolution {
+  if (answers.length !== questionCount) {
     throw new Error(
-      `[EliteCombatResolver] exactly ${ELITE_COMBAT_QUESTION_COUNT} answers are required`,
+      `[EliteCombatResolver] exactly ${questionCount} answers are required`,
     );
   }
 
   const correctAnswerCount = answers.filter((answer) => answer.isCorrect).length;
   const suppressFinalEnemyTurn =
-    correctAnswerCount === ELITE_COMBAT_QUESTION_COUNT;
+    correctAnswerCount === questionCount;
   const result: EliteCombatResult =
-    correctAnswerCount === ELITE_COMBAT_QUESTION_COUNT
+    correctAnswerCount === questionCount
       ? "perfectVictory"
       : "enemyEscaped";
 
   return {
     result,
     correctAnswerCount,
-    scheduledQuestionCount: ELITE_COMBAT_QUESTION_COUNT,
-    plannedEnemyAttackCount: 2 + (suppressFinalEnemyTurn ? 0 : 1),
+    scheduledQuestionCount: questionCount,
+    plannedEnemyAttackCount: questionCount - 1 + (suppressFinalEnemyTurn ? 0 : 1),
     suppressFinalEnemyTurn,
   };
 }

@@ -1,4 +1,5 @@
 import type { Question } from "../../types/question";
+import { uniqueQuestions } from "../../game/question/questionIdentity";
 import { UNIT3_FLOOR7_QUESTION_BANK } from "./unit3QuestionBank.generated";
 
 /**
@@ -20,5 +21,5 @@ export function drawUnit3Floor7Questions(count = 10, random: () => number = Math
     const j = Math.floor(random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, Math.min(count, pool.length));
+  return uniqueQuestions(pool).slice(0, count); // final release hotfix: never the same question twice in one attempt
 }

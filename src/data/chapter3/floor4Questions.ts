@@ -1,4 +1,5 @@
 import type { Question } from "../../types/question";
+import { uniqueQuestions } from "../../game/question/questionIdentity";
 import { UNIT3_FLOOR4_QUESTION_BANK } from "./unit3QuestionBank.generated";
 
 /**
@@ -13,12 +14,12 @@ import { UNIT3_FLOOR4_QUESTION_BANK } from "./unit3QuestionBank.generated";
 export const UNIT3_FLOOR4_QUESTIONS_ARE_INTERIM = false;
 export const UNIT3_FLOOR4_QUESTIONS: readonly Question[] = UNIT3_FLOOR4_QUESTION_BANK;
 
-/** 12 different questions for one attempt, freshly shuffled each time (each retry draws again). */
-export function drawUnit3Floor4Questions(count = 12, random: () => number = Math.random): Question[] {
+/** 10 different questions for one attempt (final release hotfix: was 12), freshly shuffled each time (each retry draws again). */
+export function drawUnit3Floor4Questions(count = 10, random: () => number = Math.random): Question[] {
   const pool = [...UNIT3_FLOOR4_QUESTIONS];
   for (let i = pool.length - 1; i > 0; i -= 1) {
     const j = Math.floor(random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, Math.min(count, pool.length));
+  return uniqueQuestions(pool).slice(0, count); // final release hotfix: never the same question twice in one attempt
 }

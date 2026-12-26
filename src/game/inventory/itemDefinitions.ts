@@ -37,12 +37,15 @@ export const ITEM_DEFINITION_REGISTRY: Record<string, ItemDefinition> = {
     icon: `${import.meta.env.BASE_URL}assets/items/uibyeong-hwando.png`, stackable: false, attackVfxId: "uibyeong-hwando-slash",
   },
   // Unit 3 Floor 2 quest reward: cosmetic only (no stats); reuses the existing ink-brush attack VFX.
-  // Phase 4: Unit 3 Floor 3 special reward. A decorative item in the existing armor (equipment) slot — like 2단원's
-  // 척화비 / 국기 뱃지 — with NO stats (none were specified).
+  // Phase 4: Unit 3 Floor 3 special reward in the armor (equipment) slot. Final release hotfix: it had no stats at all
+  // (definition without equipmentStats, so the tooltip said 「능력치 변화 없음」 and max HP never changed). It now
+  // follows the same armor rule as the other Unit 3 armors — getArmorMaxHpBonusForFloor(3) = +5 (Floor 5 +10,
+  // Floor 7 +15, Floor 9 +20); the shared max-HP calculation, tooltip and save rebuild pick it up unchanged.
   "decor-taken-land-deed": {
     id: "decor-taken-land-deed", name: "빼앗긴 땅문서", type: "armor", rarity: "rare",
-    description: "일제가 토지조사사업을 벌일 때 빼앗긴 대한제국 국민의 땅문서",
+    description: `일제가 토지조사사업을 벌일 때 빼앗긴 대한제국 국민의 땅문서 (최대 체력 +${getArmorMaxHpBonusForFloor(3)})`,
     icon: `${import.meta.env.BASE_URL}assets/chapter3/floor3/items/taken-land-deed.png`, stackable: false,
+    equipmentStats: { maxHpBonus: getArmorMaxHpBonusForFloor(3) },
   },
   // Phase 5: Unit 3 Floor 4 special reward — a weapon skin with NO stats; the default attack VFX (no attackVfxId).
   // The supplied image is both the icon and the sword-model texture (one file, see SwordViewModel).

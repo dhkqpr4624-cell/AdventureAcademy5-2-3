@@ -11,6 +11,8 @@ import { applySaveDataToGameState, createInitialGameSaveState, createSaveDataFro
 import type { SaveReason } from "../save/saveTypes";
 import { PlayerNamePopup } from "../components/PlayerNamePopup";
 import { OrientationHint } from "../components/OrientationHint";
+import { HeadphoneNotice } from "../components/HeadphoneNotice";
+import { SoundToggle } from "../components/SoundToggle";
 import { playRandomizedOneShot } from "../game/audioOneShot";
 import { fadeOutBgm, playBgm, stopBgm, type BgmTrackId } from "../game/audioBgm";
 import { stopAllChapter3Sfx } from "../game/audio/chapter3ProceduralSfx";
@@ -28,6 +30,8 @@ import { UNIT3_FLOOR9_FLAGS, UNIT3_FLOOR9_ID, UNIT3_FLOOR9_QUEST_ID, finishUnit3
 import { UNIT3_FLOOR10_FLAGS, UNIT3_FLOOR10_ID, UNIT3_FLOOR10_QUEST_ID, recordUnit3Floor10Clear } from "../game/chapter3/unit3Floor10";
 import type { Floor10DebugStart } from "../game/chapter3/floor10/Unit3Floor10Screen";
 import { getHopeTotal, recordUnit3HopeClear } from "../game/hope/hopeSystem";
+/** Final release hotfix: story scenes watched to the end once (played again only with a new game). */
+const UNIT3_VIEWED_EVENT_FLAGS = { floor7StartStory: "unit3-floor-7:start-story-seen", floor10Encounter: "unit3-floor-10:encounter-seen" } as const;
 import { getItemQuantity } from "../game/inventory/inventoryState";
 import { migrateUnit3SpecialRewards, recordUnit3CorrectAnswer } from "../game/chapter3/unit3Achievements";
 
@@ -88,6 +92,9 @@ export function App() {
   const gameRef = useRef(game);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [namePopupOpen, setNamePopupOpen] = useState(false);
+  /** final release hotfix: the headphone notice — only on the way from 「새로 시작하기」 to the opening story */
+  const [headphoneNoticeOpen, setHeadphoneNoticeOpen] = useState(false);
+  const newGameStartedRef = useRef(false);
   const [saveMessage, setSaveMessage] = useState(loaded.current.success && loaded.current.source !== "main" ? "메인 세이브가 손상되어 최근 백업을 복구했습니다." : "");
   const startedAtRef = useRef(Date.now());
   const editorModeRef = useRef<"closed" | "open" | "testplay">("closed");
@@ -112,6 +119,9 @@ export function App() {
   const requestSave = useCallback((reason: SaveReason, immediate = false) => {
     // Phase 9B: nothing is saved while the Dungeon Editor is open (its time is not play time either)
     if (editorModeRef.current === "open") return;
+    // Final release hotfix: the timed / page-hide saves never create a save before a game has begun (a fresh title
+    // left open 30 s, or reloaded, used to write an empty save and enable 「이어하기」)
+    if ((reason === "interval" || reason === "visibilityHidden" || reason === "pageHide") && !gameRef.current.playerState.name?.trim() && !SaveManager.load().success) return;
     if (immediate) coordinatorRef.current?.flush(reason);
     else coordinatorRef.current?.requestSave(reason);
   }, []);
@@ -269,7 +279,8 @@ export function App() {
       case "baseCamp": return <Chapter3BaseCampScreen game={game} updateGame={updateGame} requestSave={requestSave} onNavigate={navigate}
         onEnterDungeon={(floorId) => {
           // Phase 11: each Floor 10 attempt snapshots the 소망 total at its start (Floor 10 never adds 소망).
-          if (floorId === UNIT3_FLOOR10_ID) floor10HopeRef.current = getHopeTotal(gameRef.current);
+          // Final release hotfix: a saved Phase 3 checkpoint keeps the 소망 of that attempt.
+          if (floorId === UNIT3_FLOOR10_ID) floor10HopeRef.current = gameRef.current.unit3Floor10Checkpoint?.hope ?? getHopeTotal(gameRef.current);
           dungeonFloorRef.current = floorId; setDungeonFloorId(floorId); navigate("dungeon");
         }} />;
       case "dungeon": {
@@ -308,11 +319,24 @@ export function App() {
             equippedWeaponId={game.inventoryState.equippedItemIds.weaponSkin ?? null}
             hopeScore={debug?.hope ?? floor10HopeRef.current}
             debugStart={debug?.start}
+            checkpoint={debug ? null : game.unit3Floor10Checkpoint}
+            encounterSeen={Boolean(game.firstObjectiveEventSeen[UNIT3_VIEWED_EVENT_FLAGS.floor10Encounter])}
+            onEncounterSeen={() => { updateGame((current) => markUnit3Flag(current, UNIT3_VIEWED_EVENT_FLAGS.floor10Encounter)); requestSave("storyCompleted", true); }}
+            // Final release hotfix: Phase 3 began — the checkpoint and its potion counts are saved at once (the potions
+            // used in Phases 1–2 are spent for good, so a retry can never give them back)
+            onCheckpoint={(checkpoint) => {
+              updateGame((current) => ({
+                ...current,
+                unit3Floor10Checkpoint: { ...checkpoint, equipped: { weaponSkin: current.inventoryState.equippedItemIds.weaponSkin ?? null, armor: current.inventoryState.equippedItemIds.armor ?? null } },
+                inventoryState: { ...current.inventoryState, items: { ...current.inventoryState.items, "potion-small": checkpoint.potions.small, "potion-medium": checkpoint.potions.medium } },
+              }));
+              requestSave("storyCheckpoint", true);
+            }}
             onNavigate={navigate}
             // The ending (credits / epilogue included, or skipped): ONLY the records, on the state from before the
             // attempt (nothing was saved during it, so HP / potions are back to their pre-attempt values) → title.
             onCleared={(ending) => {
-              updateGame((current) => recordUnit3Floor10Clear(current, ending));
+              updateGame((current) => ({ ...recordUnit3Floor10Clear(current, ending), unit3Floor10Checkpoint: null }));
               requestSave("floorCleared", true);
               setCurrentScreen("title");
             }}
@@ -327,6 +351,8 @@ export function App() {
             playerName={game.playerState.name ?? ""}
             playerStatus={game.playerState}
             debugStart={debugStart}
+            startStorySeen={Boolean(game.firstObjectiveEventSeen[UNIT3_VIEWED_EVENT_FLAGS.floor7StartStory])}
+            onStartStorySeen={() => { updateGame((current) => markUnit3Flag(current, UNIT3_VIEWED_EVENT_FLAGS.floor7StartStory)); requestSave("storyCompleted", true); }}
             onNavigate={navigate}
             // A successful escort: its distinct correct answers (special reward count + 소망), the rescue and the
             // clear are saved together, before the camp. A failed / abandoned attempt saves nothing.
@@ -403,28 +429,39 @@ export function App() {
           } else setCurrentScreen("baseCamp");
         }}
         onContinue={() => {
+          newGameStartedRef.current = false;
           const latest = SaveManager.load();
           const state = latest.success ? loadGameState(latest.data) : gameRef.current;
           commitGame(state);
           startedAtRef.current = Date.now();
           const next = resolveContinueScreen(state);
           if (next === "name") setNamePopupOpen(true);
-          else setCurrentScreen(next);
+          else if (next === "baseCamp" && state.unit3Floor10Checkpoint) {
+            // Final release hotfix: a reload / closed browser during Phase 3 resumes at the beginning of Phase 3
+            floor10HopeRef.current = state.unit3Floor10Checkpoint.hope;
+            dungeonFloorRef.current = UNIT3_FLOOR10_ID; setDungeonFloorId(UNIT3_FLOOR10_ID); setCurrentScreen("dungeon");
+          } else setCurrentScreen(next);
         }}
         onNewGame={() => {
           if (SaveManager.load().success && !window.confirm("기존 모험 기록이 있습니다.\n새로 시작하면 현재 기록이 초기화됩니다.\n\n새로 시작하시겠습니까?")) return;
           SaveManager.clear(); commitGame(createInitialGameSaveState());
+          newGameStartedRef.current = true;
           startedAtRef.current = Date.now(); setNamePopupOpen(true);
         }} />;
     }
   })();
-  return <><OrientationHint /><Suspense fallback={<div className="screen-loading" role="status">화면을 불러오는 중입니다.</div>}>{content}</Suspense>{editorMode === "testplay" && <>
+  // final release hotfix: the global sound toggle on every screen (placed clear of that screen's own top-right control)
+  const soundTogglePlace = currentScreen === "title" ? "title" : currentScreen === "baseCamp" ? "camp"
+    : currentScreen === "dungeon" && dungeonFloorId !== UNIT3_FLOOR4_ID && dungeonFloorId !== UNIT3_FLOOR7_ID && dungeonFloorId !== UNIT3_FLOOR10_ID ? "dungeon" : "stage";
+  return <><OrientationHint />{editorMode !== "open" && <SoundToggle place={soundTogglePlace} />}<Suspense fallback={<div className="screen-loading" role="status">화면을 불러오는 중입니다.</div>}>{content}</Suspense>{editorMode === "testplay" && <>
     <div className="editor-testplay-badge">Test Play — 실제 저장·보상·소망에 반영되지 않습니다</div>
     <button type="button" className="editor-testplay-return" data-testid="editor-testplay-return" onClick={() => void leaveTestPlay()}>에디터로 돌아가기</button>
   </>}{namePopupOpen && <PlayerNamePopup onCancel={() => setNamePopupOpen(false)} onConfirm={(name) => {
     const nextPlayer = { ...gameRef.current.playerState, name };
     commitGame({ ...gameRef.current, playerState: nextPlayer });
-    setNamePopupOpen(false); setCurrentScreen("story"); requestSave("manual", true);
-  }} />}{settingsOpen && <SaveManagementPanel currentData={snapshot} onImport={hydrate} onReset={reset} onClose={() => setSettingsOpen(false)} />}{saveMessage && <div className="save-toast" role="status" onClick={() => setSaveMessage("")}>{saveMessage}</div>}</>;
+    // Final release hotfix: a new game shows the headphone recommendation first, then the opening story
+    setNamePopupOpen(false); requestSave("manual", true);
+    if (newGameStartedRef.current) { newGameStartedRef.current = false; setHeadphoneNoticeOpen(true); } else setCurrentScreen("story");
+  }} />}{headphoneNoticeOpen && <HeadphoneNotice onDone={() => { setHeadphoneNoticeOpen(false); setCurrentScreen("story"); }} />}{settingsOpen && <SaveManagementPanel currentData={snapshot} onImport={hydrate} onReset={reset} onClose={() => setSettingsOpen(false)} />}{saveMessage && <div className="save-toast" role="status" onClick={() => setSaveMessage("")}>{saveMessage}</div>}</>;
 }
 

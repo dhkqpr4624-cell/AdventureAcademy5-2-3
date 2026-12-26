@@ -300,6 +300,10 @@
   width: 100%; min-height: 52px; padding: 0.55rem 0.2rem; place-items: center; text-align: center;
 }
 .is-number-grid .chapter3-floor-select-button strong { font-size: 1.12rem; white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }
+/* final release hotfix: best score under the floor number (number + score first; the title stays in the info line) */
+.chapter3-floor-select-popup .is-number-grid .chapter3-floor-select-button { gap: 0.1rem; min-height: 60px; align-content: center; }
+.is-number-grid .chapter3-floor-score { display: block; font-size: 0.82rem; line-height: 1.1; white-space: nowrap; opacity: 0.92; font-variant-numeric: tabular-nums; }
+.is-number-grid .floor-unit3-floor-10 .chapter3-floor-score { font-size: 0.72rem; letter-spacing: -0.02em; }
 .chapter3-floor-select-info {
   display: grid; gap: 0.2rem; margin: 0; padding: 0.55rem 1.1rem 0.95rem; min-height: 3.4em;
   text-align: center; line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere;
@@ -542,7 +546,7 @@
 
 /* minimap event labels (Floor 5: ? event rooms in any order, ! 연락원, ⚔ 추격병) */
 .dungeon-minimap-room .dungeon-minimap-marker { font-size: 9px; font-weight: 700; fill: #1d140b; pointer-events: none; }
-.dungeon-minimap .dungeon-minimap-room.has-marker:not(.is-resolved) rect { fill: #e9c46a; stroke: #fff3c8; }
+/* final release hotfix: no special fill for event rooms before they are visited (see the minimap rules below) */
 .dungeon-minimap .dungeon-minimap-room.has-marker.is-marker-locked rect { fill: #6b5f49; stroke: #9c8c6a; opacity: 0.85; }
 .dungeon-minimap-room.is-marker-locked .dungeon-minimap-marker { fill: #2a2218; }
 
@@ -568,7 +572,15 @@
 @keyframes hope-shine { from { background-position: -40% 0; } to { background-position: 140% 0; } }
 .hope-gauge-frame.is-flash { animation: hope-frame-flash 650ms ease-out; }
 @keyframes hope-frame-flash { 0% { filter: brightness(1); } 30% { filter: brightness(1.7) drop-shadow(0 0 10px rgba(120, 210, 255, 0.95)); } 100% { filter: brightness(1); } }
-.hope-gauge-gain { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); color: #bff3ff; font-weight: 800; font-size: 1.05rem; text-shadow: 0 0 8px rgba(80, 190, 255, 0.9), 0 1px 2px #000; white-space: nowrap; animation: hope-gain 2400ms ease forwards; }
+/* final release hotfix: ending threshold markers (same box as the channel; numbers just under the frame) */
+.hope-gauge-markers { position: absolute; left: 6.25%; right: 6.1%; top: 30%; bottom: 34%; z-index: 2; pointer-events: none; }
+.hope-gauge-marker { position: absolute; top: 0; bottom: 0; width: 0; }
+.hope-gauge-marker i { position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: rgba(205, 225, 240, 0.7); box-shadow: 0 0 0 1px rgba(10, 18, 34, 0.55); }
+.hope-gauge-marker b { position: absolute; left: 0; top: calc(100% + 0.95em); transform: translateX(-50%); font-size: clamp(0.58rem, 0.9vw, 0.72rem); font-weight: 700; line-height: 1; color: #b9d3df; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap; }
+.hope-gauge-marker.is-passed i { background: #ffd987; box-shadow: 0 0 4px 1px rgba(255, 205, 110, 0.75), 0 0 0 1px rgba(60, 36, 10, 0.6); }
+.hope-gauge-marker.is-passed b { color: #ffe3a1; }
+.hope-gauge-marker:last-child b { transform: translateX(-70%); }
+.hope-gauge-gain { position: absolute; left: 50%; top: calc(100% + 18px); transform: translateX(-50%); color: #bff3ff; font-weight: 800; font-size: 1.05rem; text-shadow: 0 0 8px rgba(80, 190, 255, 0.9), 0 1px 2px #000; white-space: nowrap; animation: hope-gain 2400ms ease forwards; }
 @keyframes hope-gain { 0% { opacity: 0; transform: translate(-50%, 6px); } 12%, 62% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
 .hope-fx-layer { position: fixed; inset: 0; z-index: 113; pointer-events: none; overflow: hidden; }
 .hope-fx-layer > span { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -863,4 +875,61 @@ html.u3f9-shake .u3f9-frame { animation-name: u3f9-shake-frame; }
 .question-screen .question-review-explanation {
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+
+/* ===== Final release hotfix: minimap — unvisited neutral (outline only), visited filled, current = cyan outline + dot;
+   rooms joined to the current one can be tapped / clicked when moving is allowed ===== */
+.dungeon-minimap .dungeon-minimap-room.is-unvisited rect { fill: rgba(20, 20, 26, 0.55); stroke: #6f6a63; }
+.dungeon-minimap .dungeon-minimap-room.is-visited rect { fill: #d9c38f; stroke: #fff0bd; }
+.dungeon-minimap .dungeon-minimap-room.is-current rect { stroke: #5fe3f5; stroke-width: 3; }
+.dungeon-minimap .dungeon-minimap-room.is-current { filter: drop-shadow(0 0 4px #71e8fa); }
+.dungeon-minimap .dungeon-minimap-here { fill: #0d3d48; stroke: #e8fdff; stroke-width: 1; }
+.dungeon-minimap .dungeon-minimap-room.is-unvisited .dungeon-minimap-marker { fill: #e6dcc4; }
+.dungeon-minimap.is-interactive { pointer-events: auto; }
+.dungeon-minimap .dungeon-minimap-room.is-selectable { cursor: pointer; outline: none; }
+.dungeon-minimap .dungeon-minimap-hit { fill: transparent; stroke: none; }
+.dungeon-minimap .dungeon-minimap-room.is-selectable rect:not(.dungeon-minimap-hit) { stroke: #9fe6ff; stroke-dasharray: 3 2; }
+.dungeon-minimap .dungeon-minimap-room.is-selectable:hover rect:not(.dungeon-minimap-hit),
+.dungeon-minimap .dungeon-minimap-room.is-selectable:focus-visible rect:not(.dungeon-minimap-hit) { stroke: #ffffff; stroke-dasharray: none; stroke-width: 3; }
+.dungeon-minimap .dungeon-minimap-room.is-selectable:active rect:not(.dungeon-minimap-hit) { fill: #8fd9ec; }
+
+/* ===== Final release hotfix: direction pad for 「어느 길로 이동할까?」 ===== */
+.dungeon-direction-buttons.is-dpad {
+  display: grid; grid-template-columns: repeat(3, minmax(64px, 112px)); grid-template-rows: repeat(3, minmax(40px, auto));
+  grid-template-areas: ". forward ." "left . right" ". back ."; gap: 6px; justify-content: center; align-items: stretch;
+}
+.dungeon-direction-buttons.is-dpad > button { min-height: 44px; margin: 0; padding: 6px 8px; white-space: nowrap; word-break: keep-all; }
+.dungeon-direction-buttons.is-dpad > .is-forward { grid-area: forward; }
+.dungeon-direction-buttons.is-dpad > .is-left { grid-area: left; }
+.dungeon-direction-buttons.is-dpad > .is-right { grid-area: right; }
+.dungeon-direction-buttons.is-dpad > .is-back { grid-area: back; }
+@media (max-height: 460px) {
+  .dungeon-direction-buttons.is-dpad { grid-template-columns: repeat(3, minmax(56px, 96px)); grid-template-rows: repeat(3, 36px); gap: 4px; }
+  .dungeon-direction-buttons.is-dpad > button { min-height: 36px; padding: 4px 6px; font-size: 0.86rem; }
+}
+
+/* ===== Final release hotfix: headphone recommendation (New Game only) ===== */
+.headphone-notice { position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: center; justify-content: center; padding: 0 8vw; background: #000; }
+.headphone-notice p { margin: 0; max-width: 34em; color: #f3eee4; font-size: clamp(1rem, 2.4vw, 1.6rem); line-height: 1.6; text-align: center; letter-spacing: 0.02em; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; opacity: 0; transition-property: opacity; transition-timing-function: ease; }
+.headphone-notice p.is-shown { opacity: 1; }
+@media (max-width: 520px) { .headphone-notice p { font-size: clamp(0.95rem, 4.4vw, 1.15rem); } }
+
+/* ===== Final release hotfix: global sound toggle (upper right, clear of each screen's own top-right control) ===== */
+.sound-toggle {
+  position: fixed; z-index: 1200; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
+  border: 2px solid #b88a4a; border-radius: 50%; color: #ffe3a1; background: rgba(24, 18, 13, 0.78);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 227, 161, 0.18); cursor: pointer;
+}
+.sound-toggle svg { width: 22px; height: 22px; }
+.sound-toggle:hover, .sound-toggle:focus-visible { border-color: #ffe3a1; outline: 3px solid rgba(255, 227, 161, 0.35); outline-offset: 2px; }
+.sound-toggle:active { transform: translateY(1px); }
+.sound-toggle.is-muted { color: #9fb3c8; border-color: #6d7f93; }
+.sound-toggle.is-title { top: clamp(0.75rem, 2vw, 1.5rem); right: calc(clamp(0.75rem, 2vw, 1.5rem) + 6.4rem); }
+.sound-toggle.is-camp { top: max(10px, env(safe-area-inset-top)); right: calc(max(16px, env(safe-area-inset-right)) + 6.3rem); }
+.sound-toggle.is-dungeon { top: max(16px, env(safe-area-inset-top)); right: calc(max(18px, env(safe-area-inset-right)) + clamp(142px, 17vw, 190px) + 10px); }
+@media (max-width: 720px), (max-height: 560px) {
+  .sound-toggle { width: 34px; height: 34px; }
+  .sound-toggle svg { width: 19px; height: 19px; }
+  .sound-toggle.is-dungeon { top: 10px; right: 144px; }
 }

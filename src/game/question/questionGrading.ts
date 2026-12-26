@@ -24,6 +24,29 @@ export function normalizeShortAnswer(value: string): NormalizedShortAnswer {
   };
 }
 
+/**
+ * Final release hotfix · equivalent forms of a short answer (exact matches only — no substring or fuzzy matching):
+ * - a person and the title textbooks give them: 「윤봉길」 = 「윤봉길 의사」, 「김좌진」 = 「김좌진 장군」,
+ *   「유관순」 = 「유관순 열사」 (plus 안중근 · 이봉창 의사, 홍범도 장군 — the same convention); only that title
+ * - a year: 「1950년」 = 「1950」 (any 3–4 digit year written as the whole answer)
+ */
+export const ANSWER_PERSON_TITLES: Readonly<Record<string, readonly string[]>> = {
+  윤봉길: ["의사"], 김좌진: ["장군"], 유관순: ["열사"], 안중근: ["의사"], 이봉창: ["의사"], 홍범도: ["장군"],
+};
+
+export function expandAcceptedAnswer(accepted: string): string[] {
+  const value = accepted.normalize("NFKC").replace(/\p{White_Space}+/gu, " ").trim();
+  const out = new Set([accepted]);
+  const year = value.match(/^(\d{3,4})\s*년$/u);
+  if (year) out.add(year[1]);
+  if (/^\d{3,4}$/u.test(value)) out.add(`${value}년`);
+  for (const [name, titles] of Object.entries(ANSWER_PERSON_TITLES)) {
+    if (value === name) titles.forEach((title) => out.add(`${name} ${title}`));
+    titles.forEach((title) => { if (value.replace(/\s+/gu, "") === `${name}${title}`) out.add(name); });
+  }
+  return [...out];
+}
+
 export function isAcceptedShortAnswer(
   question: ShortAnswerQuestion,
   submitted: string,
@@ -49,7 +72,7 @@ export function isAcceptedShortAnswer(
   }
   const normalizedSubmitted = normalizeShortAnswer(submitted);
 
-  return question.acceptedAnswers.some((accepted) => {
+  return question.acceptedAnswers.flatMap(expandAcceptedAnswer).some((accepted) => {
     const normalizedAccepted = normalizeShortAnswer(accepted);
     return (
       normalizedSubmitted.collapsed === normalizedAccepted.collapsed ||

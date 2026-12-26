@@ -44,7 +44,8 @@ function hopeChecks() {
   s = recordUnit3HopeClear(s, UNIT3_FLOOR5_ID, 8);
   assert(getHopeTotal(s) === 8, "6 → 8: +2 only");
   s = recordUnit3HopeClear(s, "unit3-floor-4", 9);
-  assert(getFloorHope(s, "unit3-floor-4") === 7 && getHopeTotal(s) === 15, "Floor 4 (12 questions): 9 → 7");
+  // final release hotfix: Floor 4 asks 10 questions now (one correct answer = one point)
+  assert(getFloorHope(s, "unit3-floor-4") === 9 && getHopeTotal(s) === 17, "Floor 4 (10 questions): 9 → 9");
   assert(recordUnit3HopeClear(s, "floor-3", 10) === s && recordUnit3HopeClear(s, UNIT3_FLOOR5_ID, Number.NaN) === s, "Unit 2 floors / bad counts ignored");
   // failure / abandon: no call happens (App records only in onFloorCleared / Floor 4 onCleared) — nothing else writes it
   // absorb plan: animation only for a rise since the last shown total; never again after it is marked

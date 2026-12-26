@@ -159,13 +159,19 @@ export type Unit3Floor7ScreenProps = {
   playerStatus?: PlayerState;
   /** Debug Mode only: start at the escort ("escort") or right after a successful escort ("liberation"). */
   debugStart?: "escort" | "liberation";
+  /** final release hotfix: the hideout story was watched to the end on an earlier attempt → start at the escort */
+  startStorySeen?: boolean;
+  onStartStorySeen?: () => void;
   onNavigate: (screen: ScreenId) => void;
   /** success + the whole post-escort story (played or skipped): `correctIds` = this attempt's distinct correct answers. */
   onCleared: (correctIds: readonly string[]) => void;
   onReturnToCamp: () => void;
 };
 
-export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavigate, onCleared, onReturnToCamp }: Unit3Floor7ScreenProps) {
+export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavigate, onCleared, onReturnToCamp, startStorySeen = false, onStartStorySeen }: Unit3Floor7ScreenProps) {
+  const storySeenRef = useRef(startStorySeen);
+  const onStartStorySeenRef = useRef(onStartStorySeen);
+  onStartStorySeenRef.current = onStartStorySeen;
   const frameRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const sceneHandle = useRef<ParallaxSceneHandle>(null);
@@ -432,6 +438,9 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     await say("prepare");
     curtain(true, 900);
     await wait(1000);
+    // final release hotfix: the hideout story was watched to the end (a skip does not count) → later attempts start
+    // at the escort (its questions, events and failure rules are untouched)
+    if (!debugStart && !storySeenRef.current) { storySeenRef.current = true; onStartStorySeenRef.current?.(); }
     toEscortStart();
     await runEscortIntro();
   }, () => { toEscortStart(); void runEscortIntro(); });
@@ -744,7 +753,8 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
     cancelSection();
     stopSounds(100);
     resetAttempt();
-    void runStart();
+    if (storySeenRef.current) { toEscortStart(); void runEscortIntro(); }
+    else void runStart();
   };
   const returnToCamp = () => {
     cancelSection();
@@ -762,7 +772,10 @@ export function Unit3Floor7Screen({ playerName, playerStatus, debugStart, onNavi
       const done = finishFloor7MemoryStory({ ...createFloor7Escort(), processed: UNIT3_FLOOR7_ESCORT.total, answeredIndex: UNIT3_FLOOR7_ESCORT.total - 1, firedEvents: ["talk3", "memory6", "success"] });
       escortRef.current = done; setEscort(done);
       void section(runLiberationBody, () => finishRun());
-    } else void runStart();
+    } else if (!debugStart && storySeenRef.current) {
+      void decodeImages(U3F7_IMAGE_URLS, 4000).then(() => { if (!unmounted.current) { toEscortStart(); void runEscortIntro(); } });
+    }
+    else void runStart();
     return () => {
       unmounted.current = true;
       cancelSection();

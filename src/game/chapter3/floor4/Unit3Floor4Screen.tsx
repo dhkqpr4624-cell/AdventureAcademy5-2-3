@@ -46,7 +46,7 @@ const F4 = `${BASE}assets/chapter3/floor4/`;
 const SFX = `${BASE}assets/audio/sfx/unit3-f4/`;
 export const U4_SFX = {
   murmur: `${SFX}crowd-murmur.mp3`, manse: `${SFX}crowd-manse.mp3`,
-  declaration1: `${SFX}declaration-01.mp3`, declaration2: `${SFX}declaration-02.mp3`,
+  // final release hotfix: 정재용's two voice recordings (declaration-01 / -02) removed — his lines stay as text
   command1: `${SFX}command-japanese-01.mp3`, command2: `${SFX}command-japanese-02.mp3`,
   whistle: `${SFX}military-whistle.wav`, footsteps: `${SFX}military-footsteps.wav`,
   rumble: `${SFX}heavy-rumble.wav`, impact: `${SFX}heavy-impact.wav`,
@@ -54,7 +54,7 @@ export const U4_SFX = {
   crack: `${SFX}shield-crack.wav`,
 } as const;
 /** Levels from each file's loudness (ffmpeg ebur128), so the recordings sit together under the Unit 3 SFX bus. */
-const SFX_LEVEL = { murmur: 0.3, manse: 0.62, declaration1: 0.5, declaration2: 0.52, command1: 0.3, command2: 0.3, whistle: 0.14, footsteps: 0.7, rumble: 0.42, impact: 0.3, crack: 0.42 } as const;
+const SFX_LEVEL = { murmur: 0.3, manse: 0.62, command1: 0.3, command2: 0.3, whistle: 0.14, footsteps: 0.7, rumble: 0.42, impact: 0.3, crack: 0.42 } as const;
 /** BGM levels relative to the track's scene volume: story ≈ 40 %, defense 100 %, talk between questions 70 %. */
 export const U4_BGM = { id: "unit3-dungeon4" as const, story: 0.4, defense: 1, talk: 0.7, rampMs: 1500 };
 
@@ -497,9 +497,8 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
     switch (name) {
       case "murmur-start": murmur.current = sfx("murmur", { loop: true, fadeInMs: 800 }); break;
       case "murmur-fade": murmur.current?.stop(2200); murmur.current = null; break;
-      case "declaration-1": stopVoice(); voice.current = sfx("declaration1"); break;
-      case "declaration-2": stopVoice(); voice.current = sfx("declaration2"); break;
-      case "declaration-end": stopVoice(); break;
+      // final release hotfix: no voice recording for 정재용's lines any more (the cues stay in the script)
+      case "declaration-1": case "declaration-2": case "declaration-end": stopVoice(); break;
       case "manse": { const handle = sfx("manse"); manseEnded.current = handle.ended; break; }
       case "bgm-after-manse": {
         const ended = manseEnded.current;
@@ -726,8 +725,9 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
     curtain(false, 900);
     await wait(1000);
     await say("alley");
-    // the glowing record door at the end of the alley; everyone looks at it
-    set((current) => ({ ...current, door: true }));
+    // final release hotfix: the glowing record-door (portal) VFX on the right of the final alley scene is no longer
+    // shown (unwanted); everyone still turns to look down the alley
+
     (["deneb", "kaf", "kaiden", "luna", "elder", "pair"] as const).forEach((id) => patch(id, { facing: "R" }));
     await wait(1800);
     curtain(true, 900);
@@ -960,7 +960,7 @@ export function Unit3Floor4Screen({ playerName, playerStatus, defenseReady, clea
           <div className="pixel-popup-backdrop u4-guide">
             <section className="pixel-rpg-popup" role="dialog" aria-modal="true" aria-labelledby="u4-guide-title">
               <header><p className="eyebrow">3·1 운동 방어전</p><h2 id="u4-guide-title">보호막을 지켜 주세요</h2></header>
-              <p className="u4-guide-text">12문항 동안 보호막을 유지해 주세요.<br />정답이면 보호막이 커지고, 오답이면 작아집니다.<br />보호막이 사라지면 방어에 실패합니다.</p>
+              <p className="u4-guide-text">{UNIT3_FLOOR4_DEFENSE.total}문항 동안 보호막을 유지해 주세요.<br />정답이면 보호막이 커지고, 오답이면 작아집니다.<br />보호막이 사라지면 방어에 실패합니다.</p>
               <div className="quest-reward-actions"><button type="button" onClick={() => uiDone.current?.()}>확인</button></div>
             </section>
           </div>

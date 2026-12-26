@@ -126,7 +126,8 @@ export function runChapter3Phase11Hotfix4Checks() {
     draw.forEach((x) => floorHits.add(x.lessonId));
   }
   assert(floorHits.size === 9, "floor 10: questions of all nine floors appear");
-  assert(/useState<Question\[\]>\(\(\) => drawUnit3Floor10Questions\(FLOOR10_TOTAL_QUESTIONS\)\)/.test(src("game/chapter3/floor10/Unit3Floor10Screen.tsx")), "floor 10: drawn once per attempt (state), not per render / phase");
+  // final release hotfix: the list may also come back from a Phase 3 checkpoint (same ids) — still state, drawn once
+  assert(/useState<Question\[\]>\(\(\) => \(checkpointRef\.current && checkpointQuestions\(checkpointRef\.current\)\) \|\| drawUnit3Floor10Questions\(FLOOR10_TOTAL_QUESTIONS\)\)/.test(src("game/chapter3/floor10/Unit3Floor10Screen.tsx")), "floor 10: drawn once per attempt (state), not per render / phase");
 
   /* ---------------- 9.5 save / hope */
   assert(HOPE_MAX_TOTAL === 90 && Object.values(HOPE_TARGET_QUESTIONS).every((value) => value === 10 || value === 12), "소망 max 90 and per-floor targets unchanged");

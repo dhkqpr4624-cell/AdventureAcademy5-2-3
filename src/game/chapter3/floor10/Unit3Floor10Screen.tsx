@@ -15,7 +15,8 @@ import { playStaticNoise, playUnit3SfxFile, preloadUnit3SfxFile, startWindLoop, 
 import { getItemDefinition } from "../../inventory/itemDefinitions";
 import { getPotionHealAmount, type PotionKind } from "../../combat/potionResolver";
 import { GRID_ATTACK_VFX, INDEPENDENCE_RIFLE_HIT_VFX, POWERFUL_IMPACT_VFX, UIBYEONG_HWANDO_SLASH_VFX, resolveWeaponAttackVfxId } from "../../combat/attackVfxDefinitions";
-import { drawUnit3Floor10Questions } from "../../../data/chapter3/floor10Questions";
+import { UNIT3_FLOOR10_QUESTIONS, drawUnit3Floor10Questions } from "../../../data/chapter3/floor10Questions";
+import type { Floor10Checkpoint } from "./floor10Checkpoint";
 import {
   UNIT3_FLOOR10_ACTORS, UNIT3_FLOOR10_ALLY_NAMES, UNIT3_FLOOR10_LUNA_LIGHT_LINE, UNIT3_FLOOR10_REVIVE_LINES, UNIT3_FLOOR10_SUBTITLES, unit3Floor10ReviveLine, UNIT3_FLOOR10_TEXTS, UNIT3_FLOOR10_WHITE_CHOICE,
   unit3Floor10Segment, unit3Floor10SupportCaption, type Floor10Subtitle, type Unit3Floor10SegmentKey,
@@ -69,6 +70,13 @@ export type Unit3Floor10ScreenProps = {
   onNavigate: (screen: ScreenId) => void;
   onCleared: (ending: Floor10Ending) => void;
   onReturnToCamp: () => void;
+  /** final release hotfix: a saved Phase 3 checkpoint → this entry starts at the beginning of Phase 3 */
+  checkpoint?: Floor10Checkpoint | null;
+  /** final release hotfix: Phase 3 has just begun — persist this checkpoint at once */
+  onCheckpoint?: (checkpoint: Floor10Checkpoint) => void;
+  /** final release hotfix: the encounter story was already watched to the end → later entries start at Phase 1 */
+  encounterSeen?: boolean;
+  onEncounterSeen?: () => void;
 };
 
 /** Debug only (Debug starts): the attack's direction / heavy / kind, the guarded direction (auto-picked), the companion */
@@ -149,7 +157,22 @@ const HEAL_SHEET: Floor10Sheet = { frameW: 128, frameH: 96, frames: 12, fps: 15,
 const BARRIER_IMPACT_SHEET: Floor10Sheet = { frameW: 128, frameH: 256, frames: 10, fps: 16, loop: false, meta: { pivot: [64, 128] },
   pages: [{ src: `${import.meta.env.BASE_URL}assets/chapter3/floor3/vfx/barrier-impact-10f.png`, cols: 5, rows: 2, frames: 10 }] };
 
-export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPotions, equippedWeaponId, hopeScore, debugStart, debugForce, onNavigate, onCleared, onReturnToCamp }: Unit3Floor10ScreenProps) {
+/** the battle state at the Phase 3 checkpoint (HP, revives, counts as they were when Phase 3 began) */
+function checkpointBattle(cp: Floor10Checkpoint): Floor10BattleState {
+  const fresh = createFloor10Battle({ hp: cp.hp, maxHp: cp.maxHp, phase: 3, revivesUsed: cp.revivesUsed });
+  return { ...fresh, lastReviveAlly: cp.lastReviveAlly, answeredTotal: cp.answeredTotal, correctTotal: cp.correctTotal };
+}
+/** the attempt's question list rebuilt from the checkpoint ids (null if a question no longer exists → a fresh draw) */
+function checkpointQuestions(cp: Floor10Checkpoint): Question[] | null {
+  const byId = new Map(UNIT3_FLOOR10_QUESTIONS.map((question) => [question.id, question]));
+  const list = cp.questionIds.map((id) => byId.get(id));
+  return list.length >= FLOOR10_TOTAL_QUESTIONS && list.every(Boolean) ? (list as Question[]) : null;
+}
+
+export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPotions, equippedWeaponId, hopeScore, debugStart, debugForce, onNavigate, onCleared, onReturnToCamp, checkpoint: savedCheckpoint, onCheckpoint, encounterSeen = false, onEncounterSeen }: Unit3Floor10ScreenProps) {
+  /** the Phase 3 checkpoint in force for this screen: the saved one (debug starts ignore it) or the one reached now */
+  const checkpointRef = useRef<Floor10Checkpoint | null>(debugStart ? null : savedCheckpoint ?? null);
+  const checkpointPotionsRef = useRef<{ small: number; medium: number } | null>(checkpointRef.current ? { ...startPotions } : null);
   const frameRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const weaponRef = useRef<WeaponHudHandle>(null);
@@ -161,13 +184,17 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   const [ui, setUi] = useState<Ui>("none");
   const [skippable, setSkippable] = useState(false);
   const [attempt, setAttempt] = useState(1);
-  const [battle, setBattle] = useState<Floor10BattleState>(() => createFloor10Battle({ hp: playerStatus.currentHp, maxHp: playerStatus.maxHp }));
+  const [battle, setBattle] = useState<Floor10BattleState>(() => checkpointRef.current
+    ? checkpointBattle(checkpointRef.current)
+    : createFloor10Battle({ hp: playerStatus.currentHp, maxHp: playerStatus.maxHp }));
   const battleRef = useRef(battle);
   battleRef.current = battle;
   const [potions, setPotions] = useState(startPotions);
   const potionsRef = useRef(potions);
   potionsRef.current = potions;
-  const [questions, setQuestions] = useState<Question[]>(() => drawUnit3Floor10Questions(FLOOR10_TOTAL_QUESTIONS));
+  const [questions, setQuestions] = useState<Question[]>(() => (checkpointRef.current && checkpointQuestions(checkpointRef.current)) || drawUnit3Floor10Questions(FLOOR10_TOTAL_QUESTIONS));
+  const questionsRef = useRef(questions);
+  questionsRef.current = questions;
   const [questionKey, setQuestionKey] = useState(0);
   /** the final attack: 0 → 1 progress; the gauge shows the 소망 score × (1 − progress) — display only */
   const [finalProgress, setFinalProgress] = useState(0);
@@ -192,6 +219,10 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   const busy = useRef(false);
   const finalInput = useRef({ holding: false, taps: 0, progress: 0, started: 0, lastPulse: 0 });
   const attemptStart = useRef({ hp: playerStatus.currentHp, potions: startPotions });
+  const callbacksCheckpoint = useRef(onCheckpoint);
+  callbacksCheckpoint.current = onCheckpoint;
+  const onEncounterSeenRef = useRef(onEncounterSeen);
+  onEncounterSeenRef.current = onEncounterSeen;
   const callbacks = useRef({ onCleared, onReturnToCamp });
   callbacks.current = { onCleared, onReturnToCamp };
   const pendingSkill = useRef<{ ally: AllyId; onFrame: (index: number) => void; onEnd: () => void } | null>(null);
@@ -369,6 +400,21 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   /* ------------------------------------------------------------ battle state */
   const commitBattle = (next: Floor10BattleState) => { battleRef.current = next; setBattle(next); };
   const resetAttempt = () => {
+    const cp = checkpointRef.current;
+    if (cp) {
+      // final release hotfix: back to the Phase 3 checkpoint — its HP, revives, potions and the SAME question list
+      commitBattle(checkpointBattle(cp));
+      // the potions this checkpoint run began with: the inventory at the (re)entry — equal to the checkpoint's own
+      // counts unless potions were bought at the camp since — so a retry never hands back a used potion
+      const start = checkpointPotionsRef.current ?? cp.potions;
+      setPotions({ ...start }); potionsRef.current = { ...start };
+      setQuestions(checkpointQuestions(cp) ?? drawUnit3Floor10Questions(FLOOR10_TOTAL_QUESTIONS));
+      setAttempt((value) => value + 1);
+      bossClock.current = performance.now();
+      setUi("none");
+      set(() => ({ ...initialView() }));
+      return;
+    }
     commitBattle(createFloor10Battle({ hp: attemptStart.current.hp, maxHp: playerStatus.maxHp }));
     setPotions(attemptStart.current.potions); potionsRef.current = attemptStart.current.potions;
     setQuestions(drawUnit3Floor10Questions(FLOOR10_TOTAL_QUESTIONS));
@@ -446,6 +492,8 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     await say("enc5");
     await runShatter();
     await runIntro();
+    // final release hotfix: watched to the end (a skip does not count) → not replayed on a later entry
+    if (!debugStart) onEncounterSeenRef.current?.();
   }, () => { stopSounds(100); void startBattleFromSkip(); });
 
   /** the encounter's wind loop: stopped for good at the first crack (and by any skip / exit) */
@@ -807,7 +855,8 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     cancelSection();
     stopSounds(100);
     resetAttempt();
-    void startBattleFromSkip();
+    if (checkpointRef.current) startFromCheckpoint();
+    else void startBattleFromSkip();
   };
 
   /* ============================================================ events (exact counts) */
@@ -1043,7 +1092,23 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     patch({ dark: 0, hopeDescend: false, hope: true });
     await wait(900);
     commitBattle(markFloor10Event(startFloor10Phase(battleRef.current, 3), "p3-0"));
+    reachPhase3Checkpoint();
     void startPhase(3, true);
+  };
+
+  /** final release hotfix: Phase 3 has begun — the checkpoint (state at this moment) is kept and saved at once */
+  const reachPhase3Checkpoint = () => {
+    if (debugStart || checkpointRef.current) return;
+    const b = battleRef.current;
+    const cp: Floor10Checkpoint = {
+      version: 1, phase: 3, hp: Math.max(1, b.hp), maxHp: b.maxHp, revivesUsed: b.revivesUsed, lastReviveAlly: b.lastReviveAlly,
+      answeredTotal: b.answeredTotal, correctTotal: b.correctTotal, potions: { ...potionsRef.current },
+      questionIds: questionsRef.current.map((question) => question.id), hope: hopeScore,
+      equipped: { weaponSkin: equippedWeaponId, armor: null },
+    };
+    checkpointRef.current = cp;
+    checkpointPotionsRef.current = { ...cp.potions };
+    callbacksCheckpoint.current?.(cp);
   };
 
   /** skip of the P2 end / white space / 소망의 빛: P3 ready (HP · potions unchanged) */
@@ -1053,6 +1118,18 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
     playBgm("unit3-boss3", undefined, { loop: true, volume: FLOOR10_CONFIG.bgm.battleVolume, fadeInMs: 700, startAt: FLOOR10_CONFIG.bgm.phase3StartAt, loopRegion: FLOOR10_CONFIG.bgm.phase3Loop });
     setBgmLoopRegion("unit3-boss3", FLOOR10_CONFIG.bgm.phase3Loop);
     commitBattle(markFloor10Event(startFloor10Phase(battleRef.current, 3), "p3-0"));
+    reachPhase3Checkpoint();
+    void startPhase(3, true);
+  };
+
+  /** final release hotfix: start (or restart) at the beginning of Phase 3 from the checkpoint — no P1 / P2 / white space */
+  const startFromCheckpoint = () => {
+    stopWind();
+    commitBattle(markFloor10Event(checkpointBattle(checkpointRef.current!), "p3-0"));
+    patch({ scene: "field", curtain: 0, curtainMs: 0, cam: FIELD_CAM, introCam: FIELD_CAM, formationUp: true, formationMs: 0, weapon: true, hud: true, bossBar: true,
+      bossLook: "clawed", encLook: "level", encBoss: 0, dark: 0, hope: true, hopeDescend: false, encWalk: null, title: false, white: WHITE_SPACE_INITIAL, whiteOut: 0 });
+    playBgm("unit3-boss3", undefined, { loop: true, volume: FLOOR10_CONFIG.bgm.battleVolume, fadeInMs: 900, startAt: FLOOR10_CONFIG.bgm.phase3StartAt, loopRegion: FLOOR10_CONFIG.bgm.phase3Loop });
+    setBgmLoopRegion("unit3-boss3", FLOOR10_CONFIG.bgm.phase3Loop);
     void startPhase(3, true);
   };
 
@@ -1189,6 +1266,8 @@ export function Unit3Floor10Screen({ playerName, playerStatus, potions: startPot
   useEffect(() => {
     bossClock.current = performance.now();
     const start = debugStart ?? "encounter";
+    if (!debugStart && checkpointRef.current) { startFromCheckpoint(); return; }
+    if (!debugStart && encounterSeen) { void startBattleFromSkip(); return; }
     if (start === "encounter") { void runEncounter(); return; }
     if (start === "p1") { void startBattleFromSkip(); return; }
     if (start === "p2") {
